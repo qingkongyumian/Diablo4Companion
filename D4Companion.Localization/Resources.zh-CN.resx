@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <root>
   <!-- 
     Microsoft ResX Schema 
@@ -1095,7 +1095,148 @@
   <data name="rsLootBrowserError" xml:space="preserve">
     <value>无法在默认浏览器中打开来源资料。</value>
   </data>
+  <data name="rsLootChecklist" xml:space="preserve">
+    <value>配装缺件清单</value>
+  </data>
+  <data name="rsLootChecklistPreset" xml:space="preserve">
+    <value>配装预设</value>
+  </data>
+  <data name="rsLootChecklistNoPreset" xml:space="preserve">
+    <value>请在词缀页创建或导入一套配装预设。</value>
+  </data>
+  <data name="rsLootChecklistEmpty" xml:space="preserve">
+    <value>此预设没有可追踪的威能、暗金或符文。</value>
+  </data>
+  <data name="rsLootChecklistProgress" xml:space="preserve">
+    <value>已获得 {0} / {1}</value>
+  </data>
+  <data name="rsLootChecklistOpenEntry" xml:space="preserve">
+    <value>打开掉落速查</value>
+  </data>
+  <data name="rsLootChecklistUnknownSource" xml:space="preserve">
+    <value>暂无已核对来源</value>
+  </data>
+  <data name="rsLootChecklistSaveError" xml:space="preserve">
+    <value>无法保存缺件进度，请重试。</value>
+  </data>
+  <data name="rsLootChecklistSlotSeparator" xml:space="preserve">
+    <value>、</value>
+  </data>
+  <data name="rsLootChecklistTarget" xml:space="preserve">
+    <value>刷装目标</value>
+  </data>
+  <data name="rsLootChecklistSource" xml:space="preserve">
+    <value>掉落来源</value>
+  </data>
+  <data name="rsLootChecklistAcquired" xml:space="preserve">
+    <value>已获得</value>
+  </data>
+  <data name="rsLootChecklistCodex" xml:space="preserve">
+    <value>能量法典</value>
+  </data>
+  <data name="rsLootWorkspace" xml:space="preserve">
+    <value>刷装手册</value>
+  </data>
+  <data name="rsLootReturnToChecklist" xml:space="preserve">
+    <value>返回缺件清单</value>
+  </data>
+  <data name="rsLootChecklistAll" xml:space="preserve">
+    <value>全部</value>
+  </data>
+  <data name="rsLootChecklistMissing" xml:space="preserve">
+    <value>待获得</value>
+  </data>
+  <data name="rsLootChecklistFilterEmpty" xml:space="preserve">
+    <value>当前筛选下没有目标。</value>
+  </data>
   <data name="rsHotkeyConfig" xml:space="preserve">
     <value>配置快捷键</value>
+  </data>
+  <data name="rsAffixClassFilters" xml:space="preserve">
+    <value>职业筛选</value>
+  </data>
+  <data name="rsAffixAllClasses" xml:space="preserve">
+    <value>全选</value>
+  </data>
+  <data name="rsAffixOverlaySwitch" xml:space="preserve">
+    <value>装备浮层</value>
+  </data>
+  <data name="rsAffixSearch" xml:space="preserve">
+    <value>按名称筛选词缀、威能或物品</value>
+  </data>
+  <data name="rsAffixEditTracking" xml:space="preserve">
+    <value>选择追踪项</value>
+  </data>
+  <data name="rsMainNavigation" xml:space="preserve">
+    <value>主导航</value>
+  </data>
+  <data name="rsMainMenu" xml:space="preserve">
+    <value>菜单</value>
+  </data>
+  <data name="rsSettingsAppLanguage" xml:space="preserve">
+    <value>界面语言</value>
+  </data>
+  <data name="rsSettingsAppLanguageHelp" xml:space="preserve">
+    <value>选择 Companion 界面使用的语言。</value>
+  </data>
+  <data name="rsSettingsOverlays" xml:space="preserve">
+    <value>浮层</value>
+  </data>
+  <data name="rsSettingsControls" xml:space="preserve">
+    <value>操作与快捷键</value>
+  </data>
+  <data name="rsSettingsConfigure" xml:space="preserve">
+    <value>配置</value>
+  </data>
+  <data name="rsSettingsDownloadPreset" xml:space="preserve">
+    <value>下载社区预设</value>
+  </data>
+  <data name="rsSettingsCurrentPresetHelp" xml:space="preserve">
+    <value>选择与你的游戏分辨率和字体大小匹配的预设。</value>
+  </data>
+  <data name="rsSettingsExplain" xml:space="preserve">
+    <value>选项说明</value>
+  </data>
+  <data name="rsSettingsInspect" xml:space="preserve">
+    <value>将鼠标移到设置上，或按 Tab 选中设置，即可查看说明。</value>
+  </data>
+  <data name="rsAffixChooseSlot" xml:space="preserve">
+    <value>选择装备部位</value>
+  </data>
+  <data name="rsAffixTrackedSlots" xml:space="preserve">
+    <value>追踪此词缀的部位</value>
+  </data>
+  <data name="rsAffixNoSlots" xml:space="preserve">
+    <value>点击左侧部位开始追踪。</value>
+  </data>
+  <data name="rsAffixRemoveSlot" xml:space="preserve">
+    <value>移除这个追踪项</value>
+  </data>
+  <data name="rsAffixDuplicateHelp" xml:space="preserve">
+    <value>同一部位有重复词缀。移除重复项或调整词缀类型后即可完成。</value>
+  </data>
+  <data name="rsTradeAddItem" xml:space="preserve">
+    <value>添加交易物品</value>
+  </data>
+  <data name="rsTradeSettings" xml:space="preserve">
+    <value>交易设置</value>
+  </data>
+  <data name="rsSettingsPresets" xml:space="preserve">
+    <value>系统预设</value>
+  </data>
+  <data name="rsAffixSettings" xml:space="preserve">
+    <value>词缀设置</value>
+  </data>
+  <data name="rsAspectSettings" xml:space="preserve">
+    <value>威能设置</value>
+  </data>
+  <data name="rsSigilSettings" xml:space="preserve">
+    <value>符印设置</value>
+  </data>
+  <data name="rsUniqueSettings" xml:space="preserve">
+    <value>暗金设置</value>
+  </data>
+  <data name="rsRuneSettings" xml:space="preserve">
+    <value>符文设置</value>
   </data>
 </root>

@@ -93,6 +93,7 @@ namespace D4Companion.ViewModels
 
             // Init view commands
             AddAffixPresetNameCommand = new RelayCommand(AddAffixPresetNameExecute, CanAddAffixPresetNameExecute);
+            ResetClassFiltersCommand = new RelayCommand(ResetClassFilters, HasClassFiltersToReset);
             AffixConfigCommand = new RelayCommand(AffixConfigExecute);
             AspectConfigCommand = new RelayCommand(AspectConfigExecute);
             RemoveAffixPresetNameCommand = new RelayCommand(RemoveAffixPresetNameExecute, CanRemoveAffixPresetNameExecute);
@@ -112,22 +113,6 @@ namespace D4Companion.ViewModels
             SetUniqueCommand = new RelayCommand<UniqueInfoWanted>(SetUniqueExecute);
             SetRuneCommand = new RelayCommand<RuneInfoWanted>(SetRuneExecute);
             SigilConfigCommand = new RelayCommand(SigilConfigExecute);
-            ToggleOverlayCommand = new RelayCommand<bool?>(ToggleOverlayExecute);
-            ToggleCoreCommand = new RelayCommand<bool?>(ToggleCoreExecute);
-            ToggleBarbarianCommand = new RelayCommand<bool?>(ToggleBarbarianExecute);
-            ToggleDruidCommand = new RelayCommand<bool?>(ToggleDruidExecute);
-            ToggleNecromancerCommand = new RelayCommand<bool?>(ToggleNecromancerExecute);
-            TogglePaladinCommand = new RelayCommand<bool?>(TogglePaladinExecute);
-            ToggleRogueCommand = new RelayCommand<bool?>(ToggleRogueExecute);
-            ToggleSorcererCommand = new RelayCommand<bool?>(ToggleSorcererExecute);
-            ToggleSpiritbornCommand = new RelayCommand<bool?>(ToggleSpiritbornExecute);
-            ToggleWarlockCommand = new RelayCommand<bool?>(ToggleWarlockExecute);
-            ToggleDungeonsCommand = new RelayCommand<bool?>(ToggleDungeonsExecute);
-            TogglePositiveCommand = new RelayCommand<bool?>(TogglePositiveExecute);
-            ToggleMinorCommand = new RelayCommand<bool?>(ToggleMinorExecute);
-            ToggleMajorCommand = new RelayCommand<bool?>(ToggleMajorExecute);
-            ToggleRuneConditionCommand = new RelayCommand<bool?>(ToggleRuneConditionExecute);
-            ToggleRuneEffectCommand = new RelayCommand<bool?>(ToggleRuneEffectExecute);
             UniqueConfigCommand = new RelayCommand(UniqueConfigExecute);
             RuneConfigCommand = new RelayCommand(RuneConfigExecute);
 
@@ -197,6 +182,7 @@ namespace D4Companion.ViewModels
         public ListCollectionView? RunesFiltered { get; private set; }
 
         public ICommand AddAffixPresetNameCommand { get; }
+        public ICommand ResetClassFiltersCommand { get; }
         public ICommand AffixConfigCommand { get; }
         public ICommand AspectConfigCommand { get; }
         public ICommand EditAffixCommand { get; }
@@ -216,22 +202,6 @@ namespace D4Companion.ViewModels
         public ICommand SetUniqueCommand { get; }
         public ICommand SetRuneCommand { get; }
         public ICommand SigilConfigCommand { get; }
-        public ICommand ToggleOverlayCommand { get; }
-        public ICommand ToggleCoreCommand { get; }
-        public ICommand ToggleBarbarianCommand { get; }
-        public ICommand ToggleDruidCommand { get; }
-        public ICommand ToggleNecromancerCommand { get; }
-        public ICommand TogglePaladinCommand { get; }
-        public ICommand ToggleRogueCommand { get; }
-        public ICommand ToggleSorcererCommand { get; }
-        public ICommand ToggleSpiritbornCommand { get; }
-        public ICommand ToggleWarlockCommand { get; }
-        public ICommand ToggleDungeonsCommand { get; }
-        public ICommand TogglePositiveCommand { get; }
-        public ICommand ToggleMinorCommand { get; }
-        public ICommand ToggleMajorCommand { get; }
-        public ICommand ToggleRuneConditionCommand { get; }
-        public ICommand ToggleRuneEffectCommand { get; }
         public ICommand UniqueConfigCommand { get; }
         public ICommand RuneConfigCommand { get; }
 
@@ -324,23 +294,23 @@ namespace D4Companion.ViewModels
                     WeakReferenceMessenger.Default.Send(new AffixLanguageChangedMessage());
 
                     Affixes.Clear();
-                    Affixes.Add(new AffixInfoConfig());
+
                     Affixes.AddRange(_affixManager.Affixes.Select(affixInfo => new AffixInfoWanted(affixInfo)));
 
                     Aspects.Clear();
-                    Aspects.Add(new AspectInfoConfig());
+
                     Aspects.AddRange(_affixManager.Aspects.Select(aspectInfo => new AspectInfoWanted(aspectInfo)));
 
                     Sigils.Clear();
-                    Sigils.Add(new SigilInfoConfig());
+
                     Sigils.AddRange(_affixManager.Sigils.Select(sigilInfo => new SigilInfoWanted(sigilInfo)));
 
                     Uniques.Clear();
-                    Uniques.Add(new UniqueInfoConfig());
+
                     Uniques.AddRange(_affixManager.Uniques.Select(uniqueInfo => new UniqueInfoWanted(uniqueInfo)));
 
                     Runes.Clear();
-                    Runes.Add(new RuneInfoConfig());
+
                     Runes.AddRange(_affixManager.Runes.Select(runeInfo => new RuneInfoWanted(runeInfo)));
 
                     UpdateSelectedAffixes();
@@ -424,11 +394,50 @@ namespace D4Companion.ViewModels
             get => _settingsManager.Settings.IsToggleCoreActive;
             set
             {
+                if (_settingsManager.Settings.IsToggleCoreActive == value) return;
                 _settingsManager.Settings.IsToggleCoreActive = value;
-                RefreshAffixViewFilter();
-                OnPropertyChanged(nameof(ToggleCore));
-                _settingsManager.SaveSettings();
+                ClassFilterChanged(nameof(ToggleCore));
             }
+        }
+
+        private bool _resettingClassFilters;
+
+        private void ClassFilterChanged(string propertyName)
+        {
+            OnPropertyChanged(propertyName);
+            if (_resettingClassFilters) return;
+
+            RefreshAffixViewFilter();
+            _settingsManager.SaveSettings();
+            ((RelayCommand)ResetClassFiltersCommand).NotifyCanExecuteChanged();
+        }
+
+        private bool HasClassFiltersToReset() => !(ToggleCore && ToggleBarbarian && ToggleDruid && ToggleNecromancer
+            && TogglePaladin && ToggleRogue && ToggleSorcerer && ToggleSpiritborn && ToggleWarlock);
+
+        private void ResetClassFilters()
+        {
+            _resettingClassFilters = true;
+            try
+            {
+                ToggleCore = true;
+                ToggleBarbarian = true;
+                ToggleDruid = true;
+                ToggleNecromancer = true;
+                TogglePaladin = true;
+                ToggleRogue = true;
+                ToggleSorcerer = true;
+                ToggleSpiritborn = true;
+                ToggleWarlock = true;
+            }
+            finally
+            {
+                _resettingClassFilters = false;
+            }
+
+            RefreshAffixViewFilter();
+            _settingsManager.SaveSettings();
+            ((RelayCommand)ResetClassFiltersCommand).NotifyCanExecuteChanged();
         }
 
         private void RefreshAffixViewFilter()
@@ -460,10 +469,9 @@ namespace D4Companion.ViewModels
             get => _settingsManager.Settings.IsToggleBarbarianActive;
             set
             {
+                if (_settingsManager.Settings.IsToggleBarbarianActive == value) return;
                 _settingsManager.Settings.IsToggleBarbarianActive = value;
-                RefreshAffixViewFilter();
-                OnPropertyChanged(nameof(ToggleBarbarian));
-                _settingsManager.SaveSettings();
+                ClassFilterChanged(nameof(ToggleBarbarian));
             }
         }
 
@@ -472,10 +480,9 @@ namespace D4Companion.ViewModels
             get => _settingsManager.Settings.IsToggleDruidActive;
             set
             {
+                if (_settingsManager.Settings.IsToggleDruidActive == value) return;
                 _settingsManager.Settings.IsToggleDruidActive = value;
-                RefreshAffixViewFilter();
-                OnPropertyChanged(nameof(ToggleDruid));
-                _settingsManager.SaveSettings();
+                ClassFilterChanged(nameof(ToggleDruid));
             }
         }
 
@@ -484,10 +491,9 @@ namespace D4Companion.ViewModels
             get => _settingsManager.Settings.IsToggleNecromancerActive;
             set
             {
+                if (_settingsManager.Settings.IsToggleNecromancerActive == value) return;
                 _settingsManager.Settings.IsToggleNecromancerActive = value;
-                RefreshAffixViewFilter();
-                OnPropertyChanged(nameof(ToggleNecromancer));
-                _settingsManager.SaveSettings();
+                ClassFilterChanged(nameof(ToggleNecromancer));
             }
         }
 
@@ -496,10 +502,9 @@ namespace D4Companion.ViewModels
             get => _settingsManager.Settings.IsTogglePaladinActive;
             set
             {
+                if (_settingsManager.Settings.IsTogglePaladinActive == value) return;
                 _settingsManager.Settings.IsTogglePaladinActive = value;
-                RefreshAffixViewFilter();
-                OnPropertyChanged(nameof(TogglePaladin));
-                _settingsManager.SaveSettings();
+                ClassFilterChanged(nameof(TogglePaladin));
             }
         }
 
@@ -508,10 +513,9 @@ namespace D4Companion.ViewModels
             get => _settingsManager.Settings.IsToggleRogueActive;
             set
             {
+                if (_settingsManager.Settings.IsToggleRogueActive == value) return;
                 _settingsManager.Settings.IsToggleRogueActive = value;
-                RefreshAffixViewFilter();
-                OnPropertyChanged(nameof(ToggleRogue));
-                _settingsManager.SaveSettings();
+                ClassFilterChanged(nameof(ToggleRogue));
             }
         }
 
@@ -520,10 +524,9 @@ namespace D4Companion.ViewModels
             get => _settingsManager.Settings.IsToggleSorcererActive;
             set
             {
+                if (_settingsManager.Settings.IsToggleSorcererActive == value) return;
                 _settingsManager.Settings.IsToggleSorcererActive = value;
-                RefreshAffixViewFilter();
-                OnPropertyChanged(nameof(ToggleSorcerer));
-                _settingsManager.SaveSettings();
+                ClassFilterChanged(nameof(ToggleSorcerer));
             }
         }
 
@@ -532,10 +535,9 @@ namespace D4Companion.ViewModels
             get => _settingsManager.Settings.IsToggleSpiritbornActive;
             set
             {
+                if (_settingsManager.Settings.IsToggleSpiritbornActive == value) return;
                 _settingsManager.Settings.IsToggleSpiritbornActive = value;
-                RefreshAffixViewFilter();
-                OnPropertyChanged(nameof(ToggleSpiritborn));
-                _settingsManager.SaveSettings();
+                ClassFilterChanged(nameof(ToggleSpiritborn));
             }
         }
 
@@ -544,10 +546,9 @@ namespace D4Companion.ViewModels
             get => _settingsManager.Settings.IsToggleWarlockActive;
             set
             {
+                if (_settingsManager.Settings.IsToggleWarlockActive == value) return;
                 _settingsManager.Settings.IsToggleWarlockActive = value;
-                RefreshAffixViewFilter();
-                OnPropertyChanged(nameof(ToggleWarlock));
-                _settingsManager.SaveSettings();
+                ClassFilterChanged(nameof(ToggleWarlock));
             }
         }
 
@@ -636,8 +637,7 @@ namespace D4Companion.ViewModels
                 var affixInfoVM = _affixes.OfType<AffixInfoWanted>().FirstOrDefault(a => a.IdName.Equals(itemAffix.Id));
                 if (affixInfoVM == null) return;
 
-                var setAffixDialog = new CustomDialog() { Title = "Set affix" };
-                setAffixDialog.DialogContentWidth = GridLength.Auto;
+                var setAffixDialog = CreateAffixEditor();
 
                 var dataContext = new SetAffixViewModel(async instance =>
                 {
@@ -684,23 +684,23 @@ namespace D4Companion.ViewModels
             Application.Current?.Dispatcher.Invoke(() =>
             {
                 Affixes.Clear();
-                Affixes.Add(new AffixInfoConfig());
+
                 Affixes.AddRange(_affixManager.Affixes.Select(affixInfo => new AffixInfoWanted(affixInfo)));
 
                 Aspects.Clear();
-                Aspects.Add(new AspectInfoConfig());
+
                 Aspects.AddRange(_affixManager.Aspects.Select(aspectInfo => new AspectInfoWanted(aspectInfo)));
 
                 Sigils.Clear();
-                Sigils.Add(new SigilInfoConfig());
+
                 Sigils.AddRange(_affixManager.Sigils.Select(sigilInfo => new SigilInfoWanted(sigilInfo)));
 
                 Uniques.Clear();
-                Uniques.Add(new UniqueInfoConfig());
+
                 Uniques.AddRange(_affixManager.Uniques.Select(uniqueInfo => new UniqueInfoWanted(uniqueInfo)));
 
                 Runes.Clear();
-                Runes.Add(new RuneInfoConfig());
+
                 Runes.AddRange(_affixManager.Runes.Select(runeInfo => new RuneInfoWanted(runeInfo)));
             });
 
@@ -818,12 +818,19 @@ namespace D4Companion.ViewModels
             }
         }
 
+        private static CustomDialog CreateAffixEditor()
+        {
+            var dialog = new CustomDialog(Application.Current.MainWindow as MahApps.Metro.Controls.MetroWindow,
+                new MetroDialogSettings { AnimateShow = false, AnimateHide = false });
+            dialog.SetResourceReference(System.Windows.Controls.Control.TemplateProperty, "UiPanelDialogTemplate");
+            return dialog;
+        }
+
         private async void SetAffixExecute(AffixInfoWanted? affixInfo)
         {
             if (affixInfo != null)
             {
-                var setAffixDialog = new CustomDialog() { Title = "Set affix" };
-                setAffixDialog.DialogContentWidth = GridLength.Auto;
+                var setAffixDialog = CreateAffixEditor();
 
                 var dataContext = new SetAffixViewModel(async instance =>
                 {
@@ -941,7 +948,7 @@ namespace D4Companion.ViewModels
 
         private async void AffixConfigExecute()
         {
-            var affixConfigDialog = new CustomDialog() { Title = "Affix config" };
+            var affixConfigDialog = new CustomDialog() { Title = TranslationSource.Instance["rsAffixSettings"] };
             var dataContext = new AffixConfigViewModel(async instance =>
             {
                 await affixConfigDialog.WaitUntilUnloadedAsync();
@@ -953,7 +960,7 @@ namespace D4Companion.ViewModels
 
         private async void AspectConfigExecute()
         {
-            var aspectConfigDialog = new CustomDialog() { Title = "Aspect config" };
+            var aspectConfigDialog = new CustomDialog() { Title = TranslationSource.Instance["rsAspectSettings"] };
             var dataContext = new AspectConfigViewModel(async instance =>
             {
                 await aspectConfigDialog.WaitUntilUnloadedAsync();
@@ -965,7 +972,7 @@ namespace D4Companion.ViewModels
 
         private async void SigilConfigExecute()
         {
-            var sigilConfigDialog = new CustomDialog() { Title = "Sigil config" };
+            var sigilConfigDialog = new CustomDialog() { Title = TranslationSource.Instance["rsSigilSettings"] };
             var dataContext = new SigilConfigViewModel(async instance =>
             {
                 await sigilConfigDialog.WaitUntilUnloadedAsync();
@@ -975,89 +982,9 @@ namespace D4Companion.ViewModels
             await sigilConfigDialog.WaitUntilUnloadedAsync();
         }
 
-        private void ToggleOverlayExecute(bool? isEnabled)
-        {
-            IsAffixOverlayEnabled = isEnabled ?? false;
-        }
-
-        private void ToggleCoreExecute(bool? isActive)
-        {
-            ToggleCore = isActive ?? false;
-        }
-
-        private void ToggleBarbarianExecute(bool? isActive)
-        {
-            ToggleBarbarian = isActive ?? false;
-        }
-
-        private void ToggleDruidExecute(bool? isActive)
-        {
-            ToggleDruid = isActive ?? false;
-        }
-
-        private void ToggleNecromancerExecute(bool? isActive)
-        {
-            ToggleNecromancer = isActive ?? false;
-        }
-
-        private void TogglePaladinExecute(bool? isActive)
-        {
-            TogglePaladin = isActive ?? false;
-        }
-
-        private void ToggleRogueExecute(bool? isActive)
-        {
-            ToggleRogue = isActive ?? false;
-        }
-
-        private void ToggleSorcererExecute(bool? isActive)
-        {
-            ToggleSorcerer = isActive ?? false;
-        }
-
-        private void ToggleSpiritbornExecute(bool? isActive)
-        {
-            ToggleSpiritborn = isActive ?? false;
-        }
-
-        private void ToggleWarlockExecute(bool? isActive)
-        {
-            ToggleWarlock = isActive ?? false;
-        }
-
-        private void ToggleDungeonsExecute(bool? isActive)
-        {
-            ToggleDungeons = isActive ?? false;
-        }
-
-        private void TogglePositiveExecute(bool? isActive)
-        {
-            TogglePositive = isActive ?? false;
-        }
-
-        private void ToggleMinorExecute(bool? isActive)
-        {
-            ToggleMinor = isActive ?? false;
-        }
-
-        private void ToggleMajorExecute(bool? isActive)
-        {
-            ToggleMajor = isActive ?? false;
-        }
-
-        private void ToggleRuneConditionExecute(bool? isActive)
-        {
-            ToggleRuneCondition = isActive ?? false;
-        }
-
-        private void ToggleRuneEffectExecute(bool? isActive)
-        {
-            ToggleRuneEffect = isActive ?? false;
-        }
-
         private async void UniqueConfigExecute()
         {
-            var uniqueConfigDialog = new CustomDialog() { Title = "Unique config" };
+            var uniqueConfigDialog = new CustomDialog() { Title = TranslationSource.Instance["rsUniqueSettings"] };
             var dataContext = new UniqueConfigViewModel(async instance =>
             {
                 await uniqueConfigDialog.WaitUntilUnloadedAsync();
@@ -1069,7 +996,7 @@ namespace D4Companion.ViewModels
 
         private async void RuneConfigExecute()
         {
-            var runeConfigDialog = new CustomDialog() { Title = "Rune config" };
+            var runeConfigDialog = new CustomDialog() { Title = TranslationSource.Instance["rsRuneSettings"] };
             var dataContext = new RuneConfigViewModel(async instance =>
             {
                 await runeConfigDialog.WaitUntilUnloadedAsync();
@@ -1096,7 +1023,7 @@ namespace D4Companion.ViewModels
         private bool FilterAffixes(object affixObj)
         {
             if (affixObj == null) return false;
-            if (affixObj.GetType() == typeof(AffixInfoConfig)) return true;
+
 
             AffixInfoWanted affixInfo = (AffixInfoWanted)affixObj;
 
@@ -1176,7 +1103,7 @@ namespace D4Companion.ViewModels
         private bool FilterAspects(object aspectObj)
         {
             if (aspectObj == null) return false;
-            if (aspectObj.GetType() == typeof(AspectInfoConfig)) return true;
+
 
             AspectInfoWanted aspectInfo = (AspectInfoWanted)aspectObj;
 
@@ -1258,7 +1185,7 @@ namespace D4Companion.ViewModels
         {
             var allowed = true;
             if (sigilObj == null) return false;
-            if (sigilObj.GetType() == typeof(SigilInfoConfig)) return true;
+
 
             SigilInfoWanted sigilInfo = (SigilInfoWanted)sigilObj;
 
@@ -1308,7 +1235,7 @@ namespace D4Companion.ViewModels
         private bool FilterUniques(object uniqueObj)
         {
             if (uniqueObj == null) return false;
-            if (uniqueObj.GetType() == typeof(UniqueInfoConfig)) return true;
+
 
             UniqueInfoWanted uniqueInfo = (UniqueInfoWanted)uniqueObj;
 
@@ -1390,7 +1317,7 @@ namespace D4Companion.ViewModels
         {
             var allowed = true;
             if (runeObj == null) return false;
-            if (runeObj.GetType() == typeof(RuneInfoConfig)) return true;
+
 
             RuneInfoWanted runeInfo = (RuneInfoWanted)runeObj;
 

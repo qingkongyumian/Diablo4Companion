@@ -280,12 +280,12 @@
                                 <DataTemplate>
 
                                     <Grid>
-                                        <Border Width="600" Height="Auto" CornerRadius="5" Margin="5" Padding="0 5 0 5" Background="#333333">
+                                        <Border Width="600" Height="Auto" CornerRadius="5" Margin="5" Padding="0 5 0 5" Background="{DynamicResource UiInset}">
                                             <Border.Effect>
                                                 <DropShadowEffect ShadowDepth="1"/>
                                             </Border.Effect>
                                         </Border>
-                                        <Border Width="600" Height="Auto" CornerRadius="5" Margin="5" Padding="0 5 0 5" Background="#333333">
+                                        <Border Width="600" Height="Auto" CornerRadius="5" Margin="5" Padding="0 5 0 5" Background="{DynamicResource UiInset}">
                                             <Grid>
                                                 <Grid.RowDefinitions>
                                                     <RowDefinition Height="Auto" />
@@ -342,12 +342,12 @@
                                   BorderThickness="0">
                     <ScrollViewer Margin="0 30 0 30">
                         <Grid>
-                            <Border Width="600" Height="Auto" CornerRadius="5" Margin="5" Padding="0 5 0 5" Background="#333333">
+                            <Border Width="600" Height="Auto" CornerRadius="5" Margin="5" Padding="0 5 0 5" Background="{DynamicResource UiInset}">
                                 <Border.Effect>
                                     <DropShadowEffect ShadowDepth="1"/>
                                 </Border.Effect>
                             </Border>
-                            <Border Width="600" Height="Auto" CornerRadius="5" Margin="5" Padding="0 5 0 5" Background="#333333">
+                            <Border Width="600" Height="Auto" CornerRadius="5" Margin="5" Padding="0 5 0 5" Background="{DynamicResource UiInset}">
                                 <Grid>
                                     <Grid.RowDefinitions>
                                         <RowDefinition Height="Auto" />
@@ -390,12 +390,12 @@
                                   BorderThickness="0">
                     <ScrollViewer Margin="0 30 0 30">
                         <Grid>
-                            <Border Width="600" Height="Auto" CornerRadius="5" Margin="5" Padding="0 5 0 5" Background="#333333">
+                            <Border Width="600" Height="Auto" CornerRadius="5" Margin="5" Padding="0 5 0 5" Background="{DynamicResource UiInset}">
                                 <Border.Effect>
                                     <DropShadowEffect ShadowDepth="1"/>
                                 </Border.Effect>
                             </Border>
-                            <Border Width="600" Height="Auto" CornerRadius="5" Margin="5" Padding="0 5 0 5" Background="#333333">
+                            <Border Width="600" Height="Auto" CornerRadius="5" Margin="5" Padding="0 5 0 5" Background="{DynamicResource UiInset}">
                                 <Grid>
                                     <Grid.RowDefinitions>
                                         <RowDefinition Height="Auto" />

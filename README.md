@@ -71,6 +71,8 @@ Looking for help?
 
 ### 中文版构建与上游同步
 
+后续功能、优先级和验收条件见[简体中文版开发计划](docs/roadmap.zh-CN.md)。
+
 每次推送到 `zh-cn-loot-guide`，GitHub Actions 都会运行测试并生成 `Diablo4Companion-zh-CN-win-x64.zip`。可以在对应运行记录的 **Artifacts** 下载。这个 ZIP 自带 .NET 运行时，解压后运行 `D4Companion.exe`。
 
 要在 Fork 的 **Releases** 发布一个版本，在要发布的提交上创建 `zh-cn-v` 开头的新标签并推送。

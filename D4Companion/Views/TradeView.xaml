@@ -18,42 +18,16 @@
         <converters:AffixIdToRuneNameConverter x:Key="AffixIdToRuneNameConverter"/>
         <converters:AffixTypeToFgSolidBrushConverter x:Key="AffixTypeToFgSolidBrushConverter"/>
     </UserControl.Resources>
-    <Grid>
-        <ScrollViewer>
+    <DockPanel>
+        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8">
+            <Button Style="{StaticResource UiPrimaryButton}" Command="{Binding AddTradeItemCommand}"
+                    Content="{loc:LocExtension rsTradeAddItem}" Tag="{x:Static iconPacks:PackIconMaterialKind.Plus}" Margin="0,0,6,0" />
+            <Button Style="{StaticResource UiIconButton}" Command="{Binding TradeConfigCommand}"
+                    Content="{loc:LocExtension rsTradeSettings}" Tag="{x:Static iconPacks:PackIconMaterialKind.Cog}" />
+        </StackPanel>
+        <ScrollViewer Background="{StaticResource UiPressed}" BorderBrush="{StaticResource UiBorder}" BorderThickness="1">
             <ItemsControl ItemsSource="{Binding TradeItemsFiltered}" >
                 <ItemsControl.Resources>
-                    <!-- Add -->
-                    <DataTemplate DataType="{x:Type vmentities:TradeItemAdd}">
-
-                        <Border CornerRadius="3" Margin="3" Background="#333333" Width="150">
-                            <Grid>
-                                <Grid.RowDefinitions>
-                                    <RowDefinition Height="Auto"/>
-                                    <RowDefinition Height="*"/>
-                                </Grid.RowDefinitions>
-
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="Auto"/>
-                                    <ColumnDefinition Width="*"/>
-                                </Grid.ColumnDefinitions>
-
-                                <Button Grid.Row="0" Grid.Column="1" BorderThickness="0" Padding="5"
-                                        HorizontalAlignment="Right" VerticalAlignment="Center"
-                                        Style="{StaticResource {x:Static ToolBar.ButtonStyleKey}}"
-                                        Command="{Binding Path=DataContext.TradeConfigCommand, RelativeSource={RelativeSource AncestorType={x:Type local:TradeView}}}">
-                                    <iconPacks:PackIconMaterial Width="15" Height="15" Kind="Cog" />
-                                </Button>
-
-                                <Button Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 0 0 20" BorderThickness="0"
-                                        HorizontalAlignment="Center" VerticalAlignment="Center"
-                                        Style="{StaticResource {x:Static ToolBar.ButtonStyleKey}}"
-                                        Command="{Binding Path=DataContext.AddTradeItemCommand, RelativeSource={RelativeSource AncestorType={x:Type local:TradeView}}}">
-                                    <iconPacks:PackIconMaterial Width="50" Height="50" Kind="Plus" />
-                                </Button>
-                            </Grid>
-                        </Border>
-                    </DataTemplate>
-
                     <!-- Current -->
                     <DataTemplate DataType="{x:Type vmentities:TradeItemCurrent}">
 
@@ -67,13 +41,13 @@
                                 <ColumnDefinition Width="*"/>
                             </Grid.ColumnDefinitions>
 
-                            <Border Grid.Row="0" BorderThickness="1" BorderBrush="#333333">
+                            <Border Grid.Row="0" BorderThickness="1" BorderBrush="{DynamicResource UiBorder}">
                                 <Grid>
                                     <Label Grid.Column="1" Content="{loc:LocExtension rsCapCurrentItem}" VerticalAlignment="Center"/>
                                 </Grid>
                             </Border>
 
-                            <Border Grid.Row="1" BorderThickness="1" BorderBrush="#333333">
+                            <Border Grid.Row="1" BorderThickness="1" BorderBrush="{DynamicResource UiBorder}">
                                 <ScrollViewer HorizontalScrollBarVisibility="Visible" Height="150">
                                     <Grid>
                                         <Grid.RowDefinitions>
@@ -98,7 +72,7 @@
                     <!-- Wanted -->
                     <DataTemplate DataType="{x:Type vmentities:TradeItemWanted}">
                         <StackPanel Grid.Row="1" Grid.Column="0" Margin="3" Orientation="Vertical" Width="250">
-                            <Border BorderThickness="1" BorderBrush="#333333">
+                            <Border BorderThickness="1" BorderBrush="{DynamicResource UiBorder}">
                                 <Grid>
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="Auto"/>
@@ -128,7 +102,7 @@
                                 </Grid>
                             </Border>
 
-                            <Border BorderThickness="1" BorderBrush="#333333">
+                            <Border BorderThickness="1" BorderBrush="{DynamicResource UiBorder}">
                                 <Grid>
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="20"/>
@@ -139,19 +113,19 @@
                                 </Grid>
                             </Border>
 
-                            <Border BorderThickness="1" BorderBrush="#333333">
+                            <Border BorderThickness="1" BorderBrush="{DynamicResource UiBorder}">
                                 <ScrollViewer Height="125">
                                     <ItemsControl ItemsSource="{Binding Affixes}" >
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate>
 
                                                 <Grid>
-                                                    <Border CornerRadius="3" Margin="3" Background="#333333">
+                                                    <Border CornerRadius="3" Margin="3" Background="{DynamicResource UiInset}">
                                                         <Border.Effect>
                                                             <DropShadowEffect ShadowDepth="1"/>
                                                         </Border.Effect>
                                                     </Border>
-                                                    <Border CornerRadius="3" Margin="3" Background="#333333">
+                                                    <Border CornerRadius="3" Margin="3" Background="{DynamicResource UiInset}">
                                                         <Grid>
                                                             <TextBlock Margin="2 2 2 2" TextTrimming="CharacterEllipsis" FontSize="15"
                                                                        Text="{Binding Path=Id, Converter={StaticResource AffixIdToDescriptionConverter}}" 
@@ -191,5 +165,5 @@
                 </ItemsControl.ItemsPanel>
             </ItemsControl>
         </ScrollViewer>
-    </Grid>
+    </DockPanel>
 </UserControl>

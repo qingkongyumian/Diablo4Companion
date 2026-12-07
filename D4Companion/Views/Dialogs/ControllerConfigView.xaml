@@ -20,19 +20,19 @@
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
-        <Border Grid.Row="0" BorderThickness="1" BorderBrush="#333333">
+        <Border Grid.Row="0" BorderThickness="1" BorderBrush="{DynamicResource UiBorder}">
             <ScrollViewer MaxHeight="150">
                 <ItemsControl ItemsSource="{Binding SelectedImages}" >
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
 
                             <Grid Width="250">
-                                <Border CornerRadius="3" Margin="3" Background="#333333">
+                                <Border CornerRadius="3" Margin="3" Background="{DynamicResource UiInset}">
                                     <Border.Effect>
                                         <DropShadowEffect ShadowDepth="1"/>
                                     </Border.Effect>
                                 </Border>
-                                <Border CornerRadius="3" Margin="3" Background="#333333">
+                                <Border CornerRadius="3" Margin="3" Background="{DynamicResource UiInset}">
                                     <Grid>
                                         <Grid.RowDefinitions>
                                             <RowDefinition Height="Auto"/>
@@ -75,25 +75,25 @@
             </ScrollViewer>
         </Border>
 
-        <Border Grid.Row="1" BorderThickness="1" BorderBrush="#333333">
+        <Border Grid.Row="1" BorderThickness="1" BorderBrush="{DynamicResource UiBorder}">
             <Grid>
                 <Label Grid.Column="1" Content="{loc:LocExtension rsCapAvailableImages}" VerticalAlignment="Center"/>
             </Grid>
         </Border>
 
-        <Border Grid.Row="2" BorderThickness="1" BorderBrush="#333333">
+        <Border Grid.Row="2" BorderThickness="1" BorderBrush="{DynamicResource UiBorder}">
             <ScrollViewer>
                 <ItemsControl ItemsSource="{Binding AvailableImages}" >
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
 
                             <Grid Width="250">
-                                <Border CornerRadius="3" Margin="3" Background="#333333">
+                                <Border CornerRadius="3" Margin="3" Background="{DynamicResource UiInset}">
                                     <Border.Effect>
                                         <DropShadowEffect ShadowDepth="1"/>
                                     </Border.Effect>
                                 </Border>
-                                <Border CornerRadius="3" Margin="3" Background="#333333">
+                                <Border CornerRadius="3" Margin="3" Background="{DynamicResource UiInset}">
                                     <Grid>
                                         <Grid.RowDefinitions>
                                             <RowDefinition Height="Auto"/>

@@ -4,6 +4,9 @@ using Microsoft.Win32;
 using System;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Input;
+using System.Windows.Threading;
 
 namespace D4Companion.Views
 {
@@ -19,17 +22,17 @@ namespace D4Companion.Views
             InitializeComponent();
         }
 
-        private void TextBoxFilterAffix_GotFocus(object sender, RoutedEventArgs e)
+        private void ClassFilterKeyUp(object sender, KeyEventArgs e)
         {
-            TextBoxFilterAffixWatermark.Visibility = Visibility.Collapsed;
-        }
+            if (e.Key != Key.Space || Keyboard.FocusedElement is not ToggleButton button)
+                return;
 
-        private void TextBoxFilterAffix_LostFocus(object sender, RoutedEventArgs e)
-        {
-            if (string.IsNullOrWhiteSpace(TextBoxFilterAffix.Text))
+            // The result list refresh can move focus while the toggle is committing its binding.
+            Dispatcher.InvokeAsync(() =>
             {
-                TextBoxFilterAffixWatermark.Visibility = Visibility.Visible;
-            }
+                if (button.IsVisible && button.IsEnabled && Window.GetWindow(this)?.IsActive == true)
+                    Keyboard.Focus(button);
+            }, DispatcherPriority.Input);
         }
 
         private void TextBoxPresetName_GotFocus(object sender, RoutedEventArgs e)

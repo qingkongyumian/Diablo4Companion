@@ -148,19 +148,19 @@
                             <ColumnDefinition Width="250" />
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
-                        <Border Grid.Column="0" BorderThickness="1" BorderBrush="#333333">
+                        <Border Grid.Column="0" BorderThickness="1" BorderBrush="{DynamicResource UiBorder}">
                             <ScrollViewer Height="150">
                                 <ItemsControl ItemsSource="{Binding D2CoreBuilds}" >
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
 
                                             <Grid>
-                                                <Border CornerRadius="3" Margin="3" Background="#333333">
+                                                <Border CornerRadius="3" Margin="3" Background="{DynamicResource UiInset}">
                                                     <Border.Effect>
                                                         <DropShadowEffect ShadowDepth="1"/>
                                                     </Border.Effect>
                                                 </Border>
-                                                <Border CornerRadius="3" Margin="3" Background="#333333">
+                                                <Border CornerRadius="3" Margin="3" Background="{DynamicResource UiInset}">
                                                     <Grid>
                                                         <Grid.ColumnDefinitions>
                                                             <ColumnDefinition Width="*" />
@@ -215,19 +215,19 @@
                             </ScrollViewer>
                         </Border>
 
-                        <Border Grid.Column="1" BorderThickness="1" BorderBrush="#333333">
+                        <Border Grid.Column="1" BorderThickness="1" BorderBrush="{DynamicResource UiBorder}">
                             <ScrollViewer Height="150">
                                 <ItemsControl ItemsSource="{Binding SelectedD2CoreBuild.Data.Variants}" >
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
 
                                             <Grid>
-                                                <Border CornerRadius="3" Margin="3" Background="#333333">
+                                                <Border CornerRadius="3" Margin="3" Background="{DynamicResource UiInset}">
                                                     <Border.Effect>
                                                         <DropShadowEffect ShadowDepth="1"/>
                                                     </Border.Effect>
                                                 </Border>
-                                                <Border CornerRadius="3" Margin="3" Background="#333333">
+                                                <Border CornerRadius="3" Margin="3" Background="{DynamicResource UiInset}">
                                                     <Grid>
                                                         <Grid.ColumnDefinitions>
                                                             <ColumnDefinition Width="*" />
@@ -316,19 +316,19 @@
                             <ColumnDefinition Width="250" />
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
-                        <Border Grid.Column="0" BorderThickness="1" BorderBrush="#333333">
+                        <Border Grid.Column="0" BorderThickness="1" BorderBrush="{DynamicResource UiBorder}">
                             <ScrollViewer Height="150">
                                 <ItemsControl ItemsSource="{Binding D4BuildsBuilds}" >
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
 
                                             <Grid>
-                                                <Border CornerRadius="3" Margin="3" Background="#333333">
+                                                <Border CornerRadius="3" Margin="3" Background="{DynamicResource UiInset}">
                                                     <Border.Effect>
                                                         <DropShadowEffect ShadowDepth="1"/>
                                                     </Border.Effect>
                                                 </Border>
-                                                <Border CornerRadius="3" Margin="3" Background="#333333">
+                                                <Border CornerRadius="3" Margin="3" Background="{DynamicResource UiInset}">
                                                     <Grid>
                                                         <Grid.ColumnDefinitions>
                                                             <ColumnDefinition Width="*" />
@@ -383,19 +383,19 @@
                             </ScrollViewer>
                         </Border>
 
-                        <Border Grid.Column="1" BorderThickness="1" BorderBrush="#333333">
+                        <Border Grid.Column="1" BorderThickness="1" BorderBrush="{DynamicResource UiBorder}">
                             <ScrollViewer Height="150">
                                 <ItemsControl ItemsSource="{Binding SelectedD4BuildsBuild.Variants}" >
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
 
                                             <Grid>
-                                                <Border CornerRadius="3" Margin="3" Background="#333333">
+                                                <Border CornerRadius="3" Margin="3" Background="{DynamicResource UiInset}">
                                                     <Border.Effect>
                                                         <DropShadowEffect ShadowDepth="1"/>
                                                     </Border.Effect>
                                                 </Border>
-                                                <Border CornerRadius="3" Margin="3" Background="#333333">
+                                                <Border CornerRadius="3" Margin="3" Background="{DynamicResource UiInset}">
                                                     <Grid>
                                                         <Grid.ColumnDefinitions>
                                                             <ColumnDefinition Width="*" />
@@ -490,19 +490,19 @@
                             <ColumnDefinition Width="250" />
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
-                        <Border Grid.Column="0" BorderThickness="1" BorderBrush="#333333">
+                        <Border Grid.Column="0" BorderThickness="1" BorderBrush="{DynamicResource UiBorder}">
                             <ScrollViewer Height="150">
                                 <ItemsControl ItemsSource="{Binding InfinityBuildsBuilds}" >
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
 
                                             <Grid>
-                                                <Border CornerRadius="3" Margin="3" Background="#333333">
+                                                <Border CornerRadius="3" Margin="3" Background="{DynamicResource UiInset}">
                                                     <Border.Effect>
                                                         <DropShadowEffect ShadowDepth="1"/>
                                                     </Border.Effect>
                                                 </Border>
-                                                <Border CornerRadius="3" Margin="3" Background="#333333">
+                                                <Border CornerRadius="3" Margin="3" Background="{DynamicResource UiInset}">
                                                     <Grid>
                                                         <Grid.ColumnDefinitions>
                                                             <ColumnDefinition Width="*" />
@@ -556,19 +556,19 @@
                             </ScrollViewer>
                         </Border>
 
-                        <Border Grid.Column="1" BorderThickness="1" BorderBrush="#333333">
+                        <Border Grid.Column="1" BorderThickness="1" BorderBrush="{DynamicResource UiBorder}">
                             <ScrollViewer Height="150">
                                 <ItemsControl ItemsSource="{Binding SelectedInfinityBuildsBuild.Variants}" >
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
 
                                             <Grid>
-                                                <Border CornerRadius="3" Margin="3" Background="#333333">
+                                                <Border CornerRadius="3" Margin="3" Background="{DynamicResource UiInset}">
                                                     <Border.Effect>
                                                         <DropShadowEffect ShadowDepth="1"/>
                                                     </Border.Effect>
                                                 </Border>
-                                                <Border CornerRadius="3" Margin="3" Background="#333333">
+                                                <Border CornerRadius="3" Margin="3" Background="{DynamicResource UiInset}">
                                                     <Grid>
                                                         <Grid.ColumnDefinitions>
                                                             <ColumnDefinition Width="*" />
@@ -657,19 +657,19 @@
                             <ColumnDefinition Width="250" />
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
-                        <Border Grid.Column="0" BorderThickness="1" BorderBrush="#333333">
+                        <Border Grid.Column="0" BorderThickness="1" BorderBrush="{DynamicResource UiBorder}">
                             <ScrollViewer Height="150">
                                 <ItemsControl ItemsSource="{Binding MaxrollBuilds}" >
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
 
                                             <Grid>
-                                                <Border CornerRadius="3" Margin="3" Background="#333333">
+                                                <Border CornerRadius="3" Margin="3" Background="{DynamicResource UiInset}">
                                                     <Border.Effect>
                                                         <DropShadowEffect ShadowDepth="1"/>
                                                     </Border.Effect>
                                                 </Border>
-                                                <Border CornerRadius="3" Margin="3" Background="#333333">
+                                                <Border CornerRadius="3" Margin="3" Background="{DynamicResource UiInset}">
                                                     <Grid>
                                                         <Grid.ColumnDefinitions>
                                                             <ColumnDefinition Width="*" />
@@ -724,19 +724,19 @@
                             </ScrollViewer>
                         </Border>
 
-                        <Border Grid.Column="1" BorderThickness="1" BorderBrush="#333333">
+                        <Border Grid.Column="1" BorderThickness="1" BorderBrush="{DynamicResource UiBorder}">
                             <ScrollViewer Height="150">
                                 <ItemsControl ItemsSource="{Binding SelectedMaxrollBuild.Data.Profiles}" >
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
 
                                             <Grid>
-                                                <Border CornerRadius="3" Margin="3" Background="#333333">
+                                                <Border CornerRadius="3" Margin="3" Background="{DynamicResource UiInset}">
                                                     <Border.Effect>
                                                         <DropShadowEffect ShadowDepth="1"/>
                                                     </Border.Effect>
                                                 </Border>
-                                                <Border CornerRadius="3" Margin="3" Background="#333333">
+                                                <Border CornerRadius="3" Margin="3" Background="{DynamicResource UiInset}">
                                                     <Grid>
                                                         <Grid.ColumnDefinitions>
                                                             <ColumnDefinition Width="*" />
@@ -830,19 +830,19 @@
                                     <ColumnDefinition Width="250" />
                                     <ColumnDefinition Width="*" />
                                 </Grid.ColumnDefinitions>
-                                <Border Grid.Column="0" BorderThickness="1" BorderBrush="#333333">
+                                <Border Grid.Column="0" BorderThickness="1" BorderBrush="{DynamicResource UiBorder}">
                                     <ScrollViewer Height="150">
                                         <ItemsControl ItemsSource="{Binding MobalyticsBuilds}" >
                                             <ItemsControl.ItemTemplate>
                                                 <DataTemplate>
 
                                                     <Grid>
-                                                        <Border CornerRadius="3" Margin="3" Background="#333333">
+                                                        <Border CornerRadius="3" Margin="3" Background="{DynamicResource UiInset}">
                                                             <Border.Effect>
                                                                 <DropShadowEffect ShadowDepth="1"/>
                                                             </Border.Effect>
                                                         </Border>
-                                                        <Border CornerRadius="3" Margin="3" Background="#333333">
+                                                        <Border CornerRadius="3" Margin="3" Background="{DynamicResource UiInset}">
                                                             <Grid>
                                                                 <Grid.ColumnDefinitions>
                                                                     <ColumnDefinition Width="*" />
@@ -897,19 +897,19 @@
                                     </ScrollViewer>
                                 </Border>
 
-                                <Border Grid.Column="1" BorderThickness="1" BorderBrush="#333333">
+                                <Border Grid.Column="1" BorderThickness="1" BorderBrush="{DynamicResource UiBorder}">
                                     <ScrollViewer Height="150">
                                         <ItemsControl ItemsSource="{Binding SelectedMobalyticsBuild.Variants}" >
                                             <ItemsControl.ItemTemplate>
                                                 <DataTemplate>
 
                                                     <Grid>
-                                                        <Border CornerRadius="3" Margin="3" Background="#333333">
+                                                        <Border CornerRadius="3" Margin="3" Background="{DynamicResource UiInset}">
                                                             <Border.Effect>
                                                                 <DropShadowEffect ShadowDepth="1"/>
                                                             </Border.Effect>
                                                         </Border>
-                                                        <Border CornerRadius="3" Margin="3" Background="#333333">
+                                                        <Border CornerRadius="3" Margin="3" Background="{DynamicResource UiInset}">
                                                             <Grid>
                                                                 <Grid.ColumnDefinitions>
                                                                     <ColumnDefinition Width="*" />
@@ -946,19 +946,19 @@
                                     <ColumnDefinition Width="250" />
                                     <ColumnDefinition Width="*" />
                                 </Grid.ColumnDefinitions>
-                                <Border Grid.Column="0" BorderThickness="1" BorderBrush="#333333">
+                                <Border Grid.Column="0" BorderThickness="1" BorderBrush="{DynamicResource UiBorder}">
                                     <ScrollViewer Height="150">
                                         <ItemsControl ItemsSource="{Binding MobalyticsProfiles}" >
                                             <ItemsControl.ItemTemplate>
                                                 <DataTemplate>
 
                                                     <Grid>
-                                                        <Border CornerRadius="3" Margin="3" Background="#333333">
+                                                        <Border CornerRadius="3" Margin="3" Background="{DynamicResource UiInset}">
                                                             <Border.Effect>
                                                                 <DropShadowEffect ShadowDepth="1"/>
                                                             </Border.Effect>
                                                         </Border>
-                                                        <Border CornerRadius="3" Margin="3" Background="#333333">
+                                                        <Border CornerRadius="3" Margin="3" Background="{DynamicResource UiInset}">
                                                             <Grid>
                                                                 <Grid.ColumnDefinitions>
                                                                     <ColumnDefinition Width="*" />
@@ -1003,19 +1003,19 @@
                                     </ScrollViewer>
                                 </Border>
 
-                                <Border Grid.Column="1" BorderThickness="1" BorderBrush="#333333">
+                                <Border Grid.Column="1" BorderThickness="1" BorderBrush="{DynamicResource UiBorder}">
                                     <ScrollViewer Height="150">
                                         <ItemsControl ItemsSource="{Binding SelectedMobalyticsProfile.Variants}" >
                                             <ItemsControl.ItemTemplate>
                                                 <DataTemplate>
 
                                                     <Grid>
-                                                        <Border CornerRadius="3" Margin="3" Background="#333333">
+                                                        <Border CornerRadius="3" Margin="3" Background="{DynamicResource UiInset}">
                                                             <Border.Effect>
                                                                 <DropShadowEffect ShadowDepth="1"/>
                                                             </Border.Effect>
                                                         </Border>
-                                                        <Border CornerRadius="3" Margin="3" Background="#333333">
+                                                        <Border CornerRadius="3" Margin="3" Background="{DynamicResource UiInset}">
                                                             <Grid>
                                                                 <Grid.ColumnDefinitions>
                                                                     <ColumnDefinition Width="*" />

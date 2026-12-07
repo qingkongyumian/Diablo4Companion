@@ -1000,7 +1000,10 @@ namespace D4Companion.ViewModels.Dialogs
 
             using FileStream stream = File.Create(fileName);
             var options = new JsonSerializerOptions { WriteIndented = true };
-            JsonSerializer.Serialize(stream, SelectedAffixPreset, options);
+            var exportedPreset = SelectedAffixPreset.Clone();
+            exportedPreset.AcquiredLootTargets = null;
+            exportedPreset.LootChecklistId = null;
+            JsonSerializer.Serialize(stream, exportedPreset, options);
 
             Process.Start("explorer.exe", path);
         }
@@ -1705,6 +1708,8 @@ namespace D4Companion.ViewModels.Dialogs
                         }
 
                         affixPreset.Name = name;
+                        affixPreset.AcquiredLootTargets = null;
+                        affixPreset.LootChecklistId = null;
                         _affixManager.AddAffixPreset(affixPreset);
                     }
                 }

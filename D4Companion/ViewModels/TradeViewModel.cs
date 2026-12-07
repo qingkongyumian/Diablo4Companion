@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
 using D4Companion.Extensions;
 using D4Companion.Interfaces;
+using D4Companion.Localization;
 using D4Companion.Messages;
 using D4Companion.ViewModels.Dialogs;
 using D4Companion.ViewModels.Entities;
@@ -176,7 +177,7 @@ namespace D4Companion.ViewModels
 
         private async void TradeConfigExecute()
         {
-            var tradeConfigDialog = new CustomDialog() { Title = "Trade config" };
+            var tradeConfigDialog = new CustomDialog() { Title = TranslationSource.Instance["rsTradeSettings"] };
             var dataContext = new TradeConfigViewModel(async instance =>
             {
                 await tradeConfigDialog.WaitUntilUnloadedAsync();
@@ -218,7 +219,6 @@ namespace D4Companion.ViewModels
         private void InitTradeItems()
         {
             TradeItems.Clear();
-            TradeItems.Add(new TradeItemAdd());
             TradeItems.Add(new TradeItemCurrent());
         }
 

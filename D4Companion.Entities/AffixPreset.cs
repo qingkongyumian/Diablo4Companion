@@ -1,4 +1,6 @@
-﻿namespace D4Companion.Entities
+﻿using System.Text.Json.Serialization;
+
+namespace D4Companion.Entities
 {
     public class AffixPreset
     {
@@ -9,6 +11,12 @@
         public List<ItemAffix> ItemUniques { get; set; } = new List<ItemAffix>();
         public List<ItemAffix> ItemRunes { get; set; } = new List<ItemAffix>();
         public List<List<ParagonBoard>> ParagonBoardsList { get; set; } = new List<List<ParagonBoard>>();
+
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public List<string>? AcquiredLootTargets { get; set; }
+
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public Guid? LootChecklistId { get; set; }
 
         public AffixPreset Clone()
         {

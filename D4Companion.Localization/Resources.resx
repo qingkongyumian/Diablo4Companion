@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <root>
   <!-- 
 		Microsoft ResX Schema
@@ -1075,7 +1075,148 @@
   <data name="rsLootBrowserError" xml:space="preserve">
     <value>Could not open the reference in the default browser.</value>
   </data>
+  <data name="rsLootChecklist" xml:space="preserve">
+    <value>Build checklist</value>
+  </data>
+  <data name="rsLootChecklistPreset" xml:space="preserve">
+    <value>Build preset</value>
+  </data>
+  <data name="rsLootChecklistNoPreset" xml:space="preserve">
+    <value>Create or import a build preset on the Affixes page.</value>
+  </data>
+  <data name="rsLootChecklistEmpty" xml:space="preserve">
+    <value>This preset has no aspects, uniques or runes to track.</value>
+  </data>
+  <data name="rsLootChecklistProgress" xml:space="preserve">
+    <value>{0} of {1} acquired</value>
+  </data>
+  <data name="rsLootChecklistOpenEntry" xml:space="preserve">
+    <value>View in loot guide</value>
+  </data>
+  <data name="rsLootChecklistUnknownSource" xml:space="preserve">
+    <value>No verified source yet</value>
+  </data>
+  <data name="rsLootChecklistSaveError" xml:space="preserve">
+    <value>Could not save your checklist progress. Try again.</value>
+  </data>
+  <data name="rsLootChecklistSlotSeparator" xml:space="preserve">
+    <value>, </value>
+  </data>
+  <data name="rsLootChecklistTarget" xml:space="preserve">
+    <value>Target</value>
+  </data>
+  <data name="rsLootChecklistSource" xml:space="preserve">
+    <value>Source</value>
+  </data>
+  <data name="rsLootChecklistAcquired" xml:space="preserve">
+    <value>Acquired</value>
+  </data>
+  <data name="rsLootChecklistCodex" xml:space="preserve">
+    <value>Codex of Power</value>
+  </data>
+  <data name="rsLootWorkspace" xml:space="preserve">
+    <value>Loot journal</value>
+  </data>
+  <data name="rsLootReturnToChecklist" xml:space="preserve">
+    <value>Back to checklist</value>
+  </data>
+  <data name="rsLootChecklistAll" xml:space="preserve">
+    <value>All</value>
+  </data>
+  <data name="rsLootChecklistMissing" xml:space="preserve">
+    <value>Missing</value>
+  </data>
+  <data name="rsLootChecklistFilterEmpty" xml:space="preserve">
+    <value>No targets match this filter.</value>
+  </data>
   <data name="rsHotkeyConfig" xml:space="preserve">
     <value>Configure shortcut</value>
+  </data>
+  <data name="rsAffixClassFilters" xml:space="preserve">
+    <value>Class filters</value>
+  </data>
+  <data name="rsAffixAllClasses" xml:space="preserve">
+    <value>Show all</value>
+  </data>
+  <data name="rsAffixOverlaySwitch" xml:space="preserve">
+    <value>Gear overlay</value>
+  </data>
+  <data name="rsAffixSearch" xml:space="preserve">
+    <value>Search affixes, aspects or items</value>
+  </data>
+  <data name="rsAffixEditTracking" xml:space="preserve">
+    <value>Choose tracked targets</value>
+  </data>
+  <data name="rsMainNavigation" xml:space="preserve">
+    <value>Navigation</value>
+  </data>
+  <data name="rsMainMenu" xml:space="preserve">
+    <value>Menu</value>
+  </data>
+  <data name="rsSettingsAppLanguage" xml:space="preserve">
+    <value>Interface language</value>
+  </data>
+  <data name="rsSettingsAppLanguageHelp" xml:space="preserve">
+    <value>Sets the language of the Companion interface.</value>
+  </data>
+  <data name="rsSettingsOverlays" xml:space="preserve">
+    <value>Overlays</value>
+  </data>
+  <data name="rsSettingsControls" xml:space="preserve">
+    <value>Controls</value>
+  </data>
+  <data name="rsSettingsConfigure" xml:space="preserve">
+    <value>Configure</value>
+  </data>
+  <data name="rsSettingsDownloadPreset" xml:space="preserve">
+    <value>Download community preset</value>
+  </data>
+  <data name="rsSettingsCurrentPresetHelp" xml:space="preserve">
+    <value>Select the preset that matches your game resolution and font size.</value>
+  </data>
+  <data name="rsSettingsExplain" xml:space="preserve">
+    <value>Setting details</value>
+  </data>
+  <data name="rsSettingsInspect" xml:space="preserve">
+    <value>Point to a setting or focus it with Tab to see its description.</value>
+  </data>
+  <data name="rsAffixChooseSlot" xml:space="preserve">
+    <value>Choose equipment slots</value>
+  </data>
+  <data name="rsAffixTrackedSlots" xml:space="preserve">
+    <value>Tracking this affix</value>
+  </data>
+  <data name="rsAffixNoSlots" xml:space="preserve">
+    <value>Select a slot to track this affix.</value>
+  </data>
+  <data name="rsAffixRemoveSlot" xml:space="preserve">
+    <value>Remove slot</value>
+  </data>
+  <data name="rsAffixDuplicateHelp" xml:space="preserve">
+    <value>Remove a duplicate or choose a different affix type to finish.</value>
+  </data>
+  <data name="rsTradeAddItem" xml:space="preserve">
+    <value>Add item</value>
+  </data>
+  <data name="rsTradeSettings" xml:space="preserve">
+    <value>Trade settings</value>
+  </data>
+  <data name="rsSettingsPresets" xml:space="preserve">
+    <value>System presets</value>
+  </data>
+  <data name="rsAffixSettings" xml:space="preserve">
+    <value>Affix settings</value>
+  </data>
+  <data name="rsAspectSettings" xml:space="preserve">
+    <value>Aspect settings</value>
+  </data>
+  <data name="rsSigilSettings" xml:space="preserve">
+    <value>Sigil settings</value>
+  </data>
+  <data name="rsUniqueSettings" xml:space="preserve">
+    <value>Unique settings</value>
+  </data>
+  <data name="rsRuneSettings" xml:space="preserve">
+    <value>Rune settings</value>
   </data>
 </root>

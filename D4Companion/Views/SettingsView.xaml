@@ -14,391 +14,367 @@
              d:DataContext="{d:DesignInstance Type=viewmodels:SettingsViewModel}"
              d:DesignHeight="450" d:DesignWidth="800">
     <UserControl.Resources>
-        <converters:FlagToImagePathConverter x:Key="FlagToImagePathConverter"/>
-        <converters:LanguageReadyBoolToOpacityConverter x:Key="LanguageReadyBoolToOpacityConverter"/>
-        <converters:SystemPresetStatusToHealthConverter x:Key="SystemPresetStatusToHealthConverter"/>
+        <converters:FlagToImagePathConverter x:Key="FlagToImagePathConverter" />
+        <converters:LanguageReadyBoolToOpacityConverter x:Key="LanguageReadyBoolToOpacityConverter" />
+        <converters:SystemPresetStatusToHealthConverter x:Key="SystemPresetStatusToHealthConverter" />
+
+        <Style x:Key="SettingsRow" TargetType="HeaderedContentControl">
+            <EventSetter Event="MouseEnter" Handler="InspectSetting" />
+            <EventSetter Event="GotKeyboardFocus" Handler="InspectSetting" />
+            <Setter Property="Padding" Value="12,8" />
+            <Setter Property="MinHeight" Value="44" />
+            <Setter Property="Foreground" Value="{StaticResource UiInk}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="HeaderedContentControl">
+                        <Border x:Name="Row" Background="Transparent" Padding="{TemplateBinding Padding}"
+                                BorderBrush="{StaticResource UiBorder}" BorderThickness="0,0,0,1">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="{Binding Header, RelativeSource={RelativeSource TemplatedParent}}"
+                                           TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,12,0" />
+                                <ContentPresenter Grid.Column="1" ContentSource="Content" VerticalAlignment="Center" />
+                            </Grid>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Row" Property="Background" Value="{StaticResource UiHover}" />
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                                <Setter TargetName="Row" Property="Background" Value="{StaticResource UiSelected}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="SettingsPane" TargetType="ScrollViewer">
+            <Setter Property="Margin" Value="0,0,0,0" />
+            <Setter Property="VerticalScrollBarVisibility" Value="Auto" />
+            <Setter Property="HorizontalScrollBarVisibility" Value="Disabled" />
+            <Setter Property="Background" Value="{StaticResource UiCard}" />
+            <Setter Property="BorderBrush" Value="{StaticResource UiBorder}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Padding" Value="5,0,5,6" />
+        </Style>
     </UserControl.Resources>
-    <Grid>
-        <Grid.RowDefinitions>
-            <RowDefinition Height="*" />
-        </Grid.RowDefinitions>
+
+    <Grid UseLayoutRounding="True">
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="Auto" />
-            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="2*" MinWidth="385" />
+            <ColumnDefinition Width="*" MinWidth="236" />
         </Grid.ColumnDefinitions>
 
-        <ScrollViewer Grid.Row="0"
-                      Grid.Column="0"
-                      MinWidth="230"
-                      Margin="10 10 5 10"
-                      Padding="0 0 5 0"
-                      HorizontalContentAlignment="Stretch"
-                      HorizontalScrollBarVisibility="Disabled">
+        <TabControl x:Name="SettingsCategories" Grid.Column="0" Style="{StaticResource UiNavigationTabs}"
+                    SelectedIndex="0" SelectionChanged="SettingsCategoryChanged"
+                    AutomationProperties.Name="{loc:LocExtension rsCapSettings}">
+            <TabItem Header="{loc:LocExtension rsCapGeneral}" Style="{StaticResource UiNavigationTab}"
+                     Tag="{x:Static iconPacks:PackIconMaterialKind.Cog}">
+                <ScrollViewer Style="{StaticResource SettingsPane}" Margin="0,8,0,0">
+                    <StackPanel>
+                        <HeaderedContentControl Style="{StaticResource SettingsRow}"
+                                              Header="{loc:LocExtension rsSettingsAppLanguage}" Tag="{loc:LocExtension rsSettingsAppLanguageHelp}">
+                            <ComboBox MinWidth="165" ItemsSource="{Binding AppLanguages}" SelectedItem="{Binding SelectedAppLanguage}"
+                                      AutomationProperties.Name="{loc:LocExtension rsSettingsAppLanguage}">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <StackPanel Orientation="Horizontal">
+                                            <Image Source="{Binding Id, Converter={StaticResource FlagToImagePathConverter}}" />
+                                            <TextBlock Margin="6,0,0,0" Text="{Binding Name}" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                        </HeaderedContentControl>
+                        <HeaderedContentControl Style="{StaticResource SettingsRow}"
+                                              Header="{loc:LocExtension rsCapCheckforUpdates}" Tag="{loc:LocExtension rsTooltipCheckforUpdates}">
+                            <CheckBox Style="{StaticResource UiSquareCheck}" IsChecked="{Binding IsCheckForUpdatesEnabled}"
+                                      AutomationProperties.Name="{loc:LocExtension rsCapCheckforUpdates}" />
+                        </HeaderedContentControl>
+                        <HeaderedContentControl Style="{StaticResource SettingsRow}"
+                                              Header="{loc:LocExtension rsLaunchMinimized}" Tag="{loc:LocExtension rsTooltipLaunchMinimized}">
+                            <CheckBox Style="{StaticResource UiSquareCheck}" IsChecked="{Binding IsLaunchMinimizedEnabled}"
+                                      AutomationProperties.Name="{loc:LocExtension rsLaunchMinimized}" />
+                        </HeaderedContentControl>
+                        <HeaderedContentControl Style="{StaticResource SettingsRow}"
+                                              Header="{loc:LocExtension rsMinimizeToTray}" Tag="{loc:LocExtension rsTooltipMinimizeToTray}">
+                            <CheckBox Style="{StaticResource UiSquareCheck}" IsChecked="{Binding IsMinimizeToTrayEnabled}"
+                                      AutomationProperties.Name="{loc:LocExtension rsMinimizeToTray}" />
+                        </HeaderedContentControl>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
 
-            <Grid>
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
-                </Grid.RowDefinitions>
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
-
-                <ComboBox 
-                    Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="3"
-                    Width="125"
-                    Margin="0 0 1 0"
-                    HorizontalAlignment="Left"
-                    ItemsSource="{Binding Path=AppLanguages}"
-                    SelectedItem="{Binding Path=SelectedAppLanguage}">
-                    <ComboBox.ItemTemplate>
-                        <DataTemplate>
+            <TabItem Header="{loc:LocExtension rsSettingsOverlays}" Style="{StaticResource UiNavigationTab}"
+                     Tag="{x:Static iconPacks:PackIconMaterialKind.VectorSquare}">
+                <ScrollViewer Style="{StaticResource SettingsPane}" Margin="0,8,0,0">
+                    <StackPanel>
+                        <HeaderedContentControl Style="{StaticResource SettingsRow}"
+                                              Header="{loc:LocExtension rsCapParagonMode}" Tag="{loc:LocExtension rsTooltipParagonMode}">
                             <StackPanel Orientation="Horizontal">
-                                <Image Source="{Binding Path=Id, Converter={StaticResource FlagToImagePathConverter}}"/>
-                                <TextBlock Margin="5 0 0 0" Text="{Binding Name}"/>
+                                <CheckBox Style="{StaticResource UiSquareCheck}" IsChecked="{Binding IsParagonModeActive}"
+                                          AutomationProperties.Name="{loc:LocExtension rsCapParagonMode}" />
+                                <Button Style="{StaticResource UiButton}" Margin="7,0,0,0" Padding="7,3"
+                                        Content="{loc:LocExtension rsSettingsConfigure}"
+                                        AutomationProperties.Name="{loc:LocExtension rsTooltipParagonMode}" Command="{Binding SetParagonConfigCommand}" />
                             </StackPanel>
-                        </DataTemplate>
-                    </ComboBox.ItemTemplate>
-                </ComboBox>
+                        </HeaderedContentControl>
+                        <HeaderedContentControl Style="{StaticResource SettingsRow}"
+                                              Header="{loc:LocExtension rsCapOverlayConfig}" Tag="{loc:LocExtension rsTooltipOverlayConfig}">
+                            <Button Style="{StaticResource UiIconButton}" Command="{Binding SetOverlayConfigCommand}"
+                                    Content="{loc:LocExtension rsSettingsConfigure}" AutomationProperties.Name="{loc:LocExtension rsCapOverlayConfig}"
+                                    Tag="{x:Static iconPacks:PackIconMaterialKind.VectorSquare}" />
+                        </HeaderedContentControl>
+                        <HeaderedContentControl Style="{StaticResource SettingsRow}"
+                                              Header="{loc:LocExtension rsCapManageColors}" Tag="{loc:LocExtension rsTooltipManageColors}">
+                            <Button Style="{StaticResource UiIconButton}" Command="{Binding SetColorsCommand}"
+                                    Content="{loc:LocExtension rsSettingsConfigure}" AutomationProperties.Name="{loc:LocExtension rsCapManageColors}"
+                                    Tag="{x:Static iconPacks:PackIconMaterialKind.CreationOutline}" />
+                        </HeaderedContentControl>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
 
-                <mah:MetroHeader 
-                    Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="3"
-                    Margin="0 10 0 5" Header="{loc:LocExtension rsCapSystempresets}">
-                    <ComboBox 
-                        MinWidth="150"
-                        HorizontalAlignment="Left"
-                        ItemsSource="{Binding SystemPresets}"
-                        SelectedValue="{Binding SelectedSystemPreset}"
-                        IsEnabled="{Binding SystemPresetChangeAllowed}"/>
-                </mah:MetroHeader>
+            <TabItem Header="{loc:LocExtension rsSettingsControls}" Style="{StaticResource UiNavigationTab}"
+                     Tag="{x:Static iconPacks:PackIconMaterialKind.CursorDefaultClickOutline}">
+                <ScrollViewer Style="{StaticResource SettingsPane}" Margin="0,8,0,0">
+                    <StackPanel>
+                        <HeaderedContentControl Style="{StaticResource SettingsRow}"
+                                              Header="{loc:LocExtension rsCapControllerMode}" Tag="{loc:LocExtension rsTooltipControllerMode}">
+                            <StackPanel Orientation="Horizontal">
+                                <CheckBox Style="{StaticResource UiSquareCheck}" IsChecked="{Binding IsControllerModeEnabled}"
+                                          AutomationProperties.Name="{loc:LocExtension rsCapControllerMode}" />
+                                <Button Style="{StaticResource UiButton}" Margin="7,0,0,0" Padding="7,3"
+                                        Content="{loc:LocExtension rsSettingsConfigure}"
+                                        AutomationProperties.Name="{loc:LocExtension rsTooltipSetControllerImages}" Command="{Binding SetControllerConfigCommand}" />
+                            </StackPanel>
+                        </HeaderedContentControl>
+                        <HeaderedContentControl Style="{StaticResource SettingsRow}"
+                                              Header="{loc:LocExtension rsCapHotkeys}" Tag="{loc:LocExtension rsTooltipManageHotkeys}">
+                            <Button Style="{StaticResource UiIconButton}" Command="{Binding SetHotkeysCommand}"
+                                    Content="{loc:LocExtension rsSettingsConfigure}" AutomationProperties.Name="{loc:LocExtension rsCapHotkeys}"
+                                    Tag="{x:Static iconPacks:PackIconMaterialKind.FormatListChecks}" />
+                        </HeaderedContentControl>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
 
-                <mah:ToggleSwitch 
-                    Grid.Row="2" Grid.Column="0"
-                    Visibility="{Binding Path=IsDevModeEnabled, Converter={x:Static converters:BooleanToVisibilityConverter.Instance}}"
-                    Margin="0 0 0 0"
-                    IsOn="{Binding IsDebugModeEnabled, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                    IsEnabled="{Binding SystemPresetChangeAllowed}"
-                    OffContent="{loc:LocExtension rsCapDebugMode}"
-                    OnContent="{loc:LocExtension rsCapDebugMode}"
-                    ToolTip="{loc:LocExtension rsTooltipDebugMode}"/>
-                <Label 
-                    Grid.Row="2" Grid.Column="2"
-                    Visibility="{Binding Path=IsDevModeEnabled, Converter={x:Static converters:BooleanToVisibilityConverter.Instance}}"
-                    Margin="0 0 5 0" HorizontalAlignment="Right" VerticalAlignment="Center" ToolTip="{loc:LocExtension rsTooltipDebugMode}">
-                    <iconPacks:PackIconMaterial Kind="InformationOutline" Width="16" Height="16"/>
-                </Label>
+            <TabItem x:Name="PresetsCategory" Header="{loc:LocExtension rsSettingsPresets}" Style="{StaticResource UiNavigationTab}"
+                     Tag="{x:Static iconPacks:PackIconMaterialKind.SelectionMultiple}">
+                <ScrollViewer Style="{StaticResource SettingsPane}" Margin="0,8,0,0">
+                    <StackPanel>
+                        <HeaderedContentControl Style="{StaticResource SettingsRow}"
+                                              Header="{loc:LocExtension rsCapSystempresets}" Tag="{loc:LocExtension rsSettingsCurrentPresetHelp}">
+                            <ComboBox MinWidth="165" ItemsSource="{Binding SystemPresets}" SelectedValue="{Binding SelectedSystemPreset}"
+                                      AutomationProperties.Name="{loc:LocExtension rsCapSystempresets}"
+                                      IsEnabled="{Binding SystemPresetChangeAllowed}" />
+                        </HeaderedContentControl>
 
-                <mah:ToggleSwitch 
-                    Grid.Row="3" Grid.Column="0"
-                    Margin="0 0 0 0"
-                    IsOn="{Binding IsCheckForUpdatesEnabled, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                    OffContent="{loc:LocExtension rsCapCheckforUpdates}"
-                    OnContent="{loc:LocExtension rsCapCheckforUpdates}"
-                    ToolTip="{loc:LocExtension rsTooltipCheckforUpdates}"/>
-                <Label 
-                    Grid.Row="3" Grid.Column="2"
-                    Margin="0 0 5 0" HorizontalAlignment="Right" VerticalAlignment="Center" ToolTip="{loc:LocExtension rsTooltipCheckforUpdates}">
-                    <iconPacks:PackIconMaterial Kind="InformationOutline" Width="16" Height="16"/>
-                </Label>
+                        <HeaderedContentControl Style="{StaticResource SettingsRow}"
+                                              Header="{loc:LocExtension rsCapAvailableSystemPresets}" Tag="{loc:LocExtension rsTooltipPresetDownloadTip}">
+                            <ComboBox MinWidth="165" ItemsSource="{Binding CommunitySystemPresets}" SelectedItem="{Binding SelectedCommunityPreset}"
+                                      AutomationProperties.Name="{loc:LocExtension rsCapAvailableSystemPresets}">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <StackPanel Orientation="Horizontal">
+                                            <Ellipse Fill="{Binding Status, Converter={StaticResource SystemPresetStatusToHealthConverter}}"
+                                                     Width="8" Height="8" Margin="0,0,6,0" VerticalAlignment="Center" />
+                                            <TextBlock Text="{Binding FileName}" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                        </HeaderedContentControl>
+                        <HeaderedContentControl Style="{StaticResource SettingsRow}"
+                                              Header="{loc:LocExtension rsSettingsDownloadPreset}" Tag="{loc:LocExtension rsTooltipPresetDownloadTip}">
+                            <StackPanel Orientation="Horizontal">
+                                <iconPacks:PackIconMaterial Kind="Check" Width="15" Height="15" Margin="0,0,6,0"
+                                                            VerticalAlignment="Center" ToolTip="{loc:LocExtension rsTooltipPresetDownloadSuccessful}"
+                                                            Visibility="{Binding IsPresetUpdateReady, Converter={x:Static converters:BooleanToVisibilityConverter.Instance}}" />
+                                <Button Style="{StaticResource UiPrimaryButton}" Content="{Binding PresetDownloadButtonCaption}"
+                                        Tag="{x:Static iconPacks:PackIconMaterialKind.ArrowDown}" Command="{Binding DownloadSystemPresetCommand}" />
+                            </StackPanel>
+                        </HeaderedContentControl>
+                        <HeaderedContentControl Style="{StaticResource SettingsRow}"
+                                              Header="{loc:LocExtension rsCapDebugMode}" Tag="{loc:LocExtension rsTooltipDebugMode}" Visibility="{Binding IsDevModeEnabled, Converter={x:Static converters:BooleanToVisibilityConverter.Instance}}">
+                            <CheckBox Style="{StaticResource UiSquareCheck}" IsChecked="{Binding IsDebugModeEnabled}"
+                                      AutomationProperties.Name="{loc:LocExtension rsCapDebugMode}" IsEnabled="{Binding SystemPresetChangeAllowed}" />
+                        </HeaderedContentControl>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
 
-                <mah:ToggleSwitch 
-                    Grid.Row="4" Grid.Column="0"
-                    Margin="0 0 0 0"
-                    IsOn="{Binding IsLaunchMinimizedEnabled, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                    OffContent="{loc:LocExtension rsLaunchMinimized}"
-                    OnContent="{loc:LocExtension rsLaunchMinimized}"
-                    ToolTip="{loc:LocExtension rsTooltipLaunchMinimized}"/>
-                <Label 
-                    Grid.Row="4" Grid.Column="2"
-                    Margin="0 0 5 0" HorizontalAlignment="Right" VerticalAlignment="Center" ToolTip="{loc:LocExtension rsTooltipLaunchMinimized}">
-                    <iconPacks:PackIconMaterial Kind="InformationOutline" Width="16" Height="16"/>
-                </Label>
+        </TabControl>
 
-                <mah:ToggleSwitch 
-                    Grid.Row="5" Grid.Column="0"
-                    Margin="0 0 0 0"
-                    IsOn="{Binding IsMinimizeToTrayEnabled, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                    OffContent="{loc:LocExtension rsMinimizeToTray}"
-                    OnContent="{loc:LocExtension rsMinimizeToTray}"
-                    ToolTip="{loc:LocExtension rsTooltipMinimizeToTray}"/>
-                <Label 
-                    Grid.Row="5" Grid.Column="2"
-                    Margin="0 0 5 0" HorizontalAlignment="Right" VerticalAlignment="Center" ToolTip="{loc:LocExtension rsTooltipMinimizeToTray}">
-                    <iconPacks:PackIconMaterial Kind="InformationOutline" Width="16" Height="16"/>
-                </Label>
-
-                <mah:ToggleSwitch 
-                    Grid.Row="6" Grid.Column="0"
-                    Margin="0 0 0 0"
-                    IsOn="{Binding IsControllerModeEnabled, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                    OffContent="{loc:LocExtension rsCapControllerMode}"
-                    OnContent="{loc:LocExtension rsCapControllerMode}"
-                    ToolTip="{loc:LocExtension rsTooltipControllerMode}"/>
-                <Button 
-                    Grid.Row="6" Grid.Column="1"
-                    HorizontalAlignment="Right" 
-                    VerticalAlignment="Center" 
-                    BorderThickness="0" 
-                    Style="{StaticResource {x:Static ToolBar.ButtonStyleKey}}" 
-                    ToolTip="{loc:LocExtension rsTooltipSetControllerImages}"
-                    Command="{Binding SetControllerConfigCommand}">
-                    <iconPacks:PackIconMaterial Width="15" Height="15" Kind="Cog" />
-                </Button>
-                <Label 
-                    Grid.Row="6" Grid.Column="2"
-                    Margin="0 0 5 0" 
-                    HorizontalAlignment="Right" 
-                    VerticalAlignment="Center" 
-                    ToolTip="{loc:LocExtension rsTooltipControllerMode}">
-                    <iconPacks:PackIconMaterial Kind="InformationOutline" Width="16" Height="16"/>
-                </Label>
-
-                <mah:ToggleSwitch 
-                    Grid.Row="7" Grid.Column="0"
-                    Margin="0 0 0 0"
-                    IsOn="{Binding IsParagonModeActive, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                    OffContent="{loc:LocExtension rsCapParagonMode}"
-                    OnContent="{loc:LocExtension rsCapParagonMode}"
-                    ToolTip="{loc:LocExtension rsTooltipParagonMode}"/>
-                <Button 
-                    Grid.Row="7" Grid.Column="1"
-                    HorizontalAlignment="Right"
-                    VerticalAlignment="Center" 
-                    BorderThickness="0" 
-                    Style="{StaticResource {x:Static ToolBar.ButtonStyleKey}}" ToolTip="{loc:LocExtension rsTooltipParagonMode}" 
-                    Command="{Binding SetParagonConfigCommand}">
-                    <iconPacks:PackIconMaterial Width="15" Height="15" Kind="Cog" />
-                </Button>
-                <Label 
-                    Grid.Row="7" Grid.Column="2"
-                    Margin="0 0 5 0" HorizontalAlignment="Right" VerticalAlignment="Center" ToolTip="{loc:LocExtension rsTooltipParagonMode}">
-                    <iconPacks:PackIconMaterial Kind="InformationOutline" Width="16" Height="16"/>
-                </Label>
-
-                <Label 
-                    Grid.Row="8" Grid.Column="0"
-                    Content="{loc:LocExtension rsCapManageColors}" />
-                <Button 
-                    Grid.Row="8" Grid.Column="1"
-                    HorizontalAlignment="Right" 
-                    VerticalAlignment="Center" 
-                    BorderThickness="0"
-                    Style="{StaticResource {x:Static ToolBar.ButtonStyleKey}}" 
-                    ToolTip="{loc:LocExtension rsTooltipManageColors}"
-                    Command="{Binding SetColorsCommand}">
-                    <iconPacks:PackIconMaterial Width="15" Height="15" Kind="Cog" />
-                </Button>
-                <Label 
-                    Grid.Row="8" Grid.Column="2"
-                    Margin="0 0 5 0" HorizontalAlignment="Right" VerticalAlignment="Center" ToolTip="{loc:LocExtension rsTooltipManageColors}">
-                    <iconPacks:PackIconMaterial Kind="InformationOutline" Width="16" Height="16"/>
-                </Label>
-
-                <Label 
-                    Grid.Row="9" Grid.Column="0"
-                    Content="{loc:LocExtension rsCapHotkeys}" />
-                <Button 
-                    Grid.Row="9" Grid.Column="1"
-                    HorizontalAlignment="Right"
-                    VerticalAlignment="Center" 
-                    BorderThickness="0"
-                    Style="{StaticResource {x:Static ToolBar.ButtonStyleKey}}" 
-                    ToolTip="{loc:LocExtension rsTooltipManageHotkeys}"
-                    Command="{Binding SetHotkeysCommand}">
-                    <iconPacks:PackIconMaterial Width="15" Height="15" Kind="Cog" />
-                </Button>
-                <Label 
-                    Grid.Row="9" Grid.Column="2"
-                    Margin="0 0 5 0" 
-                    HorizontalAlignment="Right" VerticalAlignment="Center" ToolTip="{loc:LocExtension rsTooltipManageHotkeys}">
-                    <iconPacks:PackIconMaterial Kind="InformationOutline" Width="16" Height="16"/>
-                </Label>
-
-                <Label 
-                    Grid.Row="10" Grid.Column="0"
-                    Content="{loc:LocExtension rsCapOverlayConfig}" />
-                <Button 
-                    Grid.Row="10" Grid.Column="1"
-                    HorizontalAlignment="Right" 
-                    VerticalAlignment="Center" 
-                    BorderThickness="0" 
-                    Style="{StaticResource {x:Static ToolBar.ButtonStyleKey}}" 
-                    ToolTip="{loc:LocExtension rsTooltipOverlayConfig}"
-                    Command="{Binding SetOverlayConfigCommand}">
-                    <iconPacks:PackIconMaterial Width="15" Height="15" Kind="Cog" />
-                </Button>
-                <Label 
-                    Grid.Row="10" Grid.Column="2"
-                    Margin="0 0 5 0" 
-                    HorizontalAlignment="Right" VerticalAlignment="Center" ToolTip="{loc:LocExtension rsTooltipOverlayConfig}">
-                    <iconPacks:PackIconMaterial Kind="InformationOutline" Width="16" Height="16"/>
-                </Label>
-
-            </Grid>
-        </ScrollViewer>
-
-        <DockPanel Grid.Row="0" Grid.Column="1">
-            <mah:MetroHeader Margin="0 10 0 5" Header="{loc:LocExtension rsCapAvailableSystemPresets}" DockPanel.Dock="Top">
-                <StackPanel Orientation="Horizontal">
-                    <ComboBox Width="175" ItemsSource="{Binding Path=CommunitySystemPresets}" SelectedItem="{Binding Path=SelectedCommunityPreset}">
-                        <ComboBox.ItemTemplate>
-                            <DataTemplate>
-                                <StackPanel Orientation="Horizontal">
-                                    <BulletDecorator Margin="0,0,5,0">
-                                        <Ellipse Fill="{Binding Status, Converter={StaticResource SystemPresetStatusToHealthConverter}}" Width="10" Height="10"/>
-                                    </BulletDecorator>
-                                    <TextBlock Text="{Binding FileName}" />
-                                </StackPanel>
-                            </DataTemplate>
-                        </ComboBox.ItemTemplate>
-                    </ComboBox>
-                    <Button Margin="2 0 0 0" MinWidth="80" Content="{Binding PresetDownloadButtonCaption}" Command="{Binding DownloadSystemPresetCommand}"/>
-                    <Label Margin="0 0 5 0" HorizontalAlignment="Right" VerticalAlignment="Center" ToolTip="{loc:LocExtension rsTooltipPresetDownloadSuccessful}"
-                           Visibility="{Binding Path=IsPresetUpdateReady, Converter={x:Static converters:BooleanToVisibilityConverter.Instance}}">
-                        <iconPacks:PackIconMaterial Kind="Check" Width="16" Height="16"/>
-                    </Label>
-                    <Label Margin="0 0 5 0" HorizontalAlignment="Right" VerticalAlignment="Center" ToolTip="{loc:LocExtension rsTooltipPresetDownloadTip}">
-                        <iconPacks:PackIconMaterial Kind="InformationOutline" Width="16" Height="16"/>
-                    </Label>
+        <Border Grid.Column="1" Margin="12,44,0,0" Background="{StaticResource UiCard}"
+                BorderBrush="{StaticResource UiBorder}" BorderThickness="1" Padding="15,13">
+            <Grid>
+                <StackPanel x:Name="EmptyDescription">
+                    <TextBlock Text="{loc:LocExtension rsSettingsExplain}" Foreground="{StaticResource UiInk}"
+                               FontSize="19" FontFamily="Georgia, SimSun, Microsoft YaHei" />
+                    <Border Width="32" Height="1" Background="{StaticResource UiBronze}" HorizontalAlignment="Left" Margin="0,8,0,10" />
+                    <TextBlock Text="{loc:LocExtension rsSettingsInspect}" Foreground="{StaticResource UiMuted}" TextWrapping="Wrap" />
                 </StackPanel>
-            </mah:MetroHeader>
-
-            <GroupBox Header="{loc:LocExtension rsCapDescription}" Margin="0 0 0 10">
-                <Grid>
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="auto" />
-                        <RowDefinition Height="auto" />
-                        <RowDefinition Height="auto" />
-                        <RowDefinition Height="auto" />
-                        <RowDefinition Height="auto" />
-                        <RowDefinition Height="auto" />
-                        <RowDefinition Height="auto" />
-                        <RowDefinition Height="auto" />
-                        <RowDefinition Height="auto" />
-                        <RowDefinition Height="auto" />
-                        <RowDefinition Height="auto" />
-                        <RowDefinition Height="auto" />
-                        <RowDefinition Height="auto" />
-                        <RowDefinition Height="*" />
-                    </Grid.RowDefinitions>
-
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
-
-                    <TextBlock Grid.Row="0" Grid.Column="0" Text="{loc:LocExtension rsCapFileName}"/>
-                    <TextBlock Grid.Row="0" Grid.Column="1" Margin="5 0 0 0" Text="{Binding Path=SelectedCommunityPreset.FileName}"/>
-                    <TextBlock Grid.Row="1" Grid.Column="0" Text="{loc:LocExtension rsCapResolution}"/>
-                    <TextBlock Grid.Row="1" Grid.Column="1" Margin="5 0 0 0" Text="{Binding Path=SelectedCommunityPreset.Resolution}"/>
-                    <TextBlock Grid.Row="2" Grid.Column="0" Text="{loc:LocExtension rsCapConfig}"/>
-                    <TextBlock Grid.Row="2" Grid.Column="1" Margin="5 0 0 0" Text="{Binding Path=SelectedCommunityPreset.Config}"/>
-                    <TextBlock Grid.Row="3" Grid.Column="0" Text="{loc:LocExtension rsCapAppsettings}" FontWeight="Bold" Margin="0 5 0 0"/>
-                    <TextBlock Grid.Row="4" Grid.Column="0" Text="{loc:LocExtension rsCapTooltipWidth}"/>
-                    <TextBlock Grid.Row="4" Grid.Column="1" Margin="5 0 0 0" Text="{Binding Path=SelectedCommunityPreset.TooltipWidth}"/>
-                    <TextBlock Grid.Row="5" Grid.Column="0" Text="{loc:LocExtension rsCapTooltipHeight}"/>
-                    <TextBlock Grid.Row="5" Grid.Column="1" Margin="5 0 0 0" Text="{Binding Path=SelectedCommunityPreset.TooltipHeightType}"/>
-                    <TextBlock Grid.Row="6" Grid.Column="0" Text="{loc:LocExtension rsCapBrightnessThreshold}"/>
-                    <TextBlock Grid.Row="6" Grid.Column="1" Margin="5 0 0 0" Text="{Binding Path=SelectedCommunityPreset.BrightnessThreshold}"/>
-                    <TextBlock Grid.Row="7" Grid.Column="0" Text="{loc:LocExtension rsCapAffixAreaHeightOffsetTop}"/>
-                    <TextBlock Grid.Row="7" Grid.Column="1" Margin="5 0 0 0" Text="{Binding Path=SelectedCommunityPreset.AffixAreaHeightOffsetTop}"/>
-                    <TextBlock Grid.Row="8" Grid.Column="0" Text="{loc:LocExtension rsCapAffixAreaHeightOffsetBottom}"/>
-                    <TextBlock Grid.Row="8" Grid.Column="1" Margin="5 0 0 0" Text="{Binding Path=SelectedCommunityPreset.AffixAreaHeightOffsetBottom}"/>
-                    <TextBlock Grid.Row="9" Grid.Column="0" Text="{loc:LocExtension rsCapAffixAspectAreaWidthOffset}"/>
-                    <TextBlock Grid.Row="9" Grid.Column="1" Margin="5 0 0 0" Text="{Binding Path=SelectedCommunityPreset.AffixAspectAreaWidthOffset}"/>
-                    <TextBlock Grid.Row="10" Grid.Column="0" Text="{loc:LocExtension rsCapAspectAreaHeightOffsetTop}"/>
-                    <TextBlock Grid.Row="10" Grid.Column="1" Margin="5 0 0 0" Text="{Binding Path=SelectedCommunityPreset.AspectAreaHeightOffsetTop}"/>
-                    <TextBlock Grid.Row="11" Grid.Column="0" Text="{loc:LocExtension rsCapParagonNodeSizeDescription}"/>
-                    <TextBlock Grid.Row="11" Grid.Column="1" Margin="5 0 0 0" Text="{Binding Path=SelectedCommunityPreset.ParagonNodeSize}"/>
-                    <TextBlock Grid.Row="12" Grid.Column="0" Text="{loc:LocExtension rsCapParagonNodeSizeCollapsedDescription}"/>
-                    <TextBlock Grid.Row="12" Grid.Column="1" Margin="5 0 0 0" Text="{Binding Path=SelectedCommunityPreset.ParagonNodeSizeCollapsed}"/>
-
-                    <StackPanel Grid.Row="0" Grid.Column="2" Margin="5 0 0 0" Orientation="Horizontal" 
-                                Opacity="{Binding Path=SelectedCommunityPreset.LanguageReadydeDE, Converter={StaticResource LanguageReadyBoolToOpacityConverter}}">
-                        <Image Source="pack://application:,,,/Images/Flags/deDE.png"/>
-                        <TextBlock Margin="5 0 0 0" Text="{loc:LocExtension rsCapGerman}"/>
+                <StackPanel x:Name="SettingDescription" Visibility="Collapsed">
+                    <TextBlock Text="{Binding Header}" FontSize="19" FontFamily="Georgia, SimSun, Microsoft YaHei"
+                               Foreground="{StaticResource UiInk}" TextWrapping="Wrap" />
+                    <Border Width="32" Height="1" Background="{StaticResource UiBronze}" HorizontalAlignment="Left" Margin="0,8,0,10" />
+                    <TextBlock Text="{Binding Tag}" Foreground="{StaticResource UiMuted}" TextWrapping="Wrap" />
+                </StackPanel>
+                <ScrollViewer x:Name="PresetDetails" Visibility="Collapsed" VerticalScrollBarVisibility="Auto"
+                              HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel>
+                        <TextBlock Text="{loc:LocExtension rsCapDescription}" FontSize="19" FontFamily="Georgia, SimSun, Microsoft YaHei" />
+                        <Border Width="32" Height="1" Background="{StaticResource UiBronze}" HorizontalAlignment="Left" Margin="0,8,0,10" />
+                        <Grid Margin="0,0,4,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" MaxWidth="108" />
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+                            <TextBlock Grid.Row="0" Text="{loc:LocExtension rsCapFileName}" TextWrapping="Wrap"
+                                       Margin="0,0,7,3" Foreground="{StaticResource UiMuted}" />
+                            <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding SelectedCommunityPreset.FileName}"
+                                       TextWrapping="Wrap" Margin="0,0,0,3" HorizontalAlignment="Right" />
+                            <TextBlock Grid.Row="1" Text="{loc:LocExtension rsCapResolution}" TextWrapping="Wrap"
+                                       Margin="0,0,7,3" Foreground="{StaticResource UiMuted}" />
+                            <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding SelectedCommunityPreset.Resolution}"
+                                       TextWrapping="Wrap" Margin="0,0,0,3" HorizontalAlignment="Right" />
+                            <TextBlock Grid.Row="2" Text="{loc:LocExtension rsCapConfig}" TextWrapping="Wrap"
+                                       Margin="0,0,7,3" Foreground="{StaticResource UiMuted}" />
+                            <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding SelectedCommunityPreset.Config}"
+                                       TextWrapping="Wrap" Margin="0,0,0,3" HorizontalAlignment="Right" />
+                            <TextBlock Grid.Row="3" Text="{loc:LocExtension rsCapTooltipWidth}" TextWrapping="Wrap"
+                                       Margin="0,0,7,3" Foreground="{StaticResource UiMuted}" />
+                            <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding SelectedCommunityPreset.TooltipWidth}"
+                                       TextWrapping="Wrap" Margin="0,0,0,3" HorizontalAlignment="Right" />
+                            <TextBlock Grid.Row="4" Text="{loc:LocExtension rsCapTooltipHeight}" TextWrapping="Wrap"
+                                       Margin="0,0,7,3" Foreground="{StaticResource UiMuted}" />
+                            <TextBlock Grid.Row="4" Grid.Column="1" Text="{Binding SelectedCommunityPreset.TooltipHeightType}"
+                                       TextWrapping="Wrap" Margin="0,0,0,3" HorizontalAlignment="Right" />
+                            <TextBlock Grid.Row="5" Text="{loc:LocExtension rsCapBrightnessThreshold}" TextWrapping="Wrap"
+                                       Margin="0,0,7,3" Foreground="{StaticResource UiMuted}" />
+                            <TextBlock Grid.Row="5" Grid.Column="1" Text="{Binding SelectedCommunityPreset.BrightnessThreshold}"
+                                       TextWrapping="Wrap" Margin="0,0,0,3" HorizontalAlignment="Right" />
+                            <TextBlock Grid.Row="6" Text="{loc:LocExtension rsCapAffixAreaHeightOffsetTop}" TextWrapping="Wrap"
+                                       Margin="0,0,7,3" Foreground="{StaticResource UiMuted}" />
+                            <TextBlock Grid.Row="6" Grid.Column="1" Text="{Binding SelectedCommunityPreset.AffixAreaHeightOffsetTop}"
+                                       TextWrapping="Wrap" Margin="0,0,0,3" HorizontalAlignment="Right" />
+                            <TextBlock Grid.Row="7" Text="{loc:LocExtension rsCapAffixAreaHeightOffsetBottom}" TextWrapping="Wrap"
+                                       Margin="0,0,7,3" Foreground="{StaticResource UiMuted}" />
+                            <TextBlock Grid.Row="7" Grid.Column="1" Text="{Binding SelectedCommunityPreset.AffixAreaHeightOffsetBottom}"
+                                       TextWrapping="Wrap" Margin="0,0,0,3" HorizontalAlignment="Right" />
+                            <TextBlock Grid.Row="8" Text="{loc:LocExtension rsCapAffixAspectAreaWidthOffset}" TextWrapping="Wrap"
+                                       Margin="0,0,7,3" Foreground="{StaticResource UiMuted}" />
+                            <TextBlock Grid.Row="8" Grid.Column="1" Text="{Binding SelectedCommunityPreset.AffixAspectAreaWidthOffset}"
+                                       TextWrapping="Wrap" Margin="0,0,0,3" HorizontalAlignment="Right" />
+                            <TextBlock Grid.Row="9" Text="{loc:LocExtension rsCapAspectAreaHeightOffsetTop}" TextWrapping="Wrap"
+                                       Margin="0,0,7,3" Foreground="{StaticResource UiMuted}" />
+                            <TextBlock Grid.Row="9" Grid.Column="1" Text="{Binding SelectedCommunityPreset.AspectAreaHeightOffsetTop}"
+                                       TextWrapping="Wrap" Margin="0,0,0,3" HorizontalAlignment="Right" />
+                            <TextBlock Grid.Row="10" Text="{loc:LocExtension rsCapParagonNodeSizeDescription}" TextWrapping="Wrap"
+                                       Margin="0,0,7,3" Foreground="{StaticResource UiMuted}" />
+                            <TextBlock Grid.Row="10" Grid.Column="1" Text="{Binding SelectedCommunityPreset.ParagonNodeSize}"
+                                       TextWrapping="Wrap" Margin="0,0,0,3" HorizontalAlignment="Right" />
+                            <TextBlock Grid.Row="11" Text="{loc:LocExtension rsCapParagonNodeSizeCollapsedDescription}" TextWrapping="Wrap"
+                                       Margin="0,0,7,3" Foreground="{StaticResource UiMuted}" />
+                            <TextBlock Grid.Row="11" Grid.Column="1" Text="{Binding SelectedCommunityPreset.ParagonNodeSizeCollapsed}"
+                                       TextWrapping="Wrap" Margin="0,0,0,3" HorizontalAlignment="Right" />
+                        </Grid>
+                        <TextBlock Text="{loc:LocExtension rsCapLanguage}" Foreground="{StaticResource UiBronze}"
+                                   FontWeight="SemiBold" Margin="0,10,0,5" />
+                        <WrapPanel>
+                            <StackPanel Margin="0,0,8,3" Orientation="Horizontal"
+                                        Opacity="{Binding SelectedCommunityPreset.LanguageReadydeDE, Converter={StaticResource LanguageReadyBoolToOpacityConverter}}">
+                                <Image Source="/Images/Flags/deDE.png" />
+                                <TextBlock Margin="4,0,0,0" Text="{loc:LocExtension rsCapGerman}" />
+                            </StackPanel>
+                            <StackPanel Margin="0,0,8,3" Orientation="Horizontal"
+                                        Opacity="{Binding SelectedCommunityPreset.LanguageReadyenUS, Converter={StaticResource LanguageReadyBoolToOpacityConverter}}">
+                                <Image Source="/Images/Flags/enUS.png" />
+                                <TextBlock Margin="4,0,0,0" Text="{loc:LocExtension rsCapEnglish}" />
+                            </StackPanel>
+                            <StackPanel Margin="0,0,8,3" Orientation="Horizontal"
+                                        Opacity="{Binding SelectedCommunityPreset.LanguageReadyesES, Converter={StaticResource LanguageReadyBoolToOpacityConverter}}">
+                                <Image Source="/Images/Flags/esES.png" />
+                                <TextBlock Margin="4,0,0,0" Text="{loc:LocExtension rsCapSpanishEU}" />
+                            </StackPanel>
+                            <StackPanel Margin="0,0,8,3" Orientation="Horizontal"
+                                        Opacity="{Binding SelectedCommunityPreset.LanguageReadyesMX, Converter={StaticResource LanguageReadyBoolToOpacityConverter}}">
+                                <Image Source="/Images/Flags/esMX.png" />
+                                <TextBlock Margin="4,0,0,0" Text="{loc:LocExtension rsCapSpanishLA}" />
+                            </StackPanel>
+                            <StackPanel Margin="0,0,8,3" Orientation="Horizontal"
+                                        Opacity="{Binding SelectedCommunityPreset.LanguageReadyfrFR, Converter={StaticResource LanguageReadyBoolToOpacityConverter}}">
+                                <Image Source="/Images/Flags/frFR.png" />
+                                <TextBlock Margin="4,0,0,0" Text="{loc:LocExtension rsCapFrench}" />
+                            </StackPanel>
+                            <StackPanel Margin="0,0,8,3" Orientation="Horizontal"
+                                        Opacity="{Binding SelectedCommunityPreset.LanguageReadyitIT, Converter={StaticResource LanguageReadyBoolToOpacityConverter}}">
+                                <Image Source="/Images/Flags/itIT.png" />
+                                <TextBlock Margin="4,0,0,0" Text="{loc:LocExtension rsCapItalian}" />
+                            </StackPanel>
+                            <StackPanel Margin="0,0,8,3" Orientation="Horizontal"
+                                        Opacity="{Binding SelectedCommunityPreset.LanguageReadyjaJP, Converter={StaticResource LanguageReadyBoolToOpacityConverter}}">
+                                <Image Source="/Images/Flags/jaJP.png" />
+                                <TextBlock Margin="4,0,0,0" Text="{loc:LocExtension rsCapJapanese}" />
+                            </StackPanel>
+                            <StackPanel Margin="0,0,8,3" Orientation="Horizontal"
+                                        Opacity="{Binding SelectedCommunityPreset.LanguageReadykoKR, Converter={StaticResource LanguageReadyBoolToOpacityConverter}}">
+                                <Image Source="/Images/Flags/koKR.png" />
+                                <TextBlock Margin="4,0,0,0" Text="{loc:LocExtension rsCapKorean}" />
+                            </StackPanel>
+                            <StackPanel Margin="0,0,8,3" Orientation="Horizontal"
+                                        Opacity="{Binding SelectedCommunityPreset.LanguageReadyplPL, Converter={StaticResource LanguageReadyBoolToOpacityConverter}}">
+                                <Image Source="/Images/Flags/plPL.png" />
+                                <TextBlock Margin="4,0,0,0" Text="{loc:LocExtension rsCapPolish}" />
+                            </StackPanel>
+                            <StackPanel Margin="0,0,8,3" Orientation="Horizontal"
+                                        Opacity="{Binding SelectedCommunityPreset.LanguageReadyptBR, Converter={StaticResource LanguageReadyBoolToOpacityConverter}}">
+                                <Image Source="/Images/Flags/ptBR.png" />
+                                <TextBlock Margin="4,0,0,0" Text="{loc:LocExtension rsCapPortuguese}" />
+                            </StackPanel>
+                            <StackPanel Margin="0,0,8,3" Orientation="Horizontal"
+                                        Opacity="{Binding SelectedCommunityPreset.LanguageReadyruRU, Converter={StaticResource LanguageReadyBoolToOpacityConverter}}">
+                                <Image Source="/Images/Flags/ruRU.png" />
+                                <TextBlock Margin="4,0,0,0" Text="{loc:LocExtension rsCapRussian}" />
+                            </StackPanel>
+                            <StackPanel Margin="0,0,8,3" Orientation="Horizontal"
+                                        Opacity="{Binding SelectedCommunityPreset.LanguageReadytrTR, Converter={StaticResource LanguageReadyBoolToOpacityConverter}}">
+                                <Image Source="/Images/Flags/trTR.png" />
+                                <TextBlock Margin="4,0,0,0" Text="{loc:LocExtension rsCapTurkish}" />
+                            </StackPanel>
+                            <StackPanel Margin="0,0,8,3" Orientation="Horizontal"
+                                        Opacity="{Binding SelectedCommunityPreset.LanguageReadyzhCN, Converter={StaticResource LanguageReadyBoolToOpacityConverter}}">
+                                <Image Source="/Images/Flags/zhCN.png" />
+                                <TextBlock Margin="4,0,0,0" Text="{loc:LocExtension rsCapChineseSimplified}" />
+                            </StackPanel>
+                            <StackPanel Margin="0,0,8,3" Orientation="Horizontal"
+                                        Opacity="{Binding SelectedCommunityPreset.LanguageReadyzhTW, Converter={StaticResource LanguageReadyBoolToOpacityConverter}}">
+                                <Image Source="/Images/Flags/zhTW.png" />
+                                <TextBlock Margin="4,0,0,0" Text="{loc:LocExtension rsCapChineseTraditional}" />
+                            </StackPanel>
+                        </WrapPanel>
                     </StackPanel>
-                    <StackPanel Grid.Row="1" Grid.Column="2" Margin="5 0 0 0" Orientation="Horizontal"
-                                Opacity="{Binding Path=SelectedCommunityPreset.LanguageReadyenUS, Converter={StaticResource LanguageReadyBoolToOpacityConverter}}">
-                        <Image Source="pack://application:,,,/Images/Flags/enUS.png"/>
-                        <TextBlock Margin="5 0 0 0" Text="{loc:LocExtension rsCapEnglish}"/>
-                    </StackPanel>
-                    <StackPanel Grid.Row="2" Grid.Column="2" Margin="5 0 0 0" Orientation="Horizontal"
-                                Opacity="{Binding Path=SelectedCommunityPreset.LanguageReadyesES, Converter={StaticResource LanguageReadyBoolToOpacityConverter}}">
-                        <Image Source="pack://application:,,,/Images/Flags/esES.png"/>
-                        <TextBlock Margin="5 0 0 0" Text="{loc:LocExtension rsCapSpanishEU}"/>
-                    </StackPanel>
-                    <StackPanel Grid.Row="3" Grid.Column="2" Margin="5 0 0 0" Orientation="Horizontal"
-                                Opacity="{Binding Path=SelectedCommunityPreset.LanguageReadyesMX, Converter={StaticResource LanguageReadyBoolToOpacityConverter}}">
-                        <Image Source="pack://application:,,,/Images/Flags/esMX.png"/>
-                        <TextBlock Margin="5 0 0 0" Text="{loc:LocExtension rsCapSpanishLA}"/>
-                    </StackPanel>
-                    <StackPanel Grid.Row="4" Grid.Column="2" Margin="5 0 0 0" Orientation="Horizontal"
-                                Opacity="{Binding Path=SelectedCommunityPreset.LanguageReadyfrFR, Converter={StaticResource LanguageReadyBoolToOpacityConverter}}">
-                        <Image Source="pack://application:,,,/Images/Flags/frFR.png"/>
-                        <TextBlock Margin="5 0 0 0" Text="{loc:LocExtension rsCapFrench}"/>
-                    </StackPanel>
-                    <StackPanel Grid.Row="5" Grid.Column="2" Margin="5 0 0 0" Orientation="Horizontal"
-                                Opacity="{Binding Path=SelectedCommunityPreset.LanguageReadyitIT, Converter={StaticResource LanguageReadyBoolToOpacityConverter}}">
-                        <Image Source="pack://application:,,,/Images/Flags/itIT.png"/>
-                        <TextBlock Margin="5 0 0 0" Text="{loc:LocExtension rsCapItalian}"/>
-                    </StackPanel>
-                    <StackPanel Grid.Row="6" Grid.Column="2" Margin="5 0 0 0" Orientation="Horizontal"
-                                Opacity="{Binding Path=SelectedCommunityPreset.LanguageReadyjaJP, Converter={StaticResource LanguageReadyBoolToOpacityConverter}}">
-                        <Image Source="pack://application:,,,/Images/Flags/jaJP.png"/>
-                        <TextBlock Margin="5 0 0 0" Text="{loc:LocExtension rsCapJapanese}"/>
-                    </StackPanel>
-                    
-                    <StackPanel Grid.Row="0" Grid.Column="3" Margin="5 0 0 0" Orientation="Horizontal"
-                                Opacity="{Binding Path=SelectedCommunityPreset.LanguageReadykoKR, Converter={StaticResource LanguageReadyBoolToOpacityConverter}}">
-                        <Image Source="pack://application:,,,/Images/Flags/koKR.png"/>
-                        <TextBlock Margin="5 0 0 0" Text="{loc:LocExtension rsCapKorean}"/>
-                    </StackPanel>
-                    <StackPanel Grid.Row="1" Grid.Column="3" Margin="5 0 0 0" Orientation="Horizontal"
-                                Opacity="{Binding Path=SelectedCommunityPreset.LanguageReadyplPL, Converter={StaticResource LanguageReadyBoolToOpacityConverter}}">
-                        <Image Source="pack://application:,,,/Images/Flags/plPL.png"/>
-                        <TextBlock Margin="5 0 0 0" Text="{loc:LocExtension rsCapPolish}"/>
-                    </StackPanel>
-                    <StackPanel Grid.Row="2" Grid.Column="3" Margin="5 0 0 0" Orientation="Horizontal"
-                                Opacity="{Binding Path=SelectedCommunityPreset.LanguageReadyptBR, Converter={StaticResource LanguageReadyBoolToOpacityConverter}}">
-                        <Image Source="pack://application:,,,/Images/Flags/ptBR.png"/>
-                        <TextBlock Margin="5 0 0 0" Text="{loc:LocExtension rsCapPortuguese}"/>
-                    </StackPanel>
-                    <StackPanel Grid.Row="3" Grid.Column="3" Margin="5 0 0 0" Orientation="Horizontal"
-                                Opacity="{Binding Path=SelectedCommunityPreset.LanguageReadyruRU, Converter={StaticResource LanguageReadyBoolToOpacityConverter}}">
-                        <Image Source="pack://application:,,,/Images/Flags/ruRU.png"/>
-                        <TextBlock Margin="5 0 0 0" Text="{loc:LocExtension rsCapRussian}"/>
-                    </StackPanel>
-                    <StackPanel Grid.Row="4" Grid.Column="3" Margin="5 0 0 0" Orientation="Horizontal"
-                                Opacity="{Binding Path=SelectedCommunityPreset.LanguageReadytrTR, Converter={StaticResource LanguageReadyBoolToOpacityConverter}}">
-                        <Image Source="pack://application:,,,/Images/Flags/trTR.png"/>
-                        <TextBlock Margin="5 0 0 0" Text="{loc:LocExtension rsCapTurkish}"/>
-                    </StackPanel>
-                    <StackPanel Grid.Row="5" Grid.Column="3" Margin="5 0 0 0" Orientation="Horizontal"
-                                Opacity="{Binding Path=SelectedCommunityPreset.LanguageReadyzhCN, Converter={StaticResource LanguageReadyBoolToOpacityConverter}}">
-                        <Image Source="pack://application:,,,/Images/Flags/zhCN.png"/>
-                        <TextBlock Margin="5 0 0 0" Text="{loc:LocExtension rsCapChineseSimplified}"/>
-                    </StackPanel>
-                    <StackPanel Grid.Row="6" Grid.Column="3" Margin="5 0 0 0" Orientation="Horizontal"
-                                Opacity="{Binding Path=SelectedCommunityPreset.LanguageReadyzhTW, Converter={StaticResource LanguageReadyBoolToOpacityConverter}}">
-                        <Image Source="pack://application:,,,/Images/Flags/zhTW.png"/>
-                        <TextBlock Margin="5 0 0 0" Text="{loc:LocExtension rsCapChineseTraditional}"/>
-                    </StackPanel>
-                </Grid>
-            </GroupBox>
-        </DockPanel>
+                </ScrollViewer>
+            </Grid>
+        </Border>
     </Grid>
 </UserControl>

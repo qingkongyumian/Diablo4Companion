@@ -11,6 +11,7 @@ using NHotkey;
 using NHotkey.Wpf;
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
@@ -23,6 +24,7 @@ namespace D4Companion.ViewModels
     public class MainWindowViewModel : ObservableObject
     {
         private readonly ILogger _logger;
+        private readonly IAffixManager _affixManager;
         private readonly IDialogCoordinator _dialogCoordinator;
         private readonly IBuildsManagerD4Builds _buildsManagerD4Builds;
         private readonly IOverlayHandler _overlayHandler;
@@ -40,9 +42,11 @@ namespace D4Companion.ViewModels
 
         public MainWindowViewModel(ILogger<MainWindowViewModel> logger, IDialogCoordinator dialogCoordinator,
             IOverlayHandler overlayHandler, IScreenCaptureHandler screenCaptureHandler, IScreenProcessHandler screenProcessHandler, 
-            ISettingsManager settingsManager, IReleaseManager releaseManager, IBuildsManagerD4Builds buildsManagerD4Builds)
+            ISettingsManager settingsManager, IReleaseManager releaseManager, IBuildsManagerD4Builds buildsManagerD4Builds,
+            IAffixManager affixManager)
         {
             // Init services
+            _affixManager = affixManager;
             _buildsManagerD4Builds = buildsManagerD4Builds;
             _dialogCoordinator = dialogCoordinator;
             _logger = logger;
@@ -63,6 +67,7 @@ namespace D4Companion.ViewModels
             LaunchGitHubWikiCommand = new RelayCommand(LaunchGitHubWikiExecute);
             LaunchKofiCommand = new RelayCommand(LaunchKofiExecute);
             OpenLootGuideCommand = new RelayCommand(OpenLootGuide);
+            OpenLootChecklistCommand = new RelayCommand(() => ShowLootWindow().ShowChecklist());
             NotifyIconDoubleClickCommand = new RelayCommand(NotifyIconDoubleClickExecute);
             NotifyIconOpenCommand = new RelayCommand(NotifyIconOpenExecute);
             NotifyIconExitCommand = new RelayCommand(NotifyIconExitExecute);
@@ -91,6 +96,7 @@ namespace D4Companion.ViewModels
         public ICommand LaunchGitHubWikiCommand { get; }
         public ICommand LaunchKofiCommand { get; }
         public ICommand OpenLootGuideCommand { get; }
+        public ICommand OpenLootChecklistCommand { get; }
         public ICommand NotifyIconDoubleClickCommand { get; }
         public ICommand NotifyIconOpenCommand { get; }
         public ICommand NotifyIconExitCommand { get; }
@@ -328,24 +334,41 @@ namespace D4Companion.ViewModels
 
         private void WindowClosingExecute()
         {
-            _lootGuideWindow?.Close();
+            if (_lootGuideWindow != null)
+            {
+                _lootGuideWindow.Closing -= HideLootWindow;
+                _lootGuideWindow.Close();
+            }
             HotkeyManager.HotkeyAlreadyRegistered -= HotkeyManager_HotkeyAlreadyRegistered;
             WeakReferenceMessenger.Default.Send(new ThumbnailCloseRequestMessage());
         }
 
-        private void OpenLootGuide()
+        private void OpenLootGuide() => ShowLootWindow().ShowGuide();
+
+        private LootGuideWindow ShowLootWindow()
         {
             if (_lootGuideWindow == null)
             {
-                var window = new LootGuideWindow(_settingsManager);
+                var window = new LootGuideWindow(_settingsManager, _affixManager);
+                window.Closing += HideLootWindow;
                 window.Closed += (_, _) => _lootGuideWindow = null;
                 _lootGuideWindow = window;
-                window.Show();
             }
 
+            if (!_lootGuideWindow.IsVisible)
+                _lootGuideWindow.Show();
             _lootGuideWindow.WindowState = WindowState.Normal;
             _lootGuideWindow.Activate();
-            _lootGuideWindow.FocusQuery();
+            return _lootGuideWindow;
+        }
+
+        private static void HideLootWindow(object? sender, CancelEventArgs args)
+        {
+            if (sender is LootGuideWindow window)
+            {
+                args.Cancel = true;
+                window.Hide();
+            }
         }
 
         private void ToggleLootGuide(object? sender, HotkeyEventArgs args)

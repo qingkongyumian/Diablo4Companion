@@ -12,6 +12,8 @@ namespace D4Companion.Services
 {
     public class AffixManager : IAffixManager
     {
+        private const string LootChecklistProgressFile = "Config/LootChecklistProgress.json";
+        private static readonly JsonSerializerOptions IndentedJson = new() { WriteIndented = true };
         private readonly ILogger _logger;
         private readonly ISettingsManager _settingsManager;
 
@@ -917,6 +919,24 @@ namespace D4Companion.Services
                 _affixPresets = JsonSerializer.Deserialize<List<AffixPreset>>(stream) ?? new List<AffixPreset>();
             }
 
+            if (File.Exists(LootChecklistProgressFile))
+            {
+                try
+                {
+                    using var stream = File.OpenRead(LootChecklistProgressFile);
+                    var progress = JsonSerializer.Deserialize<Dictionary<Guid, List<string>?>>(stream);
+                    foreach (var preset in _affixPresets)
+                    {
+                        if (preset.LootChecklistId is Guid id && progress != null && progress.TryGetValue(id, out var acquired))
+                            preset.AcquiredLootTargets = acquired;
+                    }
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
+                {
+                    _logger.LogWarning(ex, "Could not load loot checklist progress.");
+                }
+            }
+
             // Sort list
             _affixPresets.Sort((x, y) =>
             {
@@ -928,6 +948,7 @@ namespace D4Companion.Services
 
         private void ValidateAffixPresets()
         {
+            bool lootProgressChanged = false;
             foreach (AffixPreset preset in _affixPresets)
             {
                 // Affixes
@@ -1003,12 +1024,23 @@ namespace D4Companion.Services
                                 Message = $"Build: \"{preset.Name}\": Unique not found. Replaced by \"{unique.Id}\"."
                             }));
 
+                            var acquiredTargets = preset.AcquiredLootTargets;
+                            if (acquiredTargets != null && acquiredTargets.RemoveAll(target =>
+                                string.Equals(target, $"Uniques:{unique.Id}", StringComparison.OrdinalIgnoreCase)) > 0)
+                            {
+                                string newKey = $"Uniques:{newUniqueId}";
+                                if (!acquiredTargets.Contains(newKey, StringComparer.OrdinalIgnoreCase))
+                                    acquiredTargets.Add(newKey);
+                                lootProgressChanged = true;
+                            }
                             unique.Id = newUniqueId;
                         }
                     }
                 }
             }
 
+            if (lootProgressChanged && File.Exists(LootChecklistProgressFile))
+                SaveLootChecklistProgress();
             SaveAffixPresets();
         }
 
@@ -1028,6 +1060,7 @@ namespace D4Companion.Services
             // Sort affixes
             foreach (var affixPreset in _affixPresets)
             {
+                affixPreset.LootChecklistId ??= Guid.NewGuid();
                 affixPreset.ItemAffixes.Sort((x, y) =>
                 {
                     if (x.Id == y.Id && x.IsImplicit == y.IsImplicit && x.IsTempered == y.IsTempered) return 0;
@@ -1046,13 +1079,36 @@ namespace D4Companion.Services
                 });
             }
 
-            string fileName = "Config/AffixPresets-v2.json";
+            SaveJson("Config/AffixPresets-v2.json", AffixPresets, writeIndented: true);
+        }
+
+        public void SaveLootChecklistProgress()
+        {
+            var progress = _affixPresets.Where(preset => preset.LootChecklistId.HasValue)
+                .ToDictionary(preset => preset.LootChecklistId!.Value, preset => preset.AcquiredLootTargets);
+            SaveJson(LootChecklistProgressFile, progress);
+        }
+
+        private static void SaveJson<T>(string fileName, T value, bool writeIndented = false)
+        {
             string path = Path.GetDirectoryName(fileName) ?? string.Empty;
             Directory.CreateDirectory(path);
 
-            using FileStream stream = File.Create(fileName);
-            var options = new JsonSerializerOptions { WriteIndented = true };
-            JsonSerializer.Serialize(stream, AffixPresets, options);
+            string temporaryFile = Path.Combine(path, $"{Path.GetFileName(fileName)}-{Guid.NewGuid():N}.tmp");
+            bool moved = false;
+            try
+            {
+                using (FileStream stream = File.Open(temporaryFile, FileMode.CreateNew))
+                    JsonSerializer.Serialize(stream, value, writeIndented ? IndentedJson : null);
+
+                File.Move(temporaryFile, fileName, overwrite: true);
+                moved = true;
+            }
+            finally
+            {
+                if (!moved)
+                    File.Delete(temporaryFile);
+            }
         }
 
         private void SaveAffixMinimalValueData()

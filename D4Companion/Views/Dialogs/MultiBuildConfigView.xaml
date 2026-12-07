@@ -31,12 +31,12 @@
             </StackPanel>
             
             <!-- Builds -->
-            <Border BorderThickness="1" BorderBrush="#333333">
+            <Border BorderThickness="1" BorderBrush="{DynamicResource UiBorder}">
                 <ItemsControl ItemsSource="{Binding MultiBuildList}" >
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
                             <Grid Width="300" HorizontalAlignment="Left" Margin="-3 0 0 0">
-                                <Border CornerRadius="3" Margin="3" Background="#333333">
+                                <Border CornerRadius="3" Margin="3" Background="{DynamicResource UiInset}">
                                     <Border.Effect>
                                         <DropShadowEffect ShadowDepth="1"/>
                                     </Border.Effect>

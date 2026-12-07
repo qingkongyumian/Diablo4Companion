@@ -37,28 +37,29 @@
         <StackPanel Grid.Column="0" Grid.Row="0"  Orientation="Vertical">
             <StackPanel Orientation="Horizontal" Margin="0 0 0 1">
                 <Grid Margin="0 0 1 0">
-                    <TextBox Name="TextBoxThumbnail" Grid.Row="0" Grid.Column="0" Width="160" Text="{Binding Path=ThumbnailName,UpdateSourceTrigger=PropertyChanged}" VerticalContentAlignment="Center" GotFocus="TextBoxThumbnail_GotFocus" LostFocus="TextBoxThumbnail_LostFocus" IsEnabled="{Binding IsDashboardOverlayEnabled, Converter={x:Static converters:InverseBooleanConverter.Instance}}" />
-                    <TextBlock Name="TextBoxThumbnailWatermark" Grid.Row="0" Grid.Column="0" Text="{loc:LocExtension rsCapEnterName}" Width="125" HorizontalAlignment="Stretch" VerticalAlignment="Center" Padding="5 0 0 0" IsHitTestVisible="False" Foreground="DimGray" FontStyle="Italic"/>
+                    <TextBox Name="TextBoxThumbnail" Grid.Row="0" Grid.Column="0" Width="160" MinHeight="32" Background="{StaticResource UiCard}" BorderBrush="{StaticResource UiBorder}" Text="{Binding Path=ThumbnailName,UpdateSourceTrigger=PropertyChanged}" VerticalContentAlignment="Center" GotFocus="TextBoxThumbnail_GotFocus" LostFocus="TextBoxThumbnail_LostFocus" IsEnabled="{Binding IsDashboardOverlayEnabled, Converter={x:Static converters:InverseBooleanConverter.Instance}}" />
+                    <TextBlock Name="TextBoxThumbnailWatermark" Grid.Row="0" Grid.Column="0" Text="{loc:LocExtension rsCapEnterName}" Width="125" HorizontalAlignment="Stretch" VerticalAlignment="Center" Padding="5 0 0 0" IsHitTestVisible="False" Foreground="{StaticResource UiMuted}"/>
                 </Grid>
-                <Button Command="{Binding AddThumbnailCommand}" ToolTip="{loc:LocExtension rsTooltipAddThumbnail}">
+                <Button Style="{StaticResource UiButton}" Margin="5,0,0,0" Padding="8,4" Command="{Binding AddThumbnailCommand}"
+                        AutomationProperties.Name="{loc:LocExtension rsTooltipAddThumbnail}" ToolTip="{loc:LocExtension rsTooltipAddThumbnail}">
                     <iconPacks:PackIconMaterial Kind="Plus" />
                 </Button>
             </StackPanel>
         </StackPanel>
 
         <ScrollViewer Grid.Column="0" Grid.Row="1" IsEnabled="{Binding IsDashboardOverlayEnabled, Converter={x:Static converters:InverseBooleanConverter.Instance}}">
-            <Border BorderThickness="1" BorderBrush="#333333">
+            <Border Margin="0,7,6,0" BorderThickness="1" BorderBrush="{DynamicResource UiBorder}" Background="{DynamicResource UiCard}">
                 <ItemsControl ItemsSource="{Binding Thumbnails}" MouseEnter="ItemsControl_MouseEnter">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
 
                             <Grid>
-                                <Border CornerRadius="3" Margin="3" Background="#333333">
+                                <Border CornerRadius="3" Margin="3" Background="{DynamicResource UiInset}">
                                     <Border.Effect>
                                         <DropShadowEffect ShadowDepth="1"/>
                                     </Border.Effect>
                                 </Border>
-                                <Border CornerRadius="3" Margin="3" Background="#333333">
+                                <Border CornerRadius="3" Margin="3" Background="{DynamicResource UiInset}">
                                     <Grid>
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="*" />
@@ -74,12 +75,12 @@
 
                                             <TextBlock.Style>
                                                 <Style TargetType="TextBlock">
-                                                    <Setter Property="Background" Value="#666666" />
+                                                    <Setter Property="Background" Value="{DynamicResource UiSelected}" />
                                                     <Setter Property="Foreground" Value="White" />
                                                     <Style.Triggers>
 
                                                         <DataTrigger Value="True" Binding="{Binding Path=IsEnabled}">
-                                                            <Setter Property="Background" Value="#333333" />
+                                                            <Setter Property="Background" Value="{DynamicResource UiInset}" />
                                                         </DataTrigger>
 
                                                         <DataTrigger Value="True">

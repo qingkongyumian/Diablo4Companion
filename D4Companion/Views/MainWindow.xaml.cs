@@ -1,8 +1,10 @@
 ﻿using D4Companion.ViewModels;
 using Microsoft.Extensions.DependencyInjection;
 using System;
-using System.Collections.Generic;
 using System.ComponentModel;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media.Animation;
 
 namespace D4Companion.Views
 {
@@ -22,9 +24,33 @@ namespace D4Companion.Views
             InitializeComponent();
         }
 
-        private void HamburgerMenuControl_ItemInvoked(object sender, MahApps.Metro.Controls.HamburgerMenuItemInvokedEventArgs args)
+        private void AnimateSection(object sender, SelectionChangedEventArgs args)
         {
-            this.HamburgerMenuControl.Content = args.InvokedItem;
+            if (sender is not TabControl tabs || args.OriginalSource != tabs || !tabs.IsLoaded
+                || !SystemParameters.ClientAreaAnimation)
+            {
+                return;
+            }
+
+            if (tabs.Template.FindName("PART_SelectedContentHost", tabs) is ContentPresenter content)
+            {
+                content.BeginAnimation(OpacityProperty, new DoubleAnimation(0.78, 1, TimeSpan.FromMilliseconds(150)));
+            }
+        }
+
+        private void OpenAppMenu(object sender, RoutedEventArgs args)
+        {
+            if (sender is Button { ContextMenu: { } menu } button)
+            {
+                menu.PlacementTarget = button;
+                menu.IsOpen = true;
+            }
+        }
+
+        private void OpenSettings(object sender, RoutedEventArgs args)
+        {
+            MainSections.SelectedItem = SettingsSection;
+            SettingsSection.Focus();
         }
     }
 }

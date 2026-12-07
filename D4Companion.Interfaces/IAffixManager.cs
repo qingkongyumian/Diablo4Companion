@@ -59,6 +59,7 @@ namespace D4Companion.Interfaces
         void ResetMinimalAffixValues();
         void SaveAffixColor(ItemAffix itemAffix);
         void SaveAffixPresets();
+        void SaveLootChecklistProgress();
         void SetAffixMinimalValue(string idName, double minimalValue);
         void SetSigilDungeonTier(SigilInfo sigilInfo, string tier);
         void SetIsAnyType(ItemAffix itemAffix, bool isAnyType);        
