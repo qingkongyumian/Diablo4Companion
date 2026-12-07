@@ -69,6 +69,26 @@ Looking for help?
   - The guide includes Season 16 boss sources for selected Sorcerer uniques. Each item can open a reference for more details.
 - Multi-language support. See [wiki](https://github.com/josdemmers/Diablo4Companion/wiki/How-to-create-translations) if you want to translate the app. 
 
+### 中文版构建与上游同步
+
+每次推送到 `zh-cn-loot-guide`，GitHub Actions 都会运行测试并生成 `Diablo4Companion-zh-CN-win-x64.zip`。可以在对应运行记录的 **Artifacts** 下载。这个 ZIP 自带 .NET 运行时，解压后运行 `D4Companion.exe`。
+
+要在 Fork 的 **Releases** 发布一个版本，在要发布的提交上创建 `zh-cn-v` 开头的新标签并推送。
+
+```bash
+git tag -a zh-cn-v5.6.2-1 -m "中文增强版 5.6.2-1"
+git push origin refs/tags/zh-cn-v5.6.2-1
+```
+
+要合并上游更新，在中文分支上执行以下命令。`origin` 指向你的 Fork，`upstream` 指向原项目。如果还没有配置 `upstream`，先运行 `git remote add upstream https://github.com/josdemmers/Diablo4Companion.git`。
+
+```bash
+git switch zh-cn-loot-guide
+git fetch upstream
+git merge upstream/master
+git push origin zh-cn-loot-guide
+```
+
 ## Installation
 
 - Download the latest version from [Releases](https://github.com/josdemmers/Diablo4Companion/releases)

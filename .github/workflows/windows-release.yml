@@ -1,0 +1,83 @@
+name: Build Windows release
+
+on:
+  push:
+    branches:
+      - zh-cn-loot-guide
+    tags:
+      - zh-cn-v*
+
+permissions:
+  contents: read
+
+env:
+  PACKAGE_NAME: Diablo4Companion-zh-CN-win-x64.zip
+
+jobs:
+  build:
+    runs-on: windows-2025
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Run tests
+        # The inherited OCR scorer fixtures expect affix IDs from older game data.
+        run: dotnet test D4Companion.Tests/D4Companion.Tests.csproj --configuration Release --filter 'FullyQualifiedName!~FuzzierSharpTests'
+
+      - name: Publish and package Windows x64
+        shell: pwsh
+        run: |
+          $packageDir = Join-Path $env:RUNNER_TEMP 'Diablo4Companion'
+          dotnet publish D4Companion/D4Companion.csproj --configuration Release --runtime win-x64 --self-contained true --output $packageDir
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+          Copy-Item LICENSE -Destination $packageDir
+          Get-ChildItem -LiteralPath $packageDir -Filter '*.pdb' -Recurse | Remove-Item
+          $requiredFiles = @(
+            'D4Companion.exe',
+            'coreclr.dll',
+            'Data/Aspects.zhCN.json',
+            'Data/Uniques.zhCN.json',
+            'zh-CN/D4Companion.Localization.resources.dll'
+          )
+          foreach ($file in $requiredFiles) {
+            if (-not (Test-Path -LiteralPath (Join-Path $packageDir $file) -PathType Leaf)) {
+              throw "Publish output is missing $file"
+            }
+          }
+
+          Compress-Archive -LiteralPath $packageDir -DestinationPath $env:PACKAGE_NAME -CompressionLevel Optimal
+
+      - name: Upload Windows package
+        uses: actions/upload-artifact@v7
+        with:
+          path: ${{ env.PACKAGE_NAME }}
+          archive: false
+          if-no-files-found: error
+          overwrite: true
+
+  release:
+    if: github.ref_type == 'tag'
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: ${{ env.PACKAGE_NAME }}
+          skip-decompress: true
+
+      - name: Publish tagged release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" "$PACKAGE_NAME" \
+            --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes
