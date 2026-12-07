@@ -64,6 +64,9 @@ Looking for help?
 - Import builds from Mobalytics.gg
 - Import paragon boards. See [wiki](https://github.com/josdemmers/Diablo4Companion/wiki/How-to-use-the-paragon-overlay).
 - Dashboard overlay. See [wiki](https://github.com/josdemmers/Diablo4Companion/wiki/How-to-use-the-dashboard-overlay).  
+- Loot Guide (掉落速查). Open it from the toolbar or system tray. In Hotkeys, enable **Loot guide** to use `Ctrl+F8` while playing.
+  - Search aspects and unique items by Chinese or English name. Pin the window above the game and save items to revisit them.
+  - The guide includes Season 16 boss sources for selected Sorcerer uniques. Each item can open a reference for more details.
 - Multi-language support. See [wiki](https://github.com/josdemmers/Diablo4Companion/wiki/How-to-create-translations) if you want to translate the app. 
 
 ## Installation

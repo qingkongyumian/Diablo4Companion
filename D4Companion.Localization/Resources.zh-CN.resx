@@ -133,7 +133,7 @@
     <value>预设{0}激活</value>
   </data>
   <data name="rsToolTipGitHub" xml:space="preserve">
-    <value>D4 Companion on GitHub</value>
+    <value>在 GitHub 查看项目</value>
   </data>
   <data name="rsToolTipKoFi" xml:space="preserve">
     <value>在Ko-fi上支持我</value>
@@ -436,7 +436,7 @@
     <value>更新</value>
   </data>
   <data name="rsToolTipGitHubWiki" xml:space="preserve">
-    <value>Wiki on GitHub</value>
+    <value>在 GitHub 查看使用手册</value>
   </data>
   <data name="rsTooltipMaxrollImportHelp" xml:space="preserve">
     <value>输入Maxroll网站上的build id并且点击添加按钮。Build id是url最后的部分。比如：t3jx0916</value>
@@ -487,19 +487,19 @@
     <value>合并</value>
   </data>
   <data name="rsCapBuild1" xml:space="preserve">
-    <value>Build 1</value>
+    <value>配装 1</value>
   </data>
   <data name="rsTooltipMergeBuild1" xml:space="preserve">
     <value>选择一个基础build。启用复选框以更改当前颜色。</value>
   </data>
   <data name="rsCapBuild2" xml:space="preserve">
-    <value>Build 2</value>
+    <value>配装 2</value>
   </data>
   <data name="rsTooltipMergeBuild2" xml:space="preserve">
     <value>选择要合并的build。启用复选框以更改当前颜色。</value>
   </data>
   <data name="rsCapBuild12" xml:space="preserve">
-    <value>Build 1+2</value>
+    <value>配装 1+2</value>
   </data>
   <data name="rsTooltipMergeBuild12" xml:space="preserve">
     <value>启用复选框以更改重复词缀的颜色。 否则会使用build 1的颜色。</value>
@@ -523,6 +523,579 @@
     <value>🌐 Mobalytics</value>
   </data>
   <data name="rsCapD2Core" xml:space="preserve">
-    <value>🌐 D2Core</value>
+    <value>🌐 暗黑核</value>
+  </data>
+  <data name="rsCapItemSplitterLocations" xml:space="preserve">
+    <value>物品提示框分隔线位置</value>
+  </data>
+  <data name="rsCapSimilarityThresholdSplitterLocation" xml:space="preserve">
+    <value>分隔线位置相似度阈值：</value>
+  </data>
+  <data name="rsTooltipManageHotkeys" xml:space="preserve">
+    <value>启用、关闭或修改快捷键。</value>
+  </data>
+  <data name="rsCapToggleDebugLockScreencapture" xml:space="preserve">
+    <value>调试：锁定截图</value>
+  </data>
+  <data name="rsTooltipToggleDebugLockScreencapture" xml:space="preserve">
+    <value>用最近一张截图作为固定调试输入。</value>
+  </data>
+  <data name="rsCapOverlayConfig" xml:space="preserve">
+    <value>浮层设置</value>
+  </data>
+  <data name="rsTooltipOverlayConfig" xml:space="preserve">
+    <value>设置游戏画面上的浮层。</value>
+  </data>
+  <data name="rsCapItemTypePowerOcrResults" xml:space="preserve">
+    <value>识别结果（物品类型和强度）</value>
+  </data>
+  <data name="rsCapItemPowerLimit" xml:space="preserve">
+    <value>最低物品强度</value>
+  </data>
+  <data name="rsTooltipItemPowerLimit" xml:space="preserve">
+    <value>忽略低于设定强度的物品。</value>
+  </data>
+  <data name="rsTooltipRefreshSystemPreset" xml:space="preserve">
+    <value>刷新用于识别物品提示框的预设图片。</value>
+  </data>
+  <data name="rsCapMinimalOcrMatchType" xml:space="preserve">
+    <value>物品类型最低识别匹配度：</value>
+  </data>
+  <data name="rsCapTooltipMaxHeight" xml:space="preserve">
+    <value>提示框最大高度：</value>
+  </data>
+  <data name="rsTooltipTakeScreenshot" xml:space="preserve">
+    <value>截取一张游戏画面。</value>
+  </data>
+  <data name="rsCapTakeScreenshot" xml:space="preserve">
+    <value>截图</value>
+  </data>
+  <data name="rsCapDungeonTiers" xml:space="preserve">
+    <value>地下城评级</value>
+  </data>
+  <data name="rsTooltipDungeonTiers" xml:space="preserve">
+    <value>在钥石提示框中显示对应地下城的评级。</value>
+  </data>
+  <data name="rsTooltipIsTemperingAvailable" xml:space="preserve">
+    <value>可回火。</value>
+  </data>
+  <data name="rsTooltipIsSeasonal" xml:space="preserve">
+    <value>当前赛季可用。</value>
+  </data>
+  <data name="rsCapCancel" xml:space="preserve">
+    <value>取消</value>
+  </data>
+  <data name="rsCapOn" xml:space="preserve">
+    <value>开启</value>
+  </data>
+  <data name="rsCapOff" xml:space="preserve">
+    <value>关闭</value>
+  </data>
+  <data name="rsTooltipDebugToggle" xml:space="preserve">
+    <value>显示调试图像，方便排查识别问题。</value>
+  </data>
+  <data name="rsCapTooltipHeight" xml:space="preserve">
+    <value>提示框高度（物品类型区）：</value>
+  </data>
+  <data name="rsCapToggleController" xml:space="preserve">
+    <value>切换手柄模式</value>
+  </data>
+  <data name="rsTooltipToggleController" xml:space="preserve">
+    <value>开启或关闭手柄模式。</value>
+  </data>
+  <data name="rsTooltipAddMobalyticsBuild" xml:space="preserve">
+    <value>添加 Mobalytics 配装。</value>
+  </data>
+  <data name="rsTooltipMobalyticsWeb" xml:space="preserve">
+    <value>访问 Mobalytics.gg</value>
+  </data>
+  <data name="rsTooltipMobalyticsImportHelp" xml:space="preserve">
+    <value>粘贴 Mobalytics 配装链接，再点击添加。</value>
+  </data>
+  <data name="rsCapType" xml:space="preserve">
+    <value>类型</value>
+  </data>
+  <data name="rsCapImplicit" xml:space="preserve">
+    <value>固有词缀</value>
+  </data>
+  <data name="rsCapGreater" xml:space="preserve">
+    <value>强效词缀</value>
+  </data>
+  <data name="rsCapTempered" xml:space="preserve">
+    <value>回火词缀</value>
+  </data>
+  <data name="rsCapManageColors" xml:space="preserve">
+    <value>管理颜色</value>
+  </data>
+  <data name="rsTooltipManageColors" xml:space="preserve">
+    <value>设置默认标记颜色。</value>
+  </data>
+  <data name="rsCapNormal" xml:space="preserve">
+    <value>普通</value>
+  </data>
+  <data name="rsCapGeneral" xml:space="preserve">
+    <value>常规</value>
+  </data>
+  <data name="rsCapFeatures" xml:space="preserve">
+    <value>功能</value>
+  </data>
+  <data name="rsCapScreenCaptureDelay" xml:space="preserve">
+    <value>截图间隔</value>
+  </data>
+  <data name="rsTooltipScreenCaptureDelay" xml:space="preserve">
+    <value>两次截图之间的间隔，默认 50 毫秒。</value>
+  </data>
+  <data name="rsCapTemperedAffixDetection" xml:space="preserve">
+    <value>回火词缀识别</value>
+  </data>
+  <data name="rsTooltipTemperedAffixDetection" xml:space="preserve">
+    <value>开启或关闭回火词缀识别。</value>
+  </data>
+  <data name="rsCapAspectDetection" xml:space="preserve">
+    <value>威能识别</value>
+  </data>
+  <data name="rsTooltipAspectDetection" xml:space="preserve">
+    <value>开启或关闭威能识别。</value>
+  </data>
+  <data name="rsCapTrading" xml:space="preserve">
+    <value>交易</value>
+  </data>
+  <data name="rsCapTradeOverlay" xml:space="preserve">
+    <value>交易提示浮层</value>
+  </data>
+  <data name="rsTooltipTradeOverlay" xml:space="preserve">
+    <value>显示匹配物品的参考价。</value>
+  </data>
+  <data name="rsCapCurrentItem" xml:space="preserve">
+    <value>当前物品</value>
+  </data>
+  <data name="rsTooltipCurrentItem" xml:space="preserve">
+    <value>显示当前物品的信息。</value>
+  </data>
+  <data name="rsCapOverwriteWarningPreset" xml:space="preserve">
+    <value>此名称将覆盖已有预设。</value>
+  </data>
+  <data name="rsCapAnyType" xml:space="preserve">
+    <value>任意类型</value>
+  </data>
+  <data name="rsCapUniques" xml:space="preserve">
+    <value>暗金物品</value>
+  </data>
+  <data name="rsTooltipSetUnique" xml:space="preserve">
+    <value>选择暗金物品</value>
+  </data>
+  <data name="rsCapUniqueDetection" xml:space="preserve">
+    <value>暗金识别</value>
+  </data>
+  <data name="rsTooltipUniqueDetection" xml:space="preserve">
+    <value>开启或关闭暗金物品识别。</value>
+  </data>
+  <data name="rsCapImportUniqueAffixes" xml:space="preserve">
+    <value>同时导入暗金词缀</value>
+  </data>
+  <data name="rsTooltipImportUniqueAffixes" xml:space="preserve">
+    <value>导入配装时同时导入暗金装备的词缀。</value>
+  </data>
+  <data name="rsCapScanHeight" xml:space="preserve">
+    <value>识别范围高度（%）</value>
+  </data>
+  <data name="rsTooltipScanHeight" xml:space="preserve">
+    <value>用于搜索物品提示框的屏幕高度百分比。</value>
+  </data>
+  <data name="rsTooltipPresetDownloadSuccessful" xml:space="preserve">
+    <value>更新成功。</value>
+  </data>
+  <data name="rsCapSpiritborn" xml:space="preserve">
+    <value>灵巫</value>
+  </data>
+  <data name="rsCapId" xml:space="preserve">
+    <value>标识</value>
+  </data>
+  <data name="rsCapText" xml:space="preserve">
+    <value>文本</value>
+  </data>
+  <data name="rsCapOCR" xml:space="preserve">
+    <value>文字识别（OCR）</value>
+  </data>
+  <data name="rsCapOCRClean" xml:space="preserve">
+    <value>清理后的识别文本</value>
+  </data>
+  <data name="rsCapRunes" xml:space="preserve">
+    <value>符文</value>
+  </data>
+  <data name="rsTooltipSetRune" xml:space="preserve">
+    <value>选择符文</value>
+  </data>
+  <data name="rsCapRuneDetection" xml:space="preserve">
+    <value>符文识别</value>
+  </data>
+  <data name="rsTooltipRuneDetection" xml:space="preserve">
+    <value>开启或关闭符文识别。</value>
+  </data>
+  <data name="rsTooltipRuneEffect" xml:space="preserve">
+    <value>祈请符文</value>
+  </data>
+  <data name="rsTooltipRuneCondition" xml:space="preserve">
+    <value>仪式符文</value>
+  </data>
+  <data name="rsTooltipSorc" xml:space="preserve">
+    <value>巫师</value>
+  </data>
+  <data name="rsTooltipDruid" xml:space="preserve">
+    <value>德鲁伊</value>
+  </data>
+  <data name="rsTooltipBarb" xml:space="preserve">
+    <value>野蛮人</value>
+  </data>
+  <data name="rsTooltipRogue" xml:space="preserve">
+    <value>游侠</value>
+  </data>
+  <data name="rsTooltipNecro" xml:space="preserve">
+    <value>死灵法师</value>
+  </data>
+  <data name="rsTooltipSpiritborn" xml:space="preserve">
+    <value>灵巫</value>
+  </data>
+  <data name="rsCapMultiBuildMode" xml:space="preserve">
+    <value>多套配装模式</value>
+  </data>
+  <data name="rsTooltipMultiBuildMode" xml:space="preserve">
+    <value>设置同时对照的配装。</value>
+  </data>
+  <data name="rsCapOCRValue" xml:space="preserve">
+    <value>识别数值</value>
+  </data>
+  <data name="rsCapMinimalAffixValue" xml:space="preserve">
+    <value>词缀最低数值</value>
+  </data>
+  <data name="rsCapMinimalAffixValueFilter" xml:space="preserve">
+    <value>词缀数值筛选</value>
+  </data>
+  <data name="rsTooltipMinimalAffixValues" xml:space="preserve">
+    <value>为目标词缀设置最低数值。</value>
+  </data>
+  <data name="rsTooltipResetMinimalAffixValues" xml:space="preserve">
+    <value>重置所有词缀数值条件。</value>
+  </data>
+  <data name="rsTooltipToggleOverlayOn" xml:space="preserve">
+    <value>开启游戏浮层。</value>
+  </data>
+  <data name="rsTooltipToggleOverlayOff" xml:space="preserve">
+    <value>关闭游戏浮层。</value>
+  </data>
+  <data name="rsTooltipExportDebugImages" xml:space="preserve">
+    <value>将调试图像合并导出为一张图片。</value>
+  </data>
+  <data name="rsCapOverlayEnabled" xml:space="preserve">
+    <value>游戏浮层已开启。</value>
+  </data>
+  <data name="rsCapOverlayDisabled" xml:space="preserve">
+    <value>游戏浮层已关闭。</value>
+  </data>
+  <data name="rsCapShowOverlayIcon" xml:space="preserve">
+    <value>显示浮层图标</value>
+  </data>
+  <data name="rsTooltipShowOverlayIcon" xml:space="preserve">
+    <value>浮层开启时始终显示图标。</value>
+  </data>
+  <data name="rsCapOverlayUpdateDelay" xml:space="preserve">
+    <value>浮层刷新间隔</value>
+  </data>
+  <data name="rsTooltipOverlayUpdateDelay" xml:space="preserve">
+    <value>两次浮层刷新之间的间隔，默认 5 毫秒。</value>
+  </data>
+  <data name="rsTooltipRenamePreset" xml:space="preserve">
+    <value>重命名预设。</value>
+  </data>
+  <data name="rsCapRenamePreset" xml:space="preserve">
+    <value>重命名</value>
+  </data>
+  <data name="rsMinimizeToTray" xml:space="preserve">
+    <value>最小化到系统托盘</value>
+  </data>
+  <data name="rsTooltipMinimizeToTray" xml:space="preserve">
+    <value>最小化时将窗口收进系统托盘。</value>
+  </data>
+  <data name="rsLaunchMinimized" xml:space="preserve">
+    <value>启动时最小化</value>
+  </data>
+  <data name="rsTooltipLaunchMinimized" xml:space="preserve">
+    <value>打开应用时将主窗口最小化。</value>
+  </data>
+  <data name="rsCapImportParagon" xml:space="preserve">
+    <value>导入巅峰盘</value>
+  </data>
+  <data name="rsTooltipImportParagon" xml:space="preserve">
+    <value>导入配装时同时导入巅峰盘。</value>
+  </data>
+  <data name="rsCapParagonMode" xml:space="preserve">
+    <value>巅峰盘模式</value>
+  </data>
+  <data name="rsTooltipParagonMode" xml:space="preserve">
+    <value>在游戏画面上显示巅峰盘浮层。</value>
+  </data>
+  <data name="rsCapParagonNodeSize" xml:space="preserve">
+    <value>节点大小</value>
+  </data>
+  <data name="rsTooltipParagonNodeSize" xml:space="preserve">
+    <value>设置单个巅峰节点的大小。</value>
+  </data>
+  <data name="rsCapSwitchOverlay" xml:space="preserve">
+    <value>切换浮层</value>
+  </data>
+  <data name="rsTooltipSwitchOverlay" xml:space="preserve">
+    <value>在词缀和巅峰盘浮层之间切换。</value>
+  </data>
+  <data name="rsCapParagonNodeSizeDescription" xml:space="preserve">
+    <value>巅峰节点大小：</value>
+  </data>
+  <data name="rsCapParagonBorderSize" xml:space="preserve">
+    <value>边框宽度</value>
+  </data>
+  <data name="rsTooltipParagonBorderSize" xml:space="preserve">
+    <value>设置巅峰节点边框宽度。</value>
+  </data>
+  <data name="rsCapGerman" xml:space="preserve">
+    <value>德语</value>
+  </data>
+  <data name="rsCapEnglish" xml:space="preserve">
+    <value>英语</value>
+  </data>
+  <data name="rsCapSpanishEU" xml:space="preserve">
+    <value>西班牙语（欧洲）</value>
+  </data>
+  <data name="rsCapSpanishLA" xml:space="preserve">
+    <value>西班牙语（拉丁美洲）</value>
+  </data>
+  <data name="rsCapFrench" xml:space="preserve">
+    <value>法语</value>
+  </data>
+  <data name="rsCapItalian" xml:space="preserve">
+    <value>意大利语</value>
+  </data>
+  <data name="rsCapJapanese" xml:space="preserve">
+    <value>日语</value>
+  </data>
+  <data name="rsCapKorean" xml:space="preserve">
+    <value>韩语</value>
+  </data>
+  <data name="rsCapPolish" xml:space="preserve">
+    <value>波兰语</value>
+  </data>
+  <data name="rsCapPortuguese" xml:space="preserve">
+    <value>葡萄牙语</value>
+  </data>
+  <data name="rsCapRussian" xml:space="preserve">
+    <value>俄语</value>
+  </data>
+  <data name="rsCapTurkish" xml:space="preserve">
+    <value>土耳其语</value>
+  </data>
+  <data name="rsCapChineseSimplified" xml:space="preserve">
+    <value>简体中文</value>
+  </data>
+  <data name="rsCapChineseTraditional" xml:space="preserve">
+    <value>繁體中文</value>
+  </data>
+  <data name="rsCapUseCollapsedBoard" xml:space="preserve">
+    <value>使用缩小的巅峰盘</value>
+  </data>
+  <data name="rsTooltipUseCollapsedBoard" xml:space="preserve">
+    <value>使用缩小状态的巅峰盘布局。</value>
+  </data>
+  <data name="rsCapParagonNodeSizeCollapsed" xml:space="preserve">
+    <value>缩小状态的节点大小</value>
+  </data>
+  <data name="rsTooltipParagonNodeSizeCollapsed" xml:space="preserve">
+    <value>设置缩小状态下单个巅峰节点的大小。</value>
+  </data>
+  <data name="rsCapParagonNodeSizeCollapsedDescription" xml:space="preserve">
+    <value>巅峰节点大小（缩小状态）：</value>
+  </data>
+  <data name="rsCapLeftOffsetCollapsed" xml:space="preserve">
+    <value>横向偏移（缩小状态）</value>
+  </data>
+  <data name="rsTooltipLeftOffsetCollapsed" xml:space="preserve">
+    <value>按像素水平移动巅峰盘浮层。</value>
+  </data>
+  <data name="rsCapTopOffsetCollapsed" xml:space="preserve">
+    <value>纵向偏移（缩小状态）</value>
+  </data>
+  <data name="rsTooltipTopOffsetCollapsed" xml:space="preserve">
+    <value>按像素垂直移动巅峰盘浮层。</value>
+  </data>
+  <data name="rsCapRune" xml:space="preserve">
+    <value>符文</value>
+  </data>
+  <data name="rsCapBuildUrlDetected" xml:space="preserve">
+    <value>已识别配装链接。</value>
+  </data>
+  <data name="rsCapProfileUrlDetected" xml:space="preserve">
+    <value>已识别个人主页链接。</value>
+  </data>
+  <data name="rsCapBuildProfileUrlMissing" xml:space="preserve">
+    <value>链接无效，缺少配装或个人主页标识。</value>
+  </data>
+  <data name="rsCapPaladin" xml:space="preserve">
+    <value>圣骑士</value>
+  </data>
+  <data name="rsTooltipPaladin" xml:space="preserve">
+    <value>圣骑士</value>
+  </data>
+  <data name="rsTooltipD2CoreWeb" xml:space="preserve">
+    <value>访问暗黑核</value>
+  </data>
+  <data name="rsTooltipD2CoreImportHelp" xml:space="preserve">
+    <value>粘贴暗黑核配装链接，再点击添加。</value>
+  </data>
+  <data name="rsTooltipAddD2CoreBuild" xml:space="preserve">
+    <value>添加暗黑核配装。</value>
+  </data>
+  <data name="rsCapSocketDetection" xml:space="preserve">
+    <value>镶孔识别</value>
+  </data>
+  <data name="rsTooltipSocketDetection" xml:space="preserve">
+    <value>开启或关闭镶孔识别。</value>
+  </data>
+  <data name="rsCapIconOffset" xml:space="preserve">
+    <value>图标偏移</value>
+  </data>
+  <data name="rsTooltipIconOffset" xml:space="preserve">
+    <value>调整威能图标的纵向位置。</value>
+  </data>
+  <data name="rsCapWarlock" xml:space="preserve">
+    <value>术士</value>
+  </data>
+  <data name="rsTooltipWarlock" xml:space="preserve">
+    <value>术士</value>
+  </data>
+  <data name="rsCapShowBrowser" xml:space="preserve">
+    <value>显示浏览器</value>
+  </data>
+  <data name="rsTooltipShowBrowser" xml:space="preserve">
+    <value>导入配装时显示浏览器，以便处理网站验证。</value>
+  </data>
+  <data name="rsCapTypeAreaOffsetLeft" xml:space="preserve">
+    <value>物品类型识别区左侧偏移：</value>
+  </data>
+  <data name="rsCapAspectAreaMaxHeight" xml:space="preserve">
+    <value>威能识别区最大高度：</value>
+  </data>
+  <data name="rsCapTypeAreaOffsetRight" xml:space="preserve">
+    <value>物品类型识别区右侧偏移：</value>
+  </data>
+  <data name="rsTooltipInfinityBuildsWeb" xml:space="preserve">
+    <value>访问 InfinityBuilds.gg</value>
+  </data>
+  <data name="rsTooltipInfinityBuildsImportHelp" xml:space="preserve">
+    <value>粘贴 InfinityBuilds 配装链接，再点击添加。</value>
+  </data>
+  <data name="rsTooltipAddInfinityBuildsBuild" xml:space="preserve">
+    <value>添加 InfinityBuilds 配装。</value>
+  </data>
+  <data name="rsCapTuningPrismHints" xml:space="preserve">
+    <value>显示调谐棱柱提示</value>
+  </data>
+  <data name="rsTooltipTuningPrismHints" xml:space="preserve">
+    <value>显示与词缀匹配的调谐棱柱。</value>
+  </data>
+  <data name="rsCapToggleTuningPrismHints" xml:space="preserve">
+    <value>切换调谐棱柱提示</value>
+  </data>
+  <data name="rsCapOnAnyItem" xml:space="preserve">
+    <value>任何装备部位</value>
+  </data>
+  <data name="rsTooltipOnAnyItem" xml:space="preserve">
+    <value>允许在任意装备部位匹配此词缀。</value>
+  </data>
+  <data name="rsCapDashboard" xml:space="preserve">
+    <value>画面浮层</value>
+  </data>
+  <data name="rsTooltipToggleDashboardOverlayOff" xml:space="preserve">
+    <value>开启游戏画面浮层。</value>
+  </data>
+  <data name="rsTooltipToggleDashboardOverlayOn" xml:space="preserve">
+    <value>关闭游戏画面浮层。</value>
+  </data>
+  <data name="rsMsgDashboardNoScreenshot" xml:space="preserve">
+    <value>暂无截图。点击刷新按钮截取当前画面。</value>
+  </data>
+  <data name="rsTooltipUpdateScreenshot" xml:space="preserve">
+    <value>更新截图。</value>
+  </data>
+  <data name="rsCapEnterName" xml:space="preserve">
+    <value>输入名称</value>
+  </data>
+  <data name="rsTooltipAddThumbnail" xml:space="preserve">
+    <value>添加画面区域。</value>
+  </data>
+  <data name="rsMsgConfirmDeleteThumbnail" xml:space="preserve">
+    <value>确定删除此画面区域吗：</value>
+  </data>
+  <data name="rsCapConfirmDelete" xml:space="preserve">
+    <value>确认删除</value>
+  </data>
+  <data name="rsCapSource" xml:space="preserve">
+    <value>原始区域</value>
+  </data>
+  <data name="rsCapDestination" xml:space="preserve">
+    <value>显示位置</value>
+  </data>
+  <data name="rsCapShowAll" xml:space="preserve">
+    <value>显示全部</value>
+  </data>
+  <data name="rsCapOpen" xml:space="preserve">
+    <value>打开</value>
+  </data>
+  <data name="rsCapExit" xml:space="preserve">
+    <value>退出</value>
+  </data>
+  <data name="rsLootGuide" xml:space="preserve">
+    <value>掉落速查</value>
+  </data>
+  <data name="rsLootSearch" xml:space="preserve">
+    <value>输入暗金、威能或首领的中英文名称</value>
+  </data>
+  <data name="rsLootOnlySaved" xml:space="preserve">
+    <value>仅看收藏</value>
+  </data>
+  <data name="rsLootTopmost" xml:space="preserve">
+    <value>窗口置顶</value>
+  </data>
+  <data name="rsLootResults" xml:space="preserve">
+    <value>掉落查询结果</value>
+  </data>
+  <data name="rsLootSave" xml:space="preserve">
+    <value>收藏目标</value>
+  </data>
+  <data name="rsLootRemoveSaved" xml:space="preserve">
+    <value>取消收藏</value>
+  </data>
+  <data name="rsLootOpenSources" xml:space="preserve">
+    <value>打开来源资料</value>
+  </data>
+  <data name="rsLootAspectSource" xml:space="preserve">
+    <value>S16：拾取带有该威能的传奇装备，在铁匠处分解以录入能量法典。可以刷地狱狂潮宝箱或低语宝匣。地下城首通机制已取消指定威能奖励。</value>
+  </data>
+  <data name="rsLootBossSource" xml:space="preserve">
+    <value>S16 指定掉落池：{0}。该装备有概率掉落。</value>
+  </data>
+  <data name="rsLootUnknownSource" xml:space="preserve">
+    <value>本地速查暂无该物品的指定来源。可以打开掉落表进一步核对。</value>
+  </data>
+  <data name="rsLootNoResults" xml:space="preserve">
+    <value>没有匹配的物品。</value>
+  </data>
+  <data name="rsLootSeason" xml:space="preserve">
+    <value>S16（3.3.0）。名称和效果来自随程序附带的游戏数据，首领出处已核对部分巫师暗金。</value>
+  </data>
+  <data name="rsLootLoadError" xml:space="preserve">
+    <value>无法加载本地物品数据。</value>
+  </data>
+  <data name="rsLootBrowserError" xml:space="preserve">
+    <value>无法在默认浏览器中打开来源资料。</value>
+  </data>
+  <data name="rsHotkeyConfig" xml:space="preserve">
+    <value>配置快捷键</value>
   </data>
 </root>

@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
 using D4Companion.Entities;
 using D4Companion.Interfaces;
+using D4Companion.Localization;
 using D4Companion.Messages;
 using D4Companion.Views.Dialogs;
 using MahApps.Metro.Controls.Dialogs;
@@ -37,6 +38,8 @@ namespace D4Companion.ViewModels.Dialogs
             KeyBindingConfigToggleTuningPrismHintsCommand = new RelayCommand<object>(KeyBindingConfigExecute);
             KeyBindingConfigToggleOverlayCommand = new RelayCommand<object>(KeyBindingConfigExecute);
             KeyBindingConfigToggleDebugLockScreencaptureCommand = new RelayCommand<object>(KeyBindingConfigExecute);
+            ConfigureLootGuideCommand = new RelayCommand<object>(KeyBindingConfigExecute);
+            ToggleLootGuideCommand = new RelayCommand(ToggleKeybindingExecute);
             ToggleKeybindingControllerCommand = new RelayCommand(ToggleKeybindingExecute);
             ToggleKeybindingTuningPrismHintsCommand = new RelayCommand(ToggleKeybindingExecute);
             ToggleKeybindingOverlayCommand = new RelayCommand(ToggleKeybindingExecute);
@@ -67,6 +70,9 @@ namespace D4Companion.ViewModels.Dialogs
         public ICommand KeyBindingConfigToggleTuningPrismHintsCommand { get; }
         public ICommand KeyBindingConfigToggleOverlayCommand { get; }
         public ICommand KeyBindingConfigToggleDebugLockScreencaptureCommand { get; }
+        public ICommand ConfigureLootGuideCommand { get; }
+        public ICommand ToggleLootGuideCommand { get; }
+        public KeyBindingConfig KeyBindingConfigLootGuide => _settingsManager.Settings.KeyBindingConfigLootGuide;
         public ICommand ToggleKeybindingControllerCommand { get; set; }
         public ICommand ToggleKeybindingTuningPrismHintsCommand { get; set; }
         public ICommand ToggleKeybindingOverlayCommand { get; set; }
@@ -193,7 +199,7 @@ namespace D4Companion.ViewModels.Dialogs
 
         private async void KeyBindingConfigExecute(object? obj)
         {
-            var hotkeyConfigDialog = new CustomDialog() { Title = "Hotkey config" };
+            var hotkeyConfigDialog = new CustomDialog() { Title = TranslationSource.Instance["rsHotkeyConfig"] };
             var dataContext = new HotkeyConfigViewModel(async instance =>
             {
                 await hotkeyConfigDialog.WaitUntilUnloadedAsync();
@@ -210,6 +216,7 @@ namespace D4Companion.ViewModels.Dialogs
             OnPropertyChanged(nameof(KeyBindingConfigToggleTuningPrismHints));
             OnPropertyChanged(nameof(KeyBindingConfigToggleOverlay));
             OnPropertyChanged(nameof(KeyBindingConfigToggleDebugLockScreencapture));
+            OnPropertyChanged(nameof(KeyBindingConfigLootGuide));
 
             UpdateHotkeys();
         }

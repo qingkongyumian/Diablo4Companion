@@ -1024,4 +1024,58 @@
   <data name="rsCapShowAll" xml:space="preserve">
     <value>Show All</value>
   </data>
+  <data name="rsCapOpen" xml:space="preserve">
+    <value>Open</value>
+  </data>
+  <data name="rsCapExit" xml:space="preserve">
+    <value>Exit</value>
+  </data>
+  <data name="rsLootGuide" xml:space="preserve">
+    <value>Loot guide</value>
+  </data>
+  <data name="rsLootSearch" xml:space="preserve">
+    <value>Search item, aspect or boss in English or Chinese</value>
+  </data>
+  <data name="rsLootOnlySaved" xml:space="preserve">
+    <value>Saved only</value>
+  </data>
+  <data name="rsLootTopmost" xml:space="preserve">
+    <value>Keep on top</value>
+  </data>
+  <data name="rsLootResults" xml:space="preserve">
+    <value>Loot search results</value>
+  </data>
+  <data name="rsLootSave" xml:space="preserve">
+    <value>Save target</value>
+  </data>
+  <data name="rsLootRemoveSaved" xml:space="preserve">
+    <value>Remove target</value>
+  </data>
+  <data name="rsLootOpenSources" xml:space="preserve">
+    <value>Open source guide</value>
+  </data>
+  <data name="rsLootAspectSource" xml:space="preserve">
+    <value>Season 16 • Find a Legendary with this aspect and salvage it at the Blacksmith. Try Helltide chests or Tree of Whispers caches. Dungeon first clears do not unlock a specified aspect.</value>
+  </data>
+  <data name="rsLootBossSource" xml:space="preserve">
+    <value>Season 16 • Dedicated loot pool: {0}. The item is a possible drop.</value>
+  </data>
+  <data name="rsLootUnknownSource" xml:space="preserve">
+    <value>No dedicated source is recorded for this item in the local guide. Open the reference table for more details.</value>
+  </data>
+  <data name="rsLootNoResults" xml:space="preserve">
+    <value>No matching items.</value>
+  </data>
+  <data name="rsLootSeason" xml:space="preserve">
+    <value>S16 (3.3.0). Item names and effects come from the bundled game data. Confirmed boss routes cover selected Sorcerer items.</value>
+  </data>
+  <data name="rsLootLoadError" xml:space="preserve">
+    <value>Could not load the local item data.</value>
+  </data>
+  <data name="rsLootBrowserError" xml:space="preserve">
+    <value>Could not open the reference in the default browser.</value>
+  </data>
+  <data name="rsHotkeyConfig" xml:space="preserve">
+    <value>Configure shortcut</value>
+  </data>
 </root>

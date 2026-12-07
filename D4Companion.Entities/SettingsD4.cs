@@ -75,6 +75,7 @@ namespace D4Companion.Entities
         public int ParagonNodeSizeCollapsed { get; set; } = 23;
         public int ParagonTopOffsetCollapsed { get; set; } = -50;
         public int ScanHeight { get; set; } = 50;
+        public List<string> SavedLootTargets { get; set; } = new List<string>();
         public int ScreenCaptureDelay { get; set; } = 50;        
         public string SelectedAffixLanguage { get; set; } = "enUS";        
         public string SelectedAppLanguage { get; set; } = "en-US";
@@ -142,6 +143,14 @@ namespace D4Companion.Entities
             IsEnabled = false,
             Name = "Toggle Overlay",
             KeyGestureKey = Key.F12,
+            KeyGestureModifier = ModifierKeys.Control
+        };
+
+        public KeyBindingConfig KeyBindingConfigLootGuide { get; set; } = new KeyBindingConfig
+        {
+            IsEnabled = false,
+            Name = "Loot Guide",
+            KeyGestureKey = Key.F8,
             KeyGestureModifier = ModifierKeys.Control
         };
 

@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.Messaging;
 using D4Companion.Entities;
 using D4Companion.Interfaces;
 using D4Companion.Messages;
+using D4Companion.Views;
 using MahApps.Metro.Controls.Dialogs;
 using Microsoft.Extensions.Logging;
 using NHotkey;
@@ -29,6 +30,7 @@ namespace D4Companion.ViewModels
         private readonly IScreenCaptureHandler _screenCaptureHandler;
         private readonly IScreenProcessHandler _screenProcessHandler;
         private readonly ISettingsManager _settingsManager;
+        private LootGuideWindow? _lootGuideWindow;
 
         private string _windowTitle = $"Diablo IV Companion v{Assembly.GetExecutingAssembly().GetName().Version}";
 
@@ -60,6 +62,7 @@ namespace D4Companion.ViewModels
             LaunchGitHubCommand = new RelayCommand(LaunchGitHubExecute);
             LaunchGitHubWikiCommand = new RelayCommand(LaunchGitHubWikiExecute);
             LaunchKofiCommand = new RelayCommand(LaunchKofiExecute);
+            OpenLootGuideCommand = new RelayCommand(OpenLootGuide);
             NotifyIconDoubleClickCommand = new RelayCommand(NotifyIconDoubleClickExecute);
             NotifyIconOpenCommand = new RelayCommand(NotifyIconOpenExecute);
             NotifyIconExitCommand = new RelayCommand(NotifyIconExitExecute);
@@ -67,6 +70,7 @@ namespace D4Companion.ViewModels
             WindowStateChangedCommand = new RelayCommand(WindowStateChangedExecute);
 
             // Init Key bindings
+            HotkeyManager.HotkeyAlreadyRegistered += HotkeyManager_HotkeyAlreadyRegistered;
             InitKeyBindings();
         }
 
@@ -86,6 +90,7 @@ namespace D4Companion.ViewModels
         public ICommand LaunchGitHubCommand { get; }
         public ICommand LaunchGitHubWikiCommand { get; }
         public ICommand LaunchKofiCommand { get; }
+        public ICommand OpenLootGuideCommand { get; }
         public ICommand NotifyIconDoubleClickCommand { get; }
         public ICommand NotifyIconOpenCommand { get; }
         public ICommand NotifyIconExitCommand { get; }
@@ -323,7 +328,33 @@ namespace D4Companion.ViewModels
 
         private void WindowClosingExecute()
         {
+            _lootGuideWindow?.Close();
+            HotkeyManager.HotkeyAlreadyRegistered -= HotkeyManager_HotkeyAlreadyRegistered;
             WeakReferenceMessenger.Default.Send(new ThumbnailCloseRequestMessage());
+        }
+
+        private void OpenLootGuide()
+        {
+            if (_lootGuideWindow == null)
+            {
+                var window = new LootGuideWindow(_settingsManager);
+                window.Closed += (_, _) => _lootGuideWindow = null;
+                _lootGuideWindow = window;
+                window.Show();
+            }
+
+            _lootGuideWindow.WindowState = WindowState.Normal;
+            _lootGuideWindow.Activate();
+            _lootGuideWindow.FocusQuery();
+        }
+
+        private void ToggleLootGuide(object? sender, HotkeyEventArgs args)
+        {
+            args.Handled = true;
+            if (_lootGuideWindow != null && _lootGuideWindow.IsActive)
+                _lootGuideWindow.Close();
+            else
+                OpenLootGuide();
         }
 
         private void WindowStateChangedExecute()
@@ -367,8 +398,6 @@ namespace D4Companion.ViewModels
                 KeyBindingConfig toggleTuningPrismHintsKeyBindingConfig = _settingsManager.Settings.KeyBindingConfigToggleTuningPrismHints;
                 KeyBindingConfig toggleOverlayKeyBindingConfig = _settingsManager.Settings.KeyBindingConfigToggleOverlay;
                 KeyBindingConfig toggleDebugLockScreencaptureKeyBindingConfig = _settingsManager.Settings.KeyBindingConfigToggleDebugLockScreencapture;
-
-                HotkeyManager.HotkeyAlreadyRegistered += HotkeyManager_HotkeyAlreadyRegistered;
 
                 KeyGesture switchPresetKeyGesture = new KeyGesture(switchPresetKeyBindingConfig.KeyGestureKey, switchPresetKeyBindingConfig.KeyGestureModifier);
                 KeyGesture switchOverlayKeyGesture = new KeyGesture(switchOverlayKeyBindingConfig.KeyGestureKey, switchOverlayKeyBindingConfig.KeyGestureModifier);
@@ -440,6 +469,13 @@ namespace D4Companion.ViewModels
                 {
                     HotkeyManager.Current.Remove(toggleDebugLockScreencaptureKeyBindingConfig.Name);
                 }
+
+                var lootGuide = _settingsManager.Settings.KeyBindingConfigLootGuide;
+                if (lootGuide.IsEnabled)
+                    HotkeyManager.Current.AddOrReplace(lootGuide.Name,
+                        new KeyGesture(lootGuide.KeyGestureKey, lootGuide.KeyGestureModifier), ToggleLootGuide);
+                else
+                    HotkeyManager.Current.Remove(lootGuide.Name);
             }
             catch (HotkeyAlreadyRegisteredException exception) 
             {

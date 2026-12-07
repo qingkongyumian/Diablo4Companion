@@ -1,0 +1,58 @@
+<mah:MetroWindow x:Class="D4Companion.Views.LootGuideWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:mah="http://metro.mahapps.com/winfx/xaml/controls"
+    xmlns:loc="clr-namespace:D4Companion.Localization;assembly=D4Companion.Localization"
+    Title="{loc:LocExtension rsLootGuide}" Width="780" Height="520"
+    MinWidth="560" MinHeight="380" ShowInTaskbar="False"
+    WindowStartupLocation="CenterScreen" Topmost="{Binding IsChecked, ElementName=PinWindow}"
+    PreviewKeyDown="WindowPreviewKeyDown">
+    <DockPanel Margin="14" KeyboardNavigation.TabNavigation="Cycle">
+        <Grid DockPanel.Dock="Top" Margin="0,0,0,10">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <TextBox x:Name="Query" mah:TextBoxHelper.Watermark="{loc:LocExtension rsLootSearch}"
+                     AutomationProperties.Name="{loc:LocExtension rsLootSearch}" TextChanged="FilterChanged"/>
+            <CheckBox x:Name="SavedOnly" Grid.Column="1" Margin="12,0"
+                      Content="{loc:LocExtension rsLootOnlySaved}" Checked="FilterChanged" Unchecked="FilterChanged" />
+            <CheckBox x:Name="PinWindow" Grid.Column="2" IsChecked="True" Content="{loc:LocExtension rsLootTopmost}" />
+        </Grid>
+
+        <StackPanel DockPanel.Dock="Bottom" Margin="0,10,0,0">
+            <TextBlock x:Name="Status" TextWrapping="Wrap" Margin="0,0,0,6" />
+            <WrapPanel>
+                <Button x:Name="SaveTarget" Margin="0,0,8,0" MinWidth="85" Click="ToggleSaved"
+                        Content="{loc:LocExtension rsLootSave}" IsEnabled="False" />
+                <Button Margin="0,0,8,0" Click="OpenSources" Content="{loc:LocExtension rsLootOpenSources}" />
+            </WrapPanel>
+        </StackPanel>
+
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="3*" />
+                <ColumnDefinition Width="2*" />
+            </Grid.ColumnDefinitions>
+            <ListBox x:Name="Results" AutomationProperties.Name="{loc:LocExtension rsLootResults}"
+                     SelectionChanged="ResultChanged" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                <ListBox.ItemTemplate>
+                    <DataTemplate>
+                        <StackPanel Margin="2,4">
+                            <TextBlock Text="{Binding DisplayName}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                            <TextBlock Text="{Binding SearchAlias}" Opacity="0.72" TextWrapping="Wrap" />
+                        </StackPanel>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+            <ScrollViewer Grid.Column="1" Margin="16,0,0,0" VerticalScrollBarVisibility="Auto">
+                <StackPanel>
+                    <TextBlock x:Name="ItemName" FontSize="19" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                    <TextBlock x:Name="ItemEffect" Margin="0,6,0,14" TextWrapping="Wrap" Opacity="0.82"/>
+                    <TextBlock x:Name="ItemSource" TextWrapping="Wrap" />
+                </StackPanel>
+            </ScrollViewer>
+        </Grid>
+    </DockPanel>
+</mah:MetroWindow>

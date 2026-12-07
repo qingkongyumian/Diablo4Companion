@@ -11,6 +11,10 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="D4Companion.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
     <None Remove="Images\affix_tempered.png" />
     <None Remove="Images\aspect_codex.png" />
     <None Remove="Images\aspect_drop.png" />

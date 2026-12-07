@@ -32,6 +32,7 @@
 
     <mah:MetroWindow.LeftWindowCommands>
         <mah:WindowCommands>
+            <Button Command="{Binding OpenLootGuideCommand}" Content="{loc:LocExtension rsLootGuide}" />
             <Button Command="{Binding LaunchGitHubCommand}" ToolTip="{loc:LocExtension rsToolTipGitHub}">
                 <iconPacks:PackIconMaterial Width="22"
                                             Height="22"
@@ -96,8 +97,9 @@
             
             <tb:TaskbarIcon.ContextMenu>
                 <ContextMenu Background="#333333">
-                    <MenuItem Header="Open" Command="{Binding NotifyIconOpenCommand}" />
-                    <MenuItem Header="Exit" Command="{Binding NotifyIconExitCommand}" />
+                    <MenuItem Header="{loc:LocExtension rsCapOpen}" Command="{Binding NotifyIconOpenCommand}" />
+                    <MenuItem Header="{loc:LocExtension rsLootGuide}" Command="{Binding OpenLootGuideCommand}" />
+                    <MenuItem Header="{loc:LocExtension rsCapExit}" Command="{Binding NotifyIconExitCommand}" />
                 </ContextMenu>
             </tb:TaskbarIcon.ContextMenu>
         </tb:TaskbarIcon>

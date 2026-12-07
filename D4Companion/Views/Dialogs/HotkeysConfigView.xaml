@@ -19,6 +19,7 @@
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
         <Grid.ColumnDefinitions>
@@ -110,7 +111,15 @@
                 Content="{Binding KeyBindingConfigToggleDebugLockScreencapture.ToString}"
                 Command="{Binding KeyBindingConfigToggleDebugLockScreencaptureCommand}" CommandParameter="{Binding KeyBindingConfigToggleDebugLockScreencapture}"/>
 
-        <StackPanel Grid.Row="7" Grid.Column="1" Orientation="Horizontal" Margin="0 5 0 5" HorizontalAlignment="Right">
+        <mah:ToggleSwitch Grid.Row="7" Grid.Column="0" Margin="0,0,5,0"
+            IsOn="{Binding KeyBindingConfigLootGuide.IsEnabled, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+            OffContent="{loc:LocExtension rsLootGuide}" OnContent="{loc:LocExtension rsLootGuide}"
+            Command="{Binding ToggleLootGuideCommand}" />
+        <Button Grid.Row="7" Grid.Column="1" MaxHeight="20"
+                Content="{Binding KeyBindingConfigLootGuide.ToString}"
+                Command="{Binding ConfigureLootGuideCommand}" CommandParameter="{Binding KeyBindingConfigLootGuide}" />
+
+        <StackPanel Grid.Row="8" Grid.Column="1" Orientation="Horizontal" Margin="0 5 0 5" HorizontalAlignment="Right">
             <Button Content="{loc:LocExtension rsCapDone}" Name="ButtonDone" Command="{Binding HotkeysConfigDoneCommand}" Click="ButtonDone_Click" Style="{DynamicResource MahApps.Styles.Button.Dialogs}" />
         </StackPanel>
     </Grid>
