@@ -574,7 +574,7 @@
     <value>地下城评级</value>
   </data>
   <data name="rsTooltipDungeonTiers" xml:space="preserve">
-    <value>在钥石提示框中显示对应地下城的评级。</value>
+    <value>在梦魇符印提示框中显示对应地下城的评级。</value>
   </data>
   <data name="rsTooltipIsTemperingAvailable" xml:space="preserve">
     <value>可回火。</value>

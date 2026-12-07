@@ -34,6 +34,22 @@ namespace D4Companion.Tests
         }
 
         [Test]
+        public void ChinesePatchNamesAndCommonNamesFindTheSameItems()
+        {
+            var entries = LoadCatalog(true);
+            var official = LootGuideCatalog.Search(entries, "冰中野兽", null).ToArray();
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(official, Is.Not.Empty);
+                Assert.That(official.Select(item => item.Boss?.Chinese), Is.All.EqualTo("冰中野兽"));
+                Assert.That(LootGuideCatalog.Search(entries, "冰中巨兽", null), Is.EqualTo(official));
+                Assert.That(LootGuideCatalog.Search(entries, "分裂能量威能", null).Single().DisplayName,
+                    Is.EqualTo("分裂能量之威能"));
+            });
+        }
+
+        [Test]
         public void SavedTargetsCanBeFilteredWithoutChangingTheCatalog()
         {
             var entries = LoadCatalog(true);
