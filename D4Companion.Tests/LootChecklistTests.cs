@@ -64,5 +64,53 @@ namespace D4Companion.Tests
                     Is.Null);
             });
         }
+
+        [Test]
+        public void GroupsFarmingTargetsByBossWithEntranceAndMaterialsAndPersistsPinned()
+        {
+            var guide = LootGuideCatalog.Load(Path.Combine(AppContext.BaseDirectory, "Data"), true)
+                .ToDictionary(entry => entry.Id, StringComparer.OrdinalIgnoreCase);
+
+            var preset = new AffixPreset
+            {
+                Name = "S16 巫师",
+                ItemUniques =
+                [
+                    new() { Id = "Ring_Unique_Sorc_100" },      // Duriel
+                    new() { Id = "Ring_Unique_Sorc_102" },      // Duriel
+                    new() { Id = "1HFocus_Unique_Sorc_100" }    // Grigoire
+                ],
+                ItemAspects =
+                [
+                    new() { Id = "legendary_sorc_121_x2", Type = ItemTypeConstants.Amulet } // Codex
+                ]
+            };
+
+            preset.PinnedFarmingTargets = LootChecklist.WithPinned(preset.PinnedFarmingTargets, "Uniques:Ring_Unique_Sorc_100", true);
+            preset.PinnedFarmingTargets = LootChecklist.WithPinned(preset.PinnedFarmingTargets, "Uniques:Ring_Unique_Sorc_102", true);
+            preset.PinnedFarmingTargets = LootChecklist.WithPinned(preset.PinnedFarmingTargets, "Uniques:1HFocus_Unique_Sorc_100", true);
+
+            var targets = LootChecklist.GetTargets(preset, guide)
+                .Select(t => new FarmingTargetItem(t, t.GuideEntry?.DisplayName ?? t.ItemId, t.Category.ToString()))
+                .ToList();
+
+            var groups = LootChecklist.GroupFarmingTargets(targets, isChinese: true, "力量法典", "世界掉落 / 其他来源");
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(preset.PinnedFarmingTargets, Has.Count.EqualTo(3));
+                // Duriel has 2 targets -> should appear first
+                Assert.That(groups[0].BossName, Is.EqualTo("督瑞尔"));
+                Assert.That(groups[0].RemainingCount, Is.EqualTo(2));
+                Assert.That(groups[0].HasLocation, Is.True);
+                Assert.That(groups[0].HasMaterials, Is.True);
+                // Grigoire has 1 target -> second
+                Assert.That(groups[1].BossName, Is.EqualTo("格里戈利"));
+                Assert.That(groups[1].RemainingCount, Is.EqualTo(1));
+                // Codex aspect -> last (non-boss group)
+                Assert.That(groups[2].BossName, Is.EqualTo("力量法典"));
+                Assert.That(groups[2].IsNamedBoss, Is.False);
+            });
+        }
     }
 }

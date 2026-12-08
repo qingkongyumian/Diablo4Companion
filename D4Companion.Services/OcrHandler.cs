@@ -149,6 +149,10 @@ namespace D4Companion.Services
             result.TextClean = textClean;
             result.TextValue = textValue;
             result.AffixId = affixResult.Item4;
+            result.Similarity = affixResult.Item1;
+            result.IsLowConfidence = !string.IsNullOrWhiteSpace(result.AffixId)
+                && result.Similarity > 0
+                && result.Similarity < _settingsManager.Settings.OcrLowConfidenceThreshold;
 
             return result;
         }
@@ -201,11 +205,14 @@ namespace D4Companion.Services
             double textValue = TextToAffixValue(rawText);
 
             // score, input, description, id
-            //result.Similarity = affixes[0].Item1;
+            result.Similarity = affixes[0].Item1;
             result.Text = rawText;
             result.TextClean = affixes[0].Item2;
             result.TextValue = textValue;
             result.AffixId = affixes[0].Item4;
+            result.IsLowConfidence = !string.IsNullOrWhiteSpace(result.AffixId)
+                && result.Similarity > 0
+                && result.Similarity < _settingsManager.Settings.OcrLowConfidenceThreshold;
 
             return result;
         }

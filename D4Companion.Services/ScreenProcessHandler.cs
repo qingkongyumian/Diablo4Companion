@@ -1,6 +1,7 @@
 ﻿using CommunityToolkit.Mvvm.Messaging;
 using D4Companion.Constants;
 using D4Companion.Entities;
+using D4Companion.Helpers;
 using D4Companion.Interfaces;
 using D4Companion.Messages;
 using Emgu.CV;
@@ -44,6 +45,19 @@ namespace D4Companion.Services
         private bool _updateAvailableImages = false;
         private bool _updateBrightnessThreshold = false;
 
+        // Frame deduplication cache (P0-1)
+        private const int MaxConsecutiveCachedHits = 30;
+        private FrameFingerprint? _lastTooltipFingerprint;
+        private Rectangle _lastTooltipScreenRect;
+        private ItemTooltipDescriptor? _cachedTooltipResult;
+        private FrameFingerprint? _lastEmptyScanFingerprint;
+        private Rectangle _lastEmptyScanRect;
+        private int _consecutiveCachedHits = 0;
+        private long _totalFramesProcessed = 0;
+        private long _deduplicatedFramesCount = 0;
+        private long _ocrRunCount = 0;
+        private volatile bool _invalidateFrameCache = false;
+
         // Start of Constructors region
 
         #region Constructors
@@ -61,9 +75,16 @@ namespace D4Companion.Services
 
             // Init messages
             WeakReferenceMessenger.Default.Register<AffixLanguageChangedMessage>(this, HandleAffixLanguageChangedMessage);
+            WeakReferenceMessenger.Default.Register<AffixPresetChangedMessage>(this, HandleCacheInvalidationMessage);
             WeakReferenceMessenger.Default.Register<AvailableImagesChangedMessage>(this, HandleAvailableImagesChangedMessage);
             WeakReferenceMessenger.Default.Register<BrightnessThresholdChangedMessage>(this, HandleBrightnessThresholdChangedMessage);
+            WeakReferenceMessenger.Default.Register<DungeonTiersEnabledChangedMessage>(this, HandleCacheInvalidationMessage);
             WeakReferenceMessenger.Default.Register<ScreenCaptureReadyMessage>(this, HandleScreenCaptureReadyMessage);
+            WeakReferenceMessenger.Default.Register<SelectedAffixesChangedMessage>(this, HandleCacheInvalidationMessage);
+            WeakReferenceMessenger.Default.Register<SelectedAspectsChangedMessage>(this, HandleCacheInvalidationMessage);
+            WeakReferenceMessenger.Default.Register<SelectedRunesChangedMessage>(this, HandleCacheInvalidationMessage);
+            WeakReferenceMessenger.Default.Register<SelectedSigilsChangedMessage>(this, HandleCacheInvalidationMessage);
+            WeakReferenceMessenger.Default.Register<SelectedUniquesChangedMessage>(this, HandleCacheInvalidationMessage);
             WeakReferenceMessenger.Default.Register<SystemPresetChangedMessage>(this, HandleSystemPresetChangedMessage);
             WeakReferenceMessenger.Default.Register<ToggleOverlayMessage>(this, HandleToggleOverlayMessage);
             WeakReferenceMessenger.Default.Register<ToggleOverlayFromGUIMessage>(this, HandleToggleOverlayFromGUIMessage);
@@ -96,16 +117,24 @@ namespace D4Companion.Services
         private void HandleAffixLanguageChangedMessage(object recipient, AffixLanguageChangedMessage message)
         {
             _updateAvailableImages = true;
+            _invalidateFrameCache = true;
         }
 
         private void HandleAvailableImagesChangedMessage(object recipient, AvailableImagesChangedMessage message)
         {
             _updateAvailableImages = true;
+            _invalidateFrameCache = true;
         }
 
         private void HandleBrightnessThresholdChangedMessage(object recipient, BrightnessThresholdChangedMessage message)
         {
             _updateBrightnessThreshold = true;
+            _invalidateFrameCache = true;
+        }
+
+        private void HandleCacheInvalidationMessage(object recipient, object message)
+        {
+            _invalidateFrameCache = true;
         }
 
         private void HandleScreenCaptureReadyMessage(object recipient, ScreenCaptureReadyMessage message)
@@ -128,6 +157,7 @@ namespace D4Companion.Services
             // Publish empty tooltip to clear overlay when currentScreen is empty.
             if (screenCaptureReadyMessageParams.CurrentScreen == null)
             {
+                _invalidateFrameCache = true;
                 _currentTooltip = new ItemTooltipDescriptor();
                 WeakReferenceMessenger.Default.Send(new TooltipDataReadyMessage(new TooltipDataReadyMessageParams
                 {
@@ -151,6 +181,7 @@ namespace D4Companion.Services
 
         private void HandleSystemPresetChangedMessage(object recipient, SystemPresetChangedMessage message)
         {
+            _invalidateFrameCache = true;
             LoadImageList();
         }
 
@@ -159,6 +190,7 @@ namespace D4Companion.Services
             var toggleOverlayMessageParams = message.Value;
 
             IsEnabled = toggleOverlayMessageParams.IsEnabled;
+            _invalidateFrameCache = true;
         }
 
         private void HandleToggleOverlayFromGUIMessage(object recipient, ToggleOverlayFromGUIMessage message)
@@ -166,6 +198,7 @@ namespace D4Companion.Services
             var toggleOverlayFromGUIMessageParams = message.Value;
 
             IsEnabled = toggleOverlayFromGUIMessageParams.IsEnabled;
+            _invalidateFrameCache = true;
         }
 
         private void HandleMouseUpdatedMessage(object recipient, MouseUpdatedMessage message)
@@ -312,6 +345,47 @@ namespace D4Companion.Services
             }
         }
 
+        private void ClearFrameDedupCache()
+        {
+            _lastTooltipFingerprint = null;
+            _lastTooltipScreenRect = Rectangle.Empty;
+            _cachedTooltipResult = null;
+            _lastEmptyScanFingerprint = null;
+            _lastEmptyScanRect = Rectangle.Empty;
+            _consecutiveCachedHits = 0;
+        }
+
+        private Rectangle ComputeTooltipScanRect(Bitmap currentScreenBitmap)
+        {
+            if (_settingsManager.Settings.ControllerMode)
+            {
+                return new Rectangle(0, 0, currentScreenBitmap.Width, currentScreenBitmap.Height);
+            }
+
+            int scanWidth = Math.Min(currentScreenBitmap.Width, Math.Max(2, (int)(_settingsManager.Settings.TooltipWidth * 2.5)));
+            int scanHeight = Math.Min(currentScreenBitmap.Height, Math.Max(2, (int)(currentScreenBitmap.Height * (_settingsManager.Settings.ScanHeight / 100.0))));
+            int scanPosY = Math.Max(0, currentScreenBitmap.Height - scanHeight);
+            int scanPosX = Math.Max(0, _mouseCoordsX - (scanWidth / 2));
+            if (scanPosX + scanWidth >= currentScreenBitmap.Width)
+            {
+                scanPosX = Math.Max(0, currentScreenBitmap.Width - scanWidth);
+            }
+
+            return new Rectangle(scanPosX, scanPosY, scanWidth, scanHeight);
+        }
+
+        private void PublishFrameActivity(bool frameChanged, bool wasDeduplicated)
+        {
+            WeakReferenceMessenger.Default.Send(new ScreenProcessFrameActivityMessage(new ScreenProcessFrameActivityMessageParams
+            {
+                FrameChanged = frameChanged,
+                WasDeduplicated = wasDeduplicated,
+                TotalFrames = _totalFramesProcessed,
+                DeduplicatedFrames = _deduplicatedFramesCount,
+                OcrInvocations = _ocrRunCount
+            }));
+        }
+
         private void ProcessScreen(Bitmap? currentScreen)
         {
             //_logger.LogDebug($"{MethodBase.GetCurrentMethod()?.Name}");
@@ -321,6 +395,7 @@ namespace D4Companion.Services
             try
             {
                 var watch = System.Diagnostics.Stopwatch.StartNew();
+                _totalFramesProcessed++;
 
                 // Reload images when:
                 // - New images have been added
@@ -331,7 +406,69 @@ namespace D4Companion.Services
                     LoadImageList();
                     _updateAvailableImages = false;
                     _updateBrightnessThreshold = false;
+                    _invalidateFrameCache = true;
                 }
+
+                if (_invalidateFrameCache)
+                {
+                    ClearFrameDedupCache();
+                    _invalidateFrameCache = false;
+                }
+
+                if (currentScreen.Height < 100)
+                {
+                    ClearFrameDedupCache();
+                    _currentTooltip = new ItemTooltipDescriptor();
+
+                    // Publish empty tooltip to clear overlay.
+                    WeakReferenceMessenger.Default.Send(new TooltipDataReadyMessage(new TooltipDataReadyMessageParams
+                    {
+                        Tooltip = _currentTooltip
+                    }));
+                    PublishFrameActivity(frameChanged: false, wasDeduplicated: false);
+                    return;
+                }
+
+                bool dedupEnabled = _settingsManager.Settings.IsFrameDeduplicationEnabled && !_settingsManager.Settings.IsDebugInfoEnabled;
+                Rectangle currentScanRect = ComputeTooltipScanRect(currentScreen);
+
+                // Fast-path A1: identical tooltip still at the same screen coordinates.
+                if (dedupEnabled &&
+                    _cachedTooltipResult != null &&
+                    _lastTooltipFingerprint != null &&
+                    !_lastTooltipScreenRect.IsEmpty &&
+                    _consecutiveCachedHits < MaxConsecutiveCachedHits)
+                {
+                    var currentTooltipFp = FrameFingerprint.ComputeFromBitmap(currentScreen, _lastTooltipScreenRect);
+                    if (currentTooltipFp != null && currentTooltipFp.IsSimilarTo(_lastTooltipFingerprint))
+                    {
+                        _deduplicatedFramesCount++;
+                        _consecutiveCachedHits++;
+                        watch.Stop();
+                        PublishFrameActivity(frameChanged: false, wasDeduplicated: true);
+                        return;
+                    }
+                }
+
+                // Fast-path A2: no tooltip previously found and the scan ROI around cursor is unchanged.
+                if (dedupEnabled &&
+                    _cachedTooltipResult == null &&
+                    _lastEmptyScanFingerprint != null &&
+                    _lastEmptyScanRect == currentScanRect &&
+                    _consecutiveCachedHits < MaxConsecutiveCachedHits)
+                {
+                    var currentEmptyFp = FrameFingerprint.ComputeFromBitmap(currentScreen, currentScanRect);
+                    if (currentEmptyFp != null && currentEmptyFp.IsSimilarTo(_lastEmptyScanFingerprint))
+                    {
+                        _deduplicatedFramesCount++;
+                        _consecutiveCachedHits++;
+                        watch.Stop();
+                        PublishFrameActivity(frameChanged: false, wasDeduplicated: true);
+                        return;
+                    }
+                }
+
+                bool hadCachedTooltip = _cachedTooltipResult != null;
 
                 // Clear previous tooltip
                 _previousItemPower = _currentTooltip.ItemPower;
@@ -340,19 +477,45 @@ namespace D4Companion.Services
 
                 _currentTooltip = new ItemTooltipDescriptor();
 
-                if (currentScreen.Height < 100)
-                {
-                    //_logger.LogWarning($"{MethodBase.GetCurrentMethod()?.Name}: Diablo IV window is probably minimized.");
-
-                    // Publish empty tooltip to clear overlay.
-                    WeakReferenceMessenger.Default.Send(new TooltipDataReadyMessage(new TooltipDataReadyMessageParams
-                    {
-                        Tooltip = _currentTooltip
-                    }));
-                    return;
-                }
-
                 bool result = FindTooltips(currentScreen);
+                FrameFingerprint? detectedTooltipFp = null;
+                Rectangle detectedTooltipScreenRect = Rectangle.Empty;
+
+                if (result)
+                {
+                    detectedTooltipScreenRect = new Rectangle(
+                        _currentTooltip.Location.X + _currentTooltip.OffsetX,
+                        0,
+                        _currentTooltip.Location.Width,
+                        _currentTooltip.Location.Height);
+                    detectedTooltipFp = FrameFingerprint.ComputeFromBitmap(currentScreen, detectedTooltipScreenRect);
+
+                    // Fast-path B: identical tooltip content found (possibly shifted on screen).
+                    if (dedupEnabled &&
+                        _cachedTooltipResult != null &&
+                        _lastTooltipFingerprint != null &&
+                        detectedTooltipFp != null &&
+                        detectedTooltipFp.IsSimilarTo(_lastTooltipFingerprint) &&
+                        _consecutiveCachedHits < MaxConsecutiveCachedHits)
+                    {
+                        _cachedTooltipResult.Location = _currentTooltip.Location;
+                        _cachedTooltipResult.OffsetX = _currentTooltip.OffsetX;
+                        _cachedTooltipResult.OffsetY = _currentTooltip.OffsetY;
+                        _currentTooltip = _cachedTooltipResult;
+                        _lastTooltipScreenRect = detectedTooltipScreenRect;
+                        _deduplicatedFramesCount++;
+                        _consecutiveCachedHits++;
+
+                        watch.Stop();
+                        _currentTooltip.PerformanceResults["Total"] = (int)watch.ElapsedMilliseconds;
+                        WeakReferenceMessenger.Default.Send(new TooltipDataReadyMessage(new TooltipDataReadyMessageParams
+                        {
+                            Tooltip = _currentTooltip
+                        }));
+                        PublishFrameActivity(frameChanged: false, wasDeduplicated: true);
+                        return;
+                    }
+                }
 
                 // First search for affix, aspect, and socket locations
                 // Those are used to set the affix areas and limit the search area for the item types.
@@ -499,6 +662,28 @@ namespace D4Companion.Services
                 var elapsedMs = watch.ElapsedMilliseconds;
 
                 _currentTooltip.PerformanceResults["Total"] = (int)elapsedMs;
+
+                if (result && detectedTooltipFp != null)
+                {
+                    _ocrRunCount++;
+                    _cachedTooltipResult = _currentTooltip;
+                    _lastTooltipFingerprint = detectedTooltipFp;
+                    _lastTooltipScreenRect = detectedTooltipScreenRect;
+                    _lastEmptyScanFingerprint = null;
+                    _lastEmptyScanRect = Rectangle.Empty;
+                    _consecutiveCachedHits = 0;
+                    PublishFrameActivity(frameChanged: true, wasDeduplicated: false);
+                }
+                else
+                {
+                    _cachedTooltipResult = null;
+                    _lastTooltipFingerprint = null;
+                    _lastTooltipScreenRect = Rectangle.Empty;
+                    _lastEmptyScanRect = currentScanRect;
+                    _lastEmptyScanFingerprint = FrameFingerprint.ComputeFromBitmap(currentScreen, currentScanRect);
+                    _consecutiveCachedHits = 0;
+                    PublishFrameActivity(frameChanged: hadCachedTooltip, wasDeduplicated: false);
+                }
 
                 WeakReferenceMessenger.Default.Send(new TooltipDataReadyMessage(new TooltipDataReadyMessageParams
                 {
@@ -1077,8 +1262,11 @@ namespace D4Companion.Services
             // Add current affix value
             for (int i = 0; i < _currentTooltip.ItemAffixAreas.Count; i++)
             {
-                _currentTooltip.ItemAffixAreas[i].AffixValue = _currentTooltip.OcrResultAffixes[i].OcrResult.TextValue;
-                _currentTooltip.ItemAffixAreas[i].AffixThresholdValue = _affixManager.GetAffixMinimalValue(_currentTooltip.OcrResultAffixes[i].OcrResult.AffixId);
+                var ocrResult = _currentTooltip.OcrResultAffixes[i].OcrResult;
+                _currentTooltip.ItemAffixAreas[i].AffixValue = ocrResult.TextValue;
+                _currentTooltip.ItemAffixAreas[i].AffixThresholdValue = _affixManager.GetAffixMinimalValue(ocrResult.AffixId);
+                _currentTooltip.ItemAffixAreas[i].OcrSimilarity = ocrResult.Similarity;
+                _currentTooltip.ItemAffixAreas[i].IsLowConfidence = ocrResult.IsLowConfidence;
             }
         }
 

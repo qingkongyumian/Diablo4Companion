@@ -22,6 +22,9 @@ namespace D4Companion.Services
         private Bitmap? _currentScreen = null;
         private double _delayUpdateMouse = ScreenCaptureConstants.DelayMouse;
         private double _delayUpdateScreen = ScreenCaptureConstants.DefaultDelay;
+        private readonly AdaptiveCapturePolicy _adaptiveCapturePolicy = new();
+        private readonly object _wakeUpLock = new();
+        private CancellationTokenSource? _delayWakeUpCts = null;
         private bool _isEnabled = false;
         private bool _isSaveScreenshotRequested = false;
         private ScreenCapture _screenCapture = new ScreenCapture();
@@ -41,6 +44,7 @@ namespace D4Companion.Services
 
             // Init messages
             WeakReferenceMessenger.Default.Register<ApplicationLoadedMessage>(this, HandleApplicationLoadedMessage);
+            WeakReferenceMessenger.Default.Register<ScreenProcessFrameActivityMessage>(this, HandleScreenProcessFrameActivityMessage);
             WeakReferenceMessenger.Default.Register<TakeScreenshotRequestedMessage>(this, HandleScreencaptureSaveRequestedMessage);
             WeakReferenceMessenger.Default.Register<ToggleDebugLockScreencaptureKeyBindingMessage>(this, HandleToggleDebugLockScreencaptureKeyBindingMessage);
             WeakReferenceMessenger.Default.Register<ToggleOverlayMessage>(this, HandleToggleOverlayMessage);
@@ -78,9 +82,21 @@ namespace D4Companion.Services
             _ = StartScreenTask();
         }
 
+        private void HandleScreenProcessFrameActivityMessage(object recipient, ScreenProcessFrameActivityMessage message)
+        {
+            var activity = message.Value;
+            _adaptiveCapturePolicy.NotifyFrameActivity(activity.FrameChanged);
+            if (activity.FrameChanged)
+            {
+                WakeUpScreenCaptureLoop();
+            }
+        }
+
         private void HandleScreencaptureSaveRequestedMessage(object recipient, TakeScreenshotRequestedMessage message)
         {
             _isSaveScreenshotRequested = true;
+            _adaptiveCapturePolicy.Reset();
+            WakeUpScreenCaptureLoop();
         }
 
         private void HandleToggleDebugLockScreencaptureKeyBindingMessage(object recipient, ToggleDebugLockScreencaptureKeyBindingMessage message)
@@ -93,6 +109,11 @@ namespace D4Companion.Services
             var toggleOverlayMessageParams = message.Value;
 
             IsEnabled = toggleOverlayMessageParams.IsEnabled;
+            _adaptiveCapturePolicy.Reset();
+            if (IsEnabled)
+            {
+                WakeUpScreenCaptureLoop();
+            }
         }
 
         private void HandleToggleOverlayFromGUIMessage(object recipient, ToggleOverlayFromGUIMessage message)
@@ -100,6 +121,11 @@ namespace D4Companion.Services
             var toggleOverlayFromGUIMessageParams = message.Value;
 
             IsEnabled = toggleOverlayFromGUIMessageParams.IsEnabled;
+            _adaptiveCapturePolicy.Reset();
+            if (IsEnabled)
+            {
+                WakeUpScreenCaptureLoop();
+            }
         }
 
         private void TimerDisposeElapsed(object? sender, System.Timers.ElapsedEventArgs e)
@@ -112,6 +138,51 @@ namespace D4Companion.Services
         // Start of Methods region
 
         #region Methods
+
+        private void WakeUpScreenCaptureLoop()
+        {
+            lock (_wakeUpLock)
+            {
+                try
+                {
+                    _delayWakeUpCts?.Cancel();
+                }
+                catch (ObjectDisposedException)
+                {
+                }
+            }
+        }
+
+        private async Task WaitForNextScreenTickAsync(double delayMs)
+        {
+            CancellationTokenSource cts;
+            lock (_wakeUpLock)
+            {
+                _delayWakeUpCts?.Dispose();
+                cts = new CancellationTokenSource();
+                _delayWakeUpCts = cts;
+            }
+
+            try
+            {
+                await Task.Delay(TimeSpan.FromMilliseconds(Math.Max(1, delayMs)), cts.Token);
+            }
+            catch (OperationCanceledException)
+            {
+                // Woken up immediately by mouse movement, window change, or frame activity.
+            }
+            finally
+            {
+                lock (_wakeUpLock)
+                {
+                    if (ReferenceEquals(_delayWakeUpCts, cts))
+                    {
+                        _delayWakeUpCts = null;
+                    }
+                }
+                cts.Dispose();
+            }
+        }
 
         private async Task StartScreenTask()
         {
@@ -129,7 +200,7 @@ namespace D4Companion.Services
                         _delayUpdateScreen = ScreenCaptureConstants.DelayErrorShort;
                     }
                 });
-                await Task.Delay(TimeSpan.FromMilliseconds(_delayUpdateScreen));
+                await WaitForNextScreenTickAsync(_delayUpdateScreen);
             }
         }
 
@@ -242,6 +313,7 @@ namespace D4Companion.Services
                 PInvoke.GetWindowRect(windowHandle, out region);
                 _offsetTop = region.top;
                 _offsetLeft = region.left;
+                _adaptiveCapturePolicy.NotifyWindowChanged((nint)windowHandle, region.left, region.top, region.right, region.bottom);
 
                 if (IsEnabled)
                 {
@@ -263,7 +335,10 @@ namespace D4Companion.Services
                     }));
                 }
 
-                _delayUpdateScreen = _settingsManager.Settings.ScreenCaptureDelay;
+                _delayUpdateScreen = _adaptiveCapturePolicy.ComputeNextDelayMs(
+                    _settingsManager.Settings.ScreenCaptureDelay,
+                    _settingsManager.Settings.ControllerMode,
+                    _settingsManager.Settings.IsAdaptiveCaptureEnabled && !_settingsManager.Settings.IsDebugInfoEnabled);
             }
             else
             {
@@ -298,10 +373,18 @@ namespace D4Companion.Services
             string mouseCoordinatesWindow = $"X: {cursorInfo.ptScreenPos.X - _offsetLeft}, Y: {cursorInfo.ptScreenPos.Y - _offsetTop}";
             string mouseCoordinatesWindowScaled = $"X: {(int)((cursorInfo.ptScreenPos.X - _offsetLeft) / dpiScaling)}, Y: {(int)((cursorInfo.ptScreenPos.Y - _offsetTop) / dpiScaling)}";
 
+            int windowMouseX = cursorInfo.ptScreenPos.X - _offsetLeft;
+            int windowMouseY = cursorInfo.ptScreenPos.Y - _offsetTop;
+
+            if (_adaptiveCapturePolicy.NotifyMouseMoved(windowMouseX, windowMouseY))
+            {
+                WakeUpScreenCaptureLoop();
+            }
+
             WeakReferenceMessenger.Default.Send(new MouseUpdatedMessage(new MouseUpdatedMessageParams
             {
-                CoordsMouseX = cursorInfo.ptScreenPos.X - _offsetLeft,
-                CoordsMouseY = cursorInfo.ptScreenPos.Y - _offsetTop
+                CoordsMouseX = windowMouseX,
+                CoordsMouseY = windowMouseY
             }));
 
             //_logger.LogDebug($"{MethodBase.GetCurrentMethod()?.Name}: {mouseCoordinates}");

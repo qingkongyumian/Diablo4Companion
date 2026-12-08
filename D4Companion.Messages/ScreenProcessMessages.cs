@@ -112,4 +112,17 @@ namespace D4Companion.Messages
     {
         public ItemTooltipDescriptor Tooltip { get; set; } = new ItemTooltipDescriptor();
     }
+
+    public class ScreenProcessFrameActivityMessage(ScreenProcessFrameActivityMessageParams messageParams) : ValueChangedMessage<ScreenProcessFrameActivityMessageParams>(messageParams)
+    {
+    }
+
+    public class ScreenProcessFrameActivityMessageParams
+    {
+        public bool FrameChanged { get; set; }
+        public bool WasDeduplicated { get; set; }
+        public long TotalFrames { get; set; }
+        public long DeduplicatedFrames { get; set; }
+        public long OcrInvocations { get; set; }
+    }
 }

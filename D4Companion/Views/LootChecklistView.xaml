@@ -61,6 +61,7 @@
                             <Grid Margin="11,0,4,0" MinHeight="54">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="34" />
                                     <ColumnDefinition Width="42" />
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Margin="0,8,6,8" VerticalAlignment="Center">
@@ -68,7 +69,14 @@
                                                FontSize="14.5" FontWeight="SemiBold" TextWrapping="Wrap" />
                                     <TextBlock Text="{Binding Summary}" Foreground="{StaticResource UiMuted}" FontSize="12.5" Margin="0,3,0,0" />
                                 </StackPanel>
-                                <CheckBox Grid.Column="1" Style="{StaticResource AcquiredCheck}"
+                                <ToggleButton Grid.Column="1" Style="{StaticResource UiIconToggle}"
+                                              Width="28" Height="28" Padding="0" VerticalAlignment="Center" HorizontalAlignment="Center"
+                                              IsChecked="{Binding IsPinned, Mode=OneWay}" Click="PinnedChanged"
+                                              ToolTip="{loc:LocExtension rsLootFarmingPinTarget}"
+                                              AutomationProperties.Name="{loc:LocExtension rsLootFarmingPinTarget}">
+                                    <iconPacks:PackIconMaterial Kind="PinOutline" Width="13" Height="13" />
+                                </ToggleButton>
+                                <CheckBox Grid.Column="2" Style="{StaticResource AcquiredCheck}"
                                           IsChecked="{Binding IsAcquired, Mode=OneWay}" Click="AcquiredChanged"
                                           AutomationProperties.Name="{Binding Name}" ToolTip="{loc:LocExtension rsLootChecklistAcquired}" />
                             </Grid>
@@ -81,7 +89,15 @@
             <Border x:Name="ProgressPanel" DockPanel.Dock="Top" CornerRadius="2" Padding="12,8" Margin="0,0,0,7"
                     Background="{StaticResource UiDialogSurface}" BorderBrush="{StaticResource UiBorder}" BorderThickness="1">
                 <StackPanel VerticalAlignment="Center">
-                    <TextBlock x:Name="ProgressText" Foreground="{StaticResource UiInk}" FontWeight="SemiBold" />
+                    <DockPanel>
+                        <Button x:Name="MiniOverlayButton" DockPanel.Dock="Right" Click="OpenMiniOverlayClick"
+                                Style="{StaticResource UiButton}" Padding="10,4" MinHeight="28" FontSize="12"
+                                Content="{loc:LocExtension rsLootFarmingMiniOverlay}"
+                                AutomationProperties.Name="{loc:LocExtension rsLootFarmingMiniOverlay}"
+                                ToolTip="{loc:LocExtension rsLootFarmingMiniOverlay}" />
+                        <TextBlock x:Name="ProgressText" Foreground="{StaticResource UiInk}" FontWeight="SemiBold"
+                                   VerticalAlignment="Center" Margin="0,0,8,0" />
+                    </DockPanel>
                     <ProgressBar x:Name="Progress" Height="6" Margin="0,8,0,0" Minimum="0" Maximum="1"
                                  Background="{StaticResource UiReadOnlySurface}" BorderThickness="0"
                                  AutomationProperties.Name="{loc:LocExtension rsLootChecklistAcquired}">
@@ -153,6 +169,12 @@
                                                     <TextBlock Text="{loc:LocExtension rsLootChecklistSource}" Style="{StaticResource HeaderText}" />
                                                     <TextBlock Text="{Binding SourceLabel}" Margin="0,4,0,0" FontSize="14"
                                                                Foreground="{StaticResource UiInk}" TextWrapping="Wrap" />
+                                                    <TextBlock Text="{Binding BossLocation}" Margin="0,3,0,0" FontSize="12"
+                                                               Foreground="{StaticResource UiMuted}" TextWrapping="Wrap"
+                                                               Visibility="{Binding HasBossLocation, Converter={StaticResource BooleanToVisibility}}" />
+                                                    <TextBlock Text="{Binding BossMaterials}" Margin="0,2,0,0" FontSize="12"
+                                                               Foreground="{StaticResource UiStatusWarning}" TextWrapping="Wrap"
+                                                               Visibility="{Binding HasBossMaterials, Converter={StaticResource BooleanToVisibility}}" />
                                                 </StackPanel>
                                             </Border>
                                             <TextBlock Text="{Binding Effect}" Margin="0,13,0,5"

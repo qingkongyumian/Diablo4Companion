@@ -21,7 +21,9 @@ namespace D4Companion.Entities
     public class OcrResultAffix : OcrResult
     {
         public string AffixId { get; set; } = string.Empty;
-        public double TextValue {  get; set; } = 0.0;
+        public double TextValue { get; set; } = 0.0;
+        public int Similarity { get; set; } = 0;
+        public bool IsLowConfidence { get; set; } = false;
     }
 
     public class OcrResultItemType : OcrResult

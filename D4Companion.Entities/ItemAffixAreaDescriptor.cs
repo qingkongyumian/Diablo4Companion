@@ -8,5 +8,7 @@ namespace D4Companion.Entities
         public string AffixType { get; set; } = string.Empty;
         public double AffixValue { get; set; } = 0.0;
         public double AffixThresholdValue { get; set; } = 0.0;
+        public int OcrSimilarity { get; set; } = 100;
+        public bool IsLowConfidence { get; set; } = false;
     }
 }

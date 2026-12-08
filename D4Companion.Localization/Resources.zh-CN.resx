@@ -1155,6 +1155,45 @@
   <data name="rsLootChecklistFilterEmpty" xml:space="preserve">
     <value>当前筛选下没有目标。</value>
   </data>
+  <data name="rsLootFarmingMiniOverlay" xml:space="preserve">
+    <value>刷装迷你浮层</value>
+  </data>
+  <data name="rsLootFarmingMiniOverlayCount" xml:space="preserve">
+    <value>刷装浮层 ({0})</value>
+  </data>
+  <data name="rsLootFarmingPinTarget" xml:space="preserve">
+    <value>加入/移出本轮刷装目标</value>
+  </data>
+  <data name="rsLootFarmingRemaining" xml:space="preserve">
+    <value>剩余 {0} 件</value>
+  </data>
+  <data name="rsLootFarmingBossCount" xml:space="preserve">
+    <value>{0} 件目标</value>
+  </data>
+  <data name="rsLootFarmingScopePinned" xml:space="preserve">
+    <value>本轮已选</value>
+  </data>
+  <data name="rsLootFarmingScopeAllMissing" xml:space="preserve">
+    <value>全部缺件</value>
+  </data>
+  <data name="rsLootFarmingMarkDropped" xml:space="preserve">
+    <value>已出货，移出缺件</value>
+  </data>
+  <data name="rsLootFarmingAllDone" xml:space="preserve">
+    <value>本轮刷装目标已全部出货！</value>
+  </data>
+  <data name="rsLootFarmingNoPinned" xml:space="preserve">
+    <value>尚未勾选本轮目标，可切换至“全部缺件”或在清单中点击图钉选择 3–5 件目标。</value>
+  </data>
+  <data name="rsLootFarmingGeneralDrop" xml:space="preserve">
+    <value>世界掉落 / 其他来源</value>
+  </data>
+  <data name="rsLootFarmingToggleOpacity" xml:space="preserve">
+    <value>切换浮层透明度</value>
+  </data>
+  <data name="rsLootFarmingToggleTopmost" xml:space="preserve">
+    <value>窗口置顶</value>
+  </data>
   <data name="rsHotkeyConfig" xml:space="preserve">
     <value>配置快捷键</value>
   </data>

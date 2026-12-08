@@ -1,0 +1,187 @@
+{
+  "version": "s16-v1",
+  "bosses": [
+    {
+      "english": "Grigoire",
+      "chinese": "格里戈利",
+      "searchAlias": "格里高利",
+      "locationEnglish": "Dry Steppes · Hall of the Penitent",
+      "locationChinese": "干燥平原 · 忏悔大厅",
+      "materialsEnglish": "12× Living Steel",
+      "materialsChinese": "12× 活体钢铁",
+      "items": [
+        "1HFocus_Unique_Sorc_100",
+        "1HSword_Unique_Barb_101",
+        "Chest_Unique_Barb_100",
+        "Amulet_Unique_Barb_100",
+        "Chest_Unique_Druid_003",
+        "Gloves_Unique_Necro_100",
+        "Ring_Unique_Rogue_101",
+        "Gloves_Unique_Generic_004",
+        "Ring_Unique_Spiritborn_006_x1"
+      ]
+    },
+    {
+      "english": "Duriel",
+      "chinese": "督瑞尔",
+      "searchAlias": "都瑞尔 虫王",
+      "locationEnglish": "Kehjistan · Gaping Crevasse",
+      "locationChinese": "凯基斯坦 · 裂隙洞穴",
+      "materialsEnglish": "3× Shard of Agony",
+      "materialsChinese": "3× 苦痛碎片",
+      "items": [
+        "Ring_Unique_Sorc_100",
+        "Ring_Unique_Sorc_102",
+        "2HStaff_Unique_Sorc_002",
+        "Helm_Unique_Generic_003",
+        "Boots_Unique_Generic_002",
+        "Pants_Unique_Generic_102",
+        "Chest_Unique_Generic_101",
+        "Amulet_Unique_Generic_101",
+        "Helm_Unique_Barb_100",
+        "Amulet_Unique_Druid_100",
+        "1HScythe_Unique_Necro_100",
+        "Pants_Unique_Necro_100",
+        "Helm_Unique_Rogue_001",
+        "Quarterstaff_Unique_Spiritborn_016_x1"
+      ]
+    },
+    {
+      "english": "Andariel",
+      "chinese": "安达莉尔",
+      "searchAlias": "安姐",
+      "locationEnglish": "Kehjistan · Hanged Man's Hall",
+      "locationChinese": "凯基斯坦 · 倒吊者大厅",
+      "materialsEnglish": "3× Pincushioned Doll",
+      "materialsChinese": "3× 焦沙枷锁",
+      "items": [
+        "Gloves_Unique_Generic_002",
+        "Gloves_Unique_Generic_003",
+        "Boots_Unique_Generic_003",
+        "Pants_Unique_Generic_100",
+        "Gloves_Unique_Necro_101",
+        "Chest_Unique_Rogue_100",
+        "Helm_Unique_Spiritborn_009_x1"
+      ]
+    },
+    {
+      "english": "Echo of Varshan",
+      "chinese": "瓦尔申",
+      "searchAlias": "瓦尔申的回响",
+      "locationEnglish": "Hawezar · Malignant Burrow",
+      "locationChinese": "哈维泽 · 恶念地穴",
+      "materialsEnglish": "12× Malignant Heart",
+      "materialsChinese": "12× 恶念之心",
+      "items": [
+        "Chest_Unique_Sorc_100_x2",
+        "2HSword_Unique_Barb_002_x2",
+        "Chest_Unique_Druid_002",
+        "Helm_Unique_Druid_101",
+        "2HStaff_Unique_Druid_001",
+        "Ring_Unique_Necro_100",
+        "1HDagger_Unique_Rogue_001",
+        "2HBow_Unique_Rogue_001",
+        "Quarterstaff_Unique_Spiritborn_012_x1"
+      ]
+    },
+    {
+      "english": "The Beast in the Ice",
+      "chinese": "冰中野兽",
+      "searchAlias": "冰中巨兽",
+      "locationEnglish": "Fractured Peaks · Glacial Fissure",
+      "locationChinese": "破碎群峰 · 冰川裂隙",
+      "materialsEnglish": "12× Distilled Fear",
+      "materialsChinese": "12× 提纯恐惧",
+      "items": [
+        "Boots_Unique_Sorc_101_x2",
+        "Helm_Unique_Sorc_100",
+        "Gloves_Unique_Barb_001_x2",
+        "Boots_Unique_Rogue_100",
+        "Amulet_Unique_Spiritborn_100"
+      ]
+    },
+    {
+      "english": "Lord Zir",
+      "chinese": "齐尔领主",
+      "searchAlias": "齐尔 血领主",
+      "locationEnglish": "Fractured Peaks · Darkened Way",
+      "locationChinese": "破碎群峰 · 暗黑之路",
+      "materialsEnglish": "12× Exquisite Blood",
+      "materialsChinese": "12× 卓越之血",
+      "items": [
+        "1HDagger_Unique_Sorc_100_x2",
+        "Gloves_Unique_Sorc_103_x2",
+        "2HStaff_Unique_Sorc_100",
+        "Chest_Unique_Generic_100",
+        "1HShield_Unique_Necro_100",
+        "1HDagger_Unique_Rogue_002"
+      ]
+    },
+    {
+      "english": "Astaroth",
+      "chinese": "阿斯塔洛斯",
+      "searchAlias": "阿斯塔罗斯",
+      "locationEnglish": "Escalating Nightmares · Final Boss",
+      "locationChinese": "升级噩梦地下城 · 终局首领",
+      "materialsEnglish": "Escalation Sigil",
+      "materialsChinese": "升级地下城徽记",
+      "items": [
+        "Amulet_Unique_Sorc_101",
+        "Helm_Unique_Sorc_101"
+      ]
+    },
+    {
+      "english": "Bartuc",
+      "chinese": "巴图克",
+      "searchAlias": "巴图克 炼狱魔潮",
+      "locationEnglish": "Infernal Hordes · Chaos Boss",
+      "locationChinese": "炼狱魔潮 · 混沌首领",
+      "materialsEnglish": "Infernal Compass",
+      "materialsChinese": "炼狱罗盘",
+      "items": [
+        "Pants_Unique_Sorc_101",
+        "Amulet_Unique_Sorc_102"
+      ]
+    },
+    {
+      "english": "Duriel / Andariel (Mythic Pool)",
+      "chinese": "督瑞尔 / 安达莉尔（神话暗金池）",
+      "searchAlias": "神话 紫装 军帽 督瑞尔 安达莉尔 Mythic Uber",
+      "locationEnglish": "All Lair Bosses (Highest rate: Duriel & Andariel)",
+      "locationChinese": "全巢穴首领掉落（督瑞尔 / 安达莉尔掉率最高）",
+      "materialsEnglish": "3× Shard of Agony / 3× Pincushioned Doll",
+      "materialsChinese": "3× 苦痛碎片 / 3× 焦沙枷锁",
+      "items": [
+        "Helm_Unique_Generic_002",
+        "Chest_Unique_Generic_103",
+        "Helm_Unique_Generic_004",
+        "Ring_Unique_Generic_101",
+        "Chest_Unique_Generic_127",
+        "Helm_Unique_Generic_001",
+        "Amulet_Unique_Generic_100",
+        "1HSword_Unique_Generic_001",
+        "2HStaff_Unique_Generic_100",
+        "Glaive_Unique_Spiritborn_014_x1",
+        "2HPolearm_Unique_Generic_001;S14_2HPolearm_Unique_Generic_001",
+        "2HSword_Unique_Generic_001;S14_2HSword_Unique_Generic_001",
+        "1HSword_Unique_Generic_002;S14_1HSword_Unique_Generic_002"
+      ]
+    }
+  ],
+  "patchNames": {
+    "legendary_sorc_121_x2": "分裂能量威能",
+    "Helm_Unique_Generic_002": "军帽"
+  },
+  "starterItems": [
+    "legendary_sorc_121_x2",
+    "legendary_sorc_124_x2",
+    "S05_BSK_Sorcerer_002_x2",
+    "legendary_generic_063",
+    "legendary_sorc_125",
+    "1HFocus_Unique_Sorc_100",
+    "Ring_Unique_Sorc_102",
+    "Chest_Unique_Sorc_100_x2",
+    "Helm_Unique_Generic_002",
+    "Chest_Unique_Generic_103"
+  ]
+}

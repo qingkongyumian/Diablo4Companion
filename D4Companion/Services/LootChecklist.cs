@@ -11,6 +11,24 @@ namespace D4Companion.Services
     internal sealed record LootChecklistTarget(
         string Key, string ItemId, LootTargetCategory Category, IReadOnlyList<string> ItemTypes, LootGuideEntry? GuideEntry);
 
+    internal sealed record FarmingTargetItem(
+        LootChecklistTarget Target,
+        string DisplayName,
+        string Summary);
+
+    internal sealed record FarmingBossGroup(
+        string GroupKey,
+        string BossName,
+        string Location,
+        string Materials,
+        bool IsNamedBoss,
+        IReadOnlyList<FarmingTargetItem> Items)
+    {
+        public int RemainingCount => Items.Count;
+        public bool HasLocation => !string.IsNullOrWhiteSpace(Location);
+        public bool HasMaterials => !string.IsNullOrWhiteSpace(Materials);
+    }
+
     internal static class LootChecklist
     {
         public static List<string>? WithAcquired(IEnumerable<string>? current, string key, bool acquired)
@@ -22,6 +40,64 @@ namespace D4Companion.Services
                 targets.Remove(key);
 
             return targets.Count == 0 ? null : targets.Order(StringComparer.OrdinalIgnoreCase).ToList();
+        }
+
+        public static List<string>? WithPinned(IEnumerable<string>? current, string key, bool pinned)
+        {
+            var targets = new HashSet<string>(current ?? Array.Empty<string>(), StringComparer.OrdinalIgnoreCase);
+            if (pinned)
+                targets.Add(key);
+            else
+                targets.Remove(key);
+
+            return targets.Count == 0 ? null : targets.Order(StringComparer.OrdinalIgnoreCase).ToList();
+        }
+
+        public static IReadOnlyList<FarmingBossGroup> GroupFarmingTargets(
+            IEnumerable<FarmingTargetItem> items,
+            bool isChinese,
+            string codexGroupName,
+            string generalGroupName)
+        {
+            return items
+                .GroupBy(item =>
+                {
+                    var entry = item.Target.GuideEntry;
+                    if (entry?.Boss != null)
+                        return (Key: "boss:" + entry.Boss.English, Boss: entry.Boss, IsCodex: false);
+                    if (entry?.IsAspect == true || item.Target.Category == LootTargetCategory.Aspect)
+                        return (Key: "codex", Boss: (LootBoss?)null, IsCodex: true);
+                    return (Key: "general", Boss: (LootBoss?)null, IsCodex: false);
+                })
+                .Select(group =>
+                {
+                    var orderedItems = group
+                        .OrderBy(item => item.DisplayName, StringComparer.CurrentCultureIgnoreCase)
+                        .ToList();
+                    var boss = group.Key.Boss;
+                    if (boss != null)
+                    {
+                        return new FarmingBossGroup(
+                            group.Key.Key,
+                            boss.GetName(isChinese),
+                            boss.GetLocation(isChinese),
+                            boss.GetMaterials(isChinese),
+                            IsNamedBoss: true,
+                            orderedItems);
+                    }
+
+                    return new FarmingBossGroup(
+                        group.Key.Key,
+                        group.Key.IsCodex ? codexGroupName : generalGroupName,
+                        Location: string.Empty,
+                        Materials: string.Empty,
+                        IsNamedBoss: false,
+                        orderedItems);
+                })
+                .OrderByDescending(group => group.IsNamedBoss)
+                .ThenByDescending(group => group.RemainingCount)
+                .ThenBy(group => group.BossName, StringComparer.CurrentCultureIgnoreCase)
+                .ToList();
         }
 
         public static IEnumerable<LootChecklistTarget> GetTargets(

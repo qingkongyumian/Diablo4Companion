@@ -24,6 +24,7 @@ namespace D4Companion.Views
         private readonly Action<string> _openEntry;
         private bool _refreshingPresets;
         private List<ChecklistRow> _rows = new();
+        private FarmingOverlayWindow? _farmingOverlay;
 
         internal LootChecklistView(IAffixManager affixManager, ISettingsManager settings,
             IReadOnlyDictionary<string, LootGuideEntry> guide, Action<string> openEntry)
@@ -75,8 +76,9 @@ namespace D4Companion.Views
             }
 
             var acquired = new HashSet<string>(preset.AcquiredLootTargets ?? new List<string>(), StringComparer.OrdinalIgnoreCase);
+            var pinned = new HashSet<string>(preset.PinnedFarmingTargets ?? new List<string>(), StringComparer.OrdinalIgnoreCase);
             _rows = LootChecklist.GetTargets(preset, _guide)
-                .Select(target => CreateRow(target, acquired.Contains(target.Key)))
+                .Select(target => CreateRow(target, acquired.Contains(target.Key), pinned.Contains(target.Key) && !acquired.Contains(target.Key)))
                 .OrderBy(row => row.Slot.Length == 0)
                 .ThenBy(row => row.Slot, StringComparer.CurrentCultureIgnoreCase)
                 .ThenBy(row => row.Name, StringComparer.CurrentCultureIgnoreCase)
@@ -85,6 +87,7 @@ namespace D4Companion.Views
             Targets.ItemsSource = view;
             SelectVisibleTarget(selectedKey);
             ShowProgress();
+            SyncFarmingOverlay();
         }
 
         private bool IncludesRow(object item) => item is ChecklistRow row &&
@@ -135,8 +138,9 @@ namespace D4Companion.Views
             Targets.Focus();
         }
 
-        private ChecklistRow CreateRow(LootChecklistTarget target, bool acquired)
+        private ChecklistRow CreateRow(LootChecklistTarget target, bool acquired, bool pinned)
         {
+            bool isChinese = TranslationSource.Instance.CurrentCulture?.TwoLetterISOLanguageName == "zh";
             string name = target.GuideEntry?.DisplayName ?? (target.Category switch
             {
                 LootTargetCategory.Rune => _affixManager.GetRuneName(target.ItemId),
@@ -152,12 +156,86 @@ namespace D4Companion.Views
             string slot = string.Join(Text("rsLootChecklistSlotSeparator"), target.ItemTypes.Select(GetSlotName));
             string source = target.GuideEntry switch
             {
-                { Boss: not null } entry => TranslationSource.Instance.CurrentCulture?.TwoLetterISOLanguageName == "zh"
-                    ? entry.Boss.Chinese : entry.Boss.English,
+                { Boss: not null } entry => entry.Boss.GetName(isChinese),
                 { IsAspect: true } => Text("rsLootChecklistCodex"),
                 _ => Text("rsLootChecklistUnknownSource")
             };
-            return new ChecklistRow(target, string.IsNullOrWhiteSpace(name) ? target.ItemId : name, slot, category, source, acquired);
+            string bossLocation = target.GuideEntry?.Boss?.GetLocation(isChinese) ?? string.Empty;
+            string bossMaterials = target.GuideEntry?.Boss?.GetMaterials(isChinese) ?? string.Empty;
+            return new ChecklistRow(target, string.IsNullOrWhiteSpace(name) ? target.ItemId : name, slot, category, source, bossLocation, bossMaterials, acquired, pinned);
+        }
+
+        private void PinnedChanged(object sender, RoutedEventArgs args)
+        {
+            if (sender is not System.Windows.Controls.Primitives.ToggleButton { DataContext: ChecklistRow row } toggle ||
+                Presets.SelectedItem is not PresetChoice { Preset: var preset })
+                return;
+
+            if (!_affixManager.AffixPresets.Contains(preset))
+            {
+                RefreshPresets();
+                return;
+            }
+
+            var previous = preset.PinnedFarmingTargets;
+            bool pinned = toggle.IsChecked == true;
+            preset.PinnedFarmingTargets = LootChecklist.WithPinned(previous, row.Target.Key, pinned);
+            try
+            {
+                _affixManager.SaveLootChecklistProgress();
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                preset.PinnedFarmingTargets = previous;
+                toggle.SetCurrentValue(System.Windows.Controls.Primitives.ToggleButton.IsCheckedProperty, row.IsPinned);
+                Trace.TraceWarning("Could not save pinned farming target: {0}", ex.Message);
+                Status.Text = Text("rsLootChecklistSaveError");
+                Status.Foreground = (System.Windows.Media.Brush)FindResource("UiError");
+                Status.Visibility = Visibility.Visible;
+                return;
+            }
+
+            row.IsPinned = pinned;
+            UpdateMiniOverlayButtonLabel();
+            SyncFarmingOverlay();
+        }
+
+        private void OpenMiniOverlayClick(object sender, RoutedEventArgs args)
+        {
+            if (Presets.SelectedItem is not PresetChoice { Preset: var preset })
+                return;
+
+            if (_farmingOverlay == null || !_farmingOverlay.IsLoaded)
+            {
+                _farmingOverlay = new FarmingOverlayWindow(_affixManager, _guide, GetSlotName, ShowTargets);
+                _farmingOverlay.Closed += (_, _) => _farmingOverlay = null;
+                _farmingOverlay.SetPreset(preset, preferPinnedScope: true);
+                _farmingOverlay.Show();
+            }
+            else
+            {
+                _farmingOverlay.SetPreset(preset, preferPinnedScope: true);
+                if (_farmingOverlay.WindowState == WindowState.Minimized)
+                    _farmingOverlay.WindowState = WindowState.Normal;
+                _farmingOverlay.Activate();
+            }
+        }
+
+        private void SyncFarmingOverlay()
+        {
+            if (_farmingOverlay == null || !_farmingOverlay.IsLoaded)
+                return;
+
+            var preset = (Presets.SelectedItem as PresetChoice)?.Preset;
+            _farmingOverlay.SetPreset(preset, preferPinnedScope: preset?.PinnedFarmingTargets?.Count > 0);
+        }
+
+        private void UpdateMiniOverlayButtonLabel()
+        {
+            int pinnedCount = _rows.Count(row => row.IsPinned && !row.IsAcquired);
+            MiniOverlayButton.Content = pinnedCount > 0
+                ? string.Format(Text("rsLootFarmingMiniOverlayCount"), pinnedCount)
+                : Text("rsLootFarmingMiniOverlay");
         }
 
         private void AcquiredChanged(object sender, RoutedEventArgs args)
@@ -173,8 +251,13 @@ namespace D4Companion.Views
             }
 
             var previous = preset.AcquiredLootTargets;
+            var previousPinned = preset.PinnedFarmingTargets;
             bool acquired = checkbox.IsChecked == true;
             preset.AcquiredLootTargets = LootChecklist.WithAcquired(previous, row.Target.Key, acquired);
+            if (acquired)
+            {
+                preset.PinnedFarmingTargets = LootChecklist.WithPinned(previousPinned, row.Target.Key, false);
+            }
             try
             {
                 _affixManager.SaveLootChecklistProgress();
@@ -182,6 +265,7 @@ namespace D4Companion.Views
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
                 preset.AcquiredLootTargets = previous;
+                preset.PinnedFarmingTargets = previousPinned;
                 checkbox.SetCurrentValue(CheckBox.IsCheckedProperty, row.IsAcquired);
                 Trace.TraceWarning("Could not save checklist progress: {0}", ex.Message);
                 Status.Text = Text("rsLootChecklistSaveError");
@@ -191,6 +275,10 @@ namespace D4Companion.Views
             }
 
             row.IsAcquired = acquired;
+            if (acquired)
+            {
+                row.IsPinned = false;
+            }
             if (!IncludesRow(row) && Targets.ItemsSource is ListCollectionView view)
             {
                 view.Refresh();
@@ -198,6 +286,7 @@ namespace D4Companion.Views
                 Targets.Focus();
             }
             ShowProgress(animate: true);
+            SyncFarmingOverlay();
         }
 
         private void ShowProgress(string emptyMessage = "rsLootChecklistEmpty", bool animate = false)
@@ -224,6 +313,7 @@ namespace D4Companion.Views
                         : null);
             }
             ProgressText.Text = string.Format(Text("rsLootChecklistProgress"), acquiredCount, total);
+            UpdateMiniOverlayButtonLabel();
             Status.Text = total == 0 ? Text(emptyMessage)
                 : Targets.Items.Count == 0 ? Text("rsLootChecklistFilterEmpty") : string.Empty;
             Status.Foreground = (System.Windows.Media.Brush)FindResource("UiMuted");
@@ -253,15 +343,29 @@ namespace D4Companion.Views
 
         private sealed record PresetChoice(AffixPreset Preset, string Name);
 
-        private sealed class ChecklistRow(LootChecklistTarget target, string name, string slot, string category, string sourceLabel, bool acquired)
+        private sealed class ChecklistRow(
+            LootChecklistTarget target,
+            string name,
+            string slot,
+            string category,
+            string sourceLabel,
+            string bossLocation,
+            string bossMaterials,
+            bool acquired,
+            bool pinned)
         {
             public LootChecklistTarget Target { get; } = target;
             public string Name { get; } = name;
             public string Slot { get; } = slot;
             public string Summary { get; } = slot.Length == 0 ? category : $"{category} · {slot}";
             public string SourceLabel { get; } = sourceLabel;
+            public string BossLocation { get; } = bossLocation;
+            public string BossMaterials { get; } = bossMaterials;
+            public bool HasBossLocation => !string.IsNullOrWhiteSpace(BossLocation);
+            public bool HasBossMaterials => !string.IsNullOrWhiteSpace(BossMaterials);
             public string Effect => Target.GuideEntry?.Effect ?? string.Empty;
             public bool IsAcquired { get; set; } = acquired;
+            public bool IsPinned { get; set; } = pinned;
             public bool HasGuideEntry => Target.GuideEntry != null;
         }
     }

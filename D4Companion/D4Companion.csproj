@@ -307,6 +307,9 @@
     <None Update="Data\Aspects.zhTW.json">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
+    <None Update="Data\BossLootTables.json">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
     <None Update="Data\ItemTypes.deDE.json">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>

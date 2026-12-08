@@ -16,6 +16,9 @@ namespace D4Companion.Entities
         public List<string>? AcquiredLootTargets { get; set; }
 
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public List<string>? PinnedFarmingTargets { get; set; }
+
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public Guid? LootChecklistId { get; set; }
 
         public AffixPreset Clone()

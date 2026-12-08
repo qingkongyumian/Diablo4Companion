@@ -7,9 +7,9 @@ namespace D4Companion.Tests
     public class TermIconTests
     {
         [TestCase("Crit_Percent_Bonus", Icon.Target)]
-        [TestCase("Crit_Damage_Percent", Icon.StarShootingOutline)]
+        [TestCase("Crit_Damage_Percent", Icon.Fire)]
         [TestCase("Power_Cooldown_Reduction_Percent_All", Icon.TimerOutline)]
-        [TestCase("damage_percent_reduction_from_dotted_enemy", Icon.ShieldOutline)]
+        [TestCase("damage_percent_reduction_from_dotted_enemy", Icon.Shield)]
         [TestCase("Future_Attribute", Icon.CardsDiamondOutline)]
         public void UsesAttributeIdAcrossDisplayLanguages(string id, Icon expected)
         {

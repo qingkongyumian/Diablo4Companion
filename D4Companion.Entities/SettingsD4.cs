@@ -24,9 +24,11 @@ namespace D4Companion.Entities
         public Color DefaultColorRunes { get; set; } = Colors.Green;
         public bool DevMode { get; set; } = false;
         public bool DungeonTiers { get; set; } = true;
+        public bool IsAdaptiveCaptureEnabled { get; set; } = true;
         public bool IsAspectDetectionEnabled { get; set; } = true;
         public bool IsCollapsedParagonboardEnabled { get; set; } = false;
         public bool IsDebugInfoEnabled { get; set; } = false;
+        public bool IsFrameDeduplicationEnabled { get; set; } = true;
         public bool IsImportParagonD2CoreEnabled { get; set; } = true;
         public bool IsImportParagonD4BuildsEnabled { get; set; } = true;
         public bool IsImportParagonInfinityBuildsEnabled { get; set; } = true;
@@ -63,6 +65,7 @@ namespace D4Companion.Entities
         public int ItemPowerLimit { get; set; } = 800;
         public bool LaunchMinimized { get; set; } = false;
         public int MinimalOcrMatchType { get; set; } = 75;
+        public int OcrLowConfidenceThreshold { get; set; } = 82;
         public bool MinimizeToTray { get; set; } = false;
         public List<MultiBuild> MultiBuildList { get; set; } = new List<MultiBuild>();
         public int OverlayFontSize { get; set; } = 18;

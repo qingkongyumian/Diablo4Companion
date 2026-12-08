@@ -317,6 +317,21 @@ namespace D4Companion.Services
                                     {
                                         gfx.OutlineFillCircle(_brushes[Colors.Black.ToString()], _brushes[affixColor.ToString()], left, top + (itemAffixLocation.Location.Height / 2), radius, 2);
                                     }
+
+                                    // Low-confidence OCR warning badge (P0-2)
+                                    if (i < _currentTooltip.ItemAffixAreas.Count && _currentTooltip.ItemAffixAreas[i].IsLowConfidence)
+                                    {
+                                        string warnLabel = _settingsManager.Settings.SelectedAppLanguage.StartsWith("zh", StringComparison.OrdinalIgnoreCase)
+                                            ? "待确认"
+                                            : "?";
+                                        float badgeFontSize = Math.Max(12, _settingsManager.Settings.OverlayFontSize - 4);
+                                        var badgeSize = gfx.MeasureString(_fonts["consolasBold"], badgeFontSize, warnLabel);
+                                        float badgeLeft = left - length / 2 - badgeSize.X - 10;
+                                        float badgeTop = top + (itemAffixLocation.Location.Height / 2) - (badgeSize.Y / 2) - 2;
+                                        gfx.FillRectangle(_brushes[Colors.Black.ToString()], badgeLeft - 4, badgeTop, badgeLeft + badgeSize.X + 4, badgeTop + badgeSize.Y + 4);
+                                        gfx.DrawRectangle(_brushes[Colors.Goldenrod.ToString()], badgeLeft - 4, badgeTop, badgeLeft + badgeSize.X + 4, badgeTop + badgeSize.Y + 4, 1.5f);
+                                        gfx.DrawText(_fonts["consolasBold"], badgeFontSize, _brushes[Colors.Goldenrod.ToString()], badgeLeft, badgeTop + 2, warnLabel);
+                                    }
                                 }
                             }
                         }
@@ -406,6 +421,21 @@ namespace D4Companion.Services
                                     else
                                     {
                                         gfx.OutlineFillCircle(_brushes[Colors.Black.ToString()], _brushes[affixColor.ToString()], left, top + (itemAffixLocation.Location.Height / 2), radius, 2);
+                                    }
+
+                                    // Low-confidence OCR warning badge (P0-2)
+                                    if (i < _currentTooltip.ItemAffixAreas.Count && _currentTooltip.ItemAffixAreas[i].IsLowConfidence)
+                                    {
+                                        string warnLabel = _settingsManager.Settings.SelectedAppLanguage.StartsWith("zh", StringComparison.OrdinalIgnoreCase)
+                                            ? "待确认"
+                                            : "?";
+                                        float badgeFontSize = Math.Max(12, _settingsManager.Settings.OverlayFontSize - 4);
+                                        var badgeSize = gfx.MeasureString(_fonts["consolasBold"], badgeFontSize, warnLabel);
+                                        float badgeLeft = left - length / 2 - badgeSize.X - 10;
+                                        float badgeTop = top + (itemAffixLocation.Location.Height / 2) - (badgeSize.Y / 2) - 2;
+                                        gfx.FillRectangle(_brushes[Colors.Black.ToString()], badgeLeft - 4, badgeTop, badgeLeft + badgeSize.X + 4, badgeTop + badgeSize.Y + 4);
+                                        gfx.DrawRectangle(_brushes[Colors.Goldenrod.ToString()], badgeLeft - 4, badgeTop, badgeLeft + badgeSize.X + 4, badgeTop + badgeSize.Y + 4, 1.5f);
+                                        gfx.DrawText(_fonts["consolasBold"], badgeFontSize, _brushes[Colors.Goldenrod.ToString()], badgeLeft, badgeTop + 2, warnLabel);
                                     }
                                 }
                             }

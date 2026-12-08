@@ -1135,6 +1135,45 @@
   <data name="rsLootChecklistFilterEmpty" xml:space="preserve">
     <value>No targets match this filter.</value>
   </data>
+  <data name="rsLootFarmingMiniOverlay" xml:space="preserve">
+    <value>Mini farming overlay</value>
+  </data>
+  <data name="rsLootFarmingMiniOverlayCount" xml:space="preserve">
+    <value>Farming overlay ({0})</value>
+  </data>
+  <data name="rsLootFarmingPinTarget" xml:space="preserve">
+    <value>Pin/unpin for current farming run</value>
+  </data>
+  <data name="rsLootFarmingRemaining" xml:space="preserve">
+    <value>{0} left</value>
+  </data>
+  <data name="rsLootFarmingBossCount" xml:space="preserve">
+    <value>{0} target(s)</value>
+  </data>
+  <data name="rsLootFarmingScopePinned" xml:space="preserve">
+    <value>Pinned run</value>
+  </data>
+  <data name="rsLootFarmingScopeAllMissing" xml:space="preserve">
+    <value>All missing</value>
+  </data>
+  <data name="rsLootFarmingMarkDropped" xml:space="preserve">
+    <value>Mark acquired and remove</value>
+  </data>
+  <data name="rsLootFarmingAllDone" xml:space="preserve">
+    <value>All targets for this run have been acquired!</value>
+  </data>
+  <data name="rsLootFarmingNoPinned" xml:space="preserve">
+    <value>No targets pinned yet. Switch to "All missing" or pin 3-5 targets in the checklist.</value>
+  </data>
+  <data name="rsLootFarmingGeneralDrop" xml:space="preserve">
+    <value>World drop / Other sources</value>
+  </data>
+  <data name="rsLootFarmingToggleOpacity" xml:space="preserve">
+    <value>Cycle overlay opacity</value>
+  </data>
+  <data name="rsLootFarmingToggleTopmost" xml:space="preserve">
+    <value>Always on top</value>
+  </data>
   <data name="rsHotkeyConfig" xml:space="preserve">
     <value>Configure shortcut</value>
   </data>
