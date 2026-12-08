@@ -401,6 +401,12 @@ namespace D4Companion.ViewModels
             }
         }
 
+        private bool[] ClassFilters =>
+            [ToggleCore, ToggleBarbarian, ToggleDruid, ToggleNecromancer, TogglePaladin, ToggleRogue, ToggleSorcerer, ToggleSpiritborn, ToggleWarlock];
+
+        public int ActiveClassFilterCount => ClassFilters.Count(enabled => enabled);
+        public int ClassFilterCount => ClassFilters.Length;
+
         private bool _resettingClassFilters;
 
         private void ClassFilterChanged(string propertyName)
@@ -408,13 +414,13 @@ namespace D4Companion.ViewModels
             OnPropertyChanged(propertyName);
             if (_resettingClassFilters) return;
 
+            OnPropertyChanged(nameof(ActiveClassFilterCount));
             RefreshAffixViewFilter();
             _settingsManager.SaveSettings();
             ((RelayCommand)ResetClassFiltersCommand).NotifyCanExecuteChanged();
         }
 
-        private bool HasClassFiltersToReset() => !(ToggleCore && ToggleBarbarian && ToggleDruid && ToggleNecromancer
-            && TogglePaladin && ToggleRogue && ToggleSorcerer && ToggleSpiritborn && ToggleWarlock);
+        private bool HasClassFiltersToReset() => ActiveClassFilterCount < ClassFilterCount;
 
         private void ResetClassFilters()
         {
@@ -436,6 +442,7 @@ namespace D4Companion.ViewModels
                 _resettingClassFilters = false;
             }
 
+            OnPropertyChanged(nameof(ActiveClassFilterCount));
             RefreshAffixViewFilter();
             _settingsManager.SaveSettings();
             ((RelayCommand)ResetClassFiltersCommand).NotifyCanExecuteChanged();

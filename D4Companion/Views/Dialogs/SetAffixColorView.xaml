@@ -1,42 +1,38 @@
-﻿<UserControl x:Class="D4Companion.Views.Dialogs.SetAffixColorView"
+<UserControl x:Class="D4Companion.Views.Dialogs.SetAffixColorView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
-             xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
              xmlns:converters="clr-namespace:D4Companion.Converters"
-             xmlns:loc="clr-namespace:D4Companion.Localization;assembly=D4Companion.Localization"
-             xmlns:local="clr-namespace:D4Companion.Views.Dialogs"
-             mc:Ignorable="d" 
-             d:DesignHeight="450" d:DesignWidth="800">
+             xmlns:iconPacks="http://metro.mahapps.com/winfx/xaml/iconpacks"
+             xmlns:loc="clr-namespace:D4Companion.Localization;assembly=D4Companion.Localization">
     <UserControl.Resources>
-        <converters:ColorToSolidBrushConverter x:Key="ColorToSolidBrushConverter"/>
+        <converters:ColorToSolidBrushConverter x:Key="ColorToSolidBrushConverter" />
     </UserControl.Resources>
-    <Grid>
-        <Grid>
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
-            <Grid.RowDefinitions>
-                <RowDefinition Height="Auto"/>
-                <RowDefinition Height="Auto"/>
-                <RowDefinition Height="Auto"/>
-                <RowDefinition Height="Auto"/>
-            </Grid.RowDefinitions>
 
-            <ComboBox Grid.Row="0" Width="200" ItemsSource="{Binding Colors}" SelectedItem="{Binding SelectedColor}">
+    <StackPanel Width="382">
+        <HeaderedContentControl Style="{StaticResource UiSettingRow}" Header="{loc:LocExtension rsColorPalette}">
+            <ComboBox x:Name="ColorChoices" Width="224" MinHeight="34" ItemsSource="{Binding Colors}" SelectedItem="{Binding SelectedColor}"
+                      AutomationProperties.Name="{loc:LocExtension rsColorPalette}">
                 <ComboBox.ItemTemplate>
                     <DataTemplate>
-                        <StackPanel Orientation="Horizontal">
-                            <Border BorderThickness="0" Height="20" Width="20" 
-                                    Background="{Binding Value, Converter={StaticResource ColorToSolidBrushConverter}}"/>
-                            <TextBlock Margin="5 0 0 0" Text="{Binding Key}"/>
-                        </StackPanel>
+                        <DockPanel>
+                            <Border DockPanel.Dock="Left" Width="17" Height="17" BorderThickness="1" BorderBrush="{StaticResource UiInputEdge}"
+                                    Background="{Binding Value, Converter={StaticResource ColorToSolidBrushConverter}}" />
+                            <TextBlock DockPanel.Dock="Right" Text="{Binding Value}" Margin="8,0,0,0" VerticalAlignment="Center"
+                                       Foreground="{StaticResource UiMuted}" Typography.NumeralAlignment="Tabular" />
+                            <TextBlock Text="{Binding Key}" Margin="7,0,0,0" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                        </DockPanel>
                     </DataTemplate>
                 </ComboBox.ItemTemplate>
             </ComboBox>
-
-            <Button Grid.Row="1" Content="{loc:LocExtension rsCapDone}" Name="ButtonDone" HorizontalAlignment="Right" Margin="5"
-                    Command="{Binding SetAffixColorDoneCommand}" Click="ButtonDone_Click" Style="{DynamicResource MahApps.Styles.Button.Dialogs}" />
-        </Grid>
-    </Grid>
+        </HeaderedContentControl>
+        <Border Style="{StaticResource UiSettingsFooter}">
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <Button x:Name="ButtonCancel" Style="{StaticResource UiButton}" Margin="0,0,8,0" Visibility="Collapsed"
+                        Content="{loc:LocExtension rsCapCancel}" Click="ClosePicker_Click" />
+                <Button x:Name="ButtonDone" Style="{StaticResource UiPrimaryButton}"
+                        Tag="{x:Static iconPacks:PackIconMaterialKind.Check}" Content="{loc:LocExtension rsCapDone}"
+                        Command="{Binding SetAffixColorDoneCommand}" Click="ClosePicker_Click" />
+            </StackPanel>
+        </Border>
+    </StackPanel>
 </UserControl>

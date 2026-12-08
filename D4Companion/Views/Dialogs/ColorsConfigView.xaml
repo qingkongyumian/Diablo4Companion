@@ -1,135 +1,84 @@
 ﻿<UserControl x:Class="D4Companion.Views.Dialogs.ColorsConfigView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
-             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:converters="clr-namespace:D4Companion.Converters"
+             xmlns:iconPacks="http://metro.mahapps.com/winfx/xaml/iconpacks"
              xmlns:loc="clr-namespace:D4Companion.Localization;assembly=D4Companion.Localization"
-             xmlns:local="clr-namespace:D4Companion.Views.Dialogs"
              xmlns:mah="http://metro.mahapps.com/winfx/xaml/controls"
-             mah:DialogParticipation.Register="{Binding}"
-             mc:Ignorable="d" 
-             d:DesignHeight="250" d:DesignWidth="500">
+             mah:DialogParticipation.Register="{Binding}">
     <UserControl.Resources>
-        <converters:ColorToSolidBrushConverter x:Key="ColorToSolidBrushConverter"/>
+        <converters:ColorToSolidBrushConverter x:Key="ColorToSolidBrushConverter" />
+        <Style x:Key="ColorEditButton" TargetType="Button" BasedOn="{StaticResource UiButton}">
+            <Setter Property="MinHeight" Value="30" />
+            <Setter Property="Padding" Value="7,3" />
+            <Setter Property="Command" Value="{Binding SetAffixColorCommand}" />
+            <Setter Property="AutomationProperties.HelpText" Value="{loc:LocExtension rsColorEditHelp}" />
+            <Setter Property="ContentTemplate">
+                <Setter.Value>
+                    <DataTemplate>
+                        <StackPanel Orientation="Horizontal">
+                            <Border Width="16" Height="16" BorderThickness="1" BorderBrush="{StaticResource UiInputEdge}"
+                                    Background="{Binding Converter={StaticResource ColorToSolidBrushConverter}}" />
+                            <TextBlock Text="{Binding}" Margin="7,0" VerticalAlignment="Center"
+                                       Foreground="{StaticResource UiMuted}" Typography.NumeralAlignment="Tabular" />
+                            <TextBlock Text="{loc:LocExtension rsColorEdit}" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </DataTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
     </UserControl.Resources>
-    <Grid Margin="0 10 0 0">
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="*" />
-        </Grid.RowDefinitions>
-        <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="Auto" />
-            <ColumnDefinition Width="Auto" />
-        </Grid.ColumnDefinitions>
 
-        <Grid Grid.Row="0">
+    <StackPanel Width="548">
+        <TextBlock Text="{loc:LocExtension rsColorSettingsHelp}" Foreground="{StaticResource UiMuted}"
+                   TextWrapping="Wrap" Margin="0,0,0,11" />
+        <Grid>
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="12" />
+                <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
 
-            <Label Grid.Column="0" Width="20" Margin="2" Background="{Binding DefaultColorImplicit, Converter={StaticResource ColorToSolidBrushConverter}}">
-                <Label.InputBindings>
-                    <MouseBinding Command="{Binding Path=DataContext.SetAffixColorCommand, RelativeSource={RelativeSource AncestorType={x:Type local:ColorsConfigView}}}" CommandParameter="Implicit" MouseAction="LeftClick" />
-                </Label.InputBindings>
-            </Label>
-            <Label Grid.Column="1" Content="{loc:LocExtension rsCapImplicit}" />
+            <StackPanel>
+                <TextBlock Style="{StaticResource UiHeading}" Text="{loc:LocExtension rsCapAffixes}" Margin="0,0,0,6" />
+                <HeaderedContentControl Style="{StaticResource UiSettingRow}" Header="{loc:LocExtension rsCapImplicit}">
+                    <Button Style="{StaticResource ColorEditButton}" Content="{Binding DefaultColorImplicit}"
+                            AutomationProperties.Name="{loc:LocExtension rsCapImplicit}" CommandParameter="Implicit" />
+                </HeaderedContentControl>
+                <HeaderedContentControl Style="{StaticResource UiSettingRow}" Header="{loc:LocExtension rsColorNormalAffix}">
+                    <Button Style="{StaticResource ColorEditButton}" Content="{Binding DefaultColorNormal}"
+                            AutomationProperties.Name="{loc:LocExtension rsColorNormalAffix}" CommandParameter="Normal" />
+                </HeaderedContentControl>
+                <HeaderedContentControl Style="{StaticResource UiSettingRow}" Header="{loc:LocExtension rsCapGreater}">
+                    <Button Style="{StaticResource ColorEditButton}" Content="{Binding DefaultColorGreater}"
+                            AutomationProperties.Name="{loc:LocExtension rsCapGreater}" CommandParameter="Greater" />
+                </HeaderedContentControl>
+                <HeaderedContentControl Style="{StaticResource UiSettingRow}" Header="{loc:LocExtension rsCapTempered}">
+                    <Button Style="{StaticResource ColorEditButton}" Content="{Binding DefaultColorTempered}"
+                            AutomationProperties.Name="{loc:LocExtension rsCapTempered}" CommandParameter="Tempered" />
+                </HeaderedContentControl>
+            </StackPanel>
+            <StackPanel Grid.Column="2">
+                <TextBlock Style="{StaticResource UiHeading}" Text="{loc:LocExtension rsColorItemMarkers}" Margin="0,0,0,6" />
+                <HeaderedContentControl Style="{StaticResource UiSettingRow}" Header="{loc:LocExtension rsCapAspects}">
+                    <Button Style="{StaticResource ColorEditButton}" Content="{Binding DefaultColorAspects}"
+                            AutomationProperties.Name="{loc:LocExtension rsCapAspects}" CommandParameter="Aspects" />
+                </HeaderedContentControl>
+                <HeaderedContentControl Style="{StaticResource UiSettingRow}" Header="{loc:LocExtension rsCapUniques}">
+                    <Button Style="{StaticResource ColorEditButton}" Content="{Binding DefaultColorUniques}"
+                            AutomationProperties.Name="{loc:LocExtension rsCapUniques}" CommandParameter="Uniques" />
+                </HeaderedContentControl>
+                <HeaderedContentControl Style="{StaticResource UiSettingRow}" Header="{loc:LocExtension rsCapRunes}">
+                    <Button Style="{StaticResource ColorEditButton}" Content="{Binding DefaultColorRunes}"
+                            AutomationProperties.Name="{loc:LocExtension rsCapRunes}" CommandParameter="Runes" />
+                </HeaderedContentControl>
+            </StackPanel>
         </Grid>
 
-        <Grid Grid.Row="1">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
-
-            <Label Grid.Column="0" Width="20" Margin="2" Background="{Binding DefaultColorNormal, Converter={StaticResource ColorToSolidBrushConverter}}">
-                <Label.InputBindings>
-                    <MouseBinding Command="{Binding Path=DataContext.SetAffixColorCommand, RelativeSource={RelativeSource AncestorType={x:Type local:ColorsConfigView}}}" CommandParameter="Normal" MouseAction="LeftClick" />
-                </Label.InputBindings>
-            </Label>
-            <Label Grid.Column="1" Content="{loc:LocExtension rsCapNormal}" />
-        </Grid>
-
-        <Grid Grid.Row="2">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
-
-            <Label Grid.Column="0" Width="20" Margin="2" Background="{Binding DefaultColorGreater, Converter={StaticResource ColorToSolidBrushConverter}}">
-                <Label.InputBindings>
-                    <MouseBinding Command="{Binding Path=DataContext.SetAffixColorCommand, RelativeSource={RelativeSource AncestorType={x:Type local:ColorsConfigView}}}" CommandParameter="Greater" MouseAction="LeftClick" />
-                </Label.InputBindings>
-            </Label>
-            <Label Grid.Column="1" Content="{loc:LocExtension rsCapGreater}" />
-        </Grid>
-
-        <Grid Grid.Row="3">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
-
-            <Label Grid.Column="0" Width="20" Margin="2" Background="{Binding DefaultColorTempered, Converter={StaticResource ColorToSolidBrushConverter}}">
-                <Label.InputBindings>
-                    <MouseBinding Command="{Binding Path=DataContext.SetAffixColorCommand, RelativeSource={RelativeSource AncestorType={x:Type local:ColorsConfigView}}}" CommandParameter="Tempered" MouseAction="LeftClick" />
-                </Label.InputBindings>
-            </Label>
-            <Label Grid.Column="1" Content="{loc:LocExtension rsCapTempered}" />
-        </Grid>
-
-        <Grid Grid.Row="4">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
-
-            <Label Grid.Column="0" Width="20" Margin="2" Background="{Binding DefaultColorAspects, Converter={StaticResource ColorToSolidBrushConverter}}">
-                <Label.InputBindings>
-                    <MouseBinding Command="{Binding Path=DataContext.SetAffixColorCommand, RelativeSource={RelativeSource AncestorType={x:Type local:ColorsConfigView}}}" CommandParameter="Aspects" MouseAction="LeftClick" />
-                </Label.InputBindings>
-            </Label>
-            <Label Grid.Column="1" Content="{loc:LocExtension rsCapAspects}" />
-        </Grid>
-
-        <Grid Grid.Row="5">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
-
-            <Label Grid.Column="0" Width="20" Margin="2" Background="{Binding DefaultColorUniques, Converter={StaticResource ColorToSolidBrushConverter}}">
-                <Label.InputBindings>
-                    <MouseBinding Command="{Binding Path=DataContext.SetAffixColorCommand, RelativeSource={RelativeSource AncestorType={x:Type local:ColorsConfigView}}}" CommandParameter="Uniques" MouseAction="LeftClick" />
-                </Label.InputBindings>
-            </Label>
-            <Label Grid.Column="1" Content="{loc:LocExtension rsCapUniques}" />
-        </Grid>
-
-        <Grid Grid.Row="6">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
-
-            <Label Grid.Column="0" Width="20" Margin="2" Background="{Binding DefaultColorRunes, Converter={StaticResource ColorToSolidBrushConverter}}">
-                <Label.InputBindings>
-                    <MouseBinding Command="{Binding Path=DataContext.SetAffixColorCommand, RelativeSource={RelativeSource AncestorType={x:Type local:ColorsConfigView}}}" CommandParameter="Runes" MouseAction="LeftClick" />
-                </Label.InputBindings>
-            </Label>
-            <Label Grid.Column="1" Content="{loc:LocExtension rsCapRunes}" />
-        </Grid>
-
-        <StackPanel Grid.Row="7" Grid.Column="1" Orientation="Horizontal" Margin="0 5 0 5" HorizontalAlignment="Right">
-            <Button Content="{loc:LocExtension rsCapDone}" Name="ButtonDone" Command="{Binding ColorsConfigDoneCommand}" Click="ButtonDone_Click" Style="{DynamicResource MahApps.Styles.Button.Dialogs}" />
-        </StackPanel>
-    </Grid>
+        <Border Style="{StaticResource UiSettingsFooter}">
+            <Button x:Name="ButtonDone" HorizontalAlignment="Right" Style="{StaticResource UiPrimaryButton}"
+                    Tag="{x:Static iconPacks:PackIconMaterialKind.Check}" Content="{loc:LocExtension rsCapDone}"
+                    Command="{Binding ColorsConfigDoneCommand}" Click="ButtonDone_Click" />
+        </Border>
+    </StackPanel>
 </UserControl>

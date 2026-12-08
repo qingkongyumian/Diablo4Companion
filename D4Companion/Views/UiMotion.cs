@@ -27,8 +27,11 @@ namespace D4Companion.Views
                         return;
 
                     e.Handled = true;
-                    if (!e.IsRepeat)
+                    if (!e.IsRepeat && dialog.IsHitTestVisible)
+                    {
+                        dialog.IsHitTestVisible = false;
                         await window.HideMetroDialogAsync(dialog);
+                    }
                 };
             }
 

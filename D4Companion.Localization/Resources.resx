@@ -1307,12 +1307,60 @@
     <value>Avoid selected</value>
   </data>
   <data name="rsWorkspaceCatalogShortcuts" xml:space="preserve">
-    <value>↑ ↓ Browse terms     Enter or double-click to edit</value>
+    <value>Ctrl+F Search     ↑ ↓ Browse     Enter or double-click to edit</value>
   </data>
   <data name="rsWorkspaceChecklistHelp" xml:space="preserve">
     <value>Track what you still need for a build and mark items as acquired.</value>
   </data>
   <data name="rsWorkspaceGuideHelp" xml:space="preserve">
     <value>Find unique items and aspects, check their sources, and save favorites.</value>
+  </data>
+  <data name="rsOverlayDisplaySection" xml:space="preserve">
+    <value>Display</value>
+  </data>
+  <data name="rsOverlayItemSection" xml:space="preserve">
+    <value>Item markers</value>
+  </data>
+  <data name="rsOverlayRecognitionSection" xml:space="preserve">
+    <value>Recognition</value>
+  </data>
+  <data name="rsOverlayPositionHelp" xml:space="preserve">
+    <value>Position relative to the game window. 0 starts at the left or top edge; 1000 reaches the right or bottom edge.</value>
+  </data>
+  <data name="rsOverlayPositionX" xml:space="preserve">
+    <value>Horizontal overlay icon position</value>
+  </data>
+  <data name="rsOverlayPositionY" xml:space="preserve">
+    <value>Vertical overlay icon position</value>
+  </data>
+  <data name="rsOverlayMarkerModeHelp" xml:space="preserve">
+    <value>Choose whether red affix and aspect markers appear in the overlay.</value>
+  </data>
+  <data name="rsOverlayShowAllMarkers" xml:space="preserve">
+    <value>Show all markers</value>
+  </data>
+  <data name="rsOverlayHideUnwantedMarkers" xml:space="preserve">
+    <value>Hide red markers</value>
+  </data>
+  <data name="rsColorNormalAffix" xml:space="preserve">
+    <value>Normal affix</value>
+  </data>
+  <data name="rsColorItemMarkers" xml:space="preserve">
+    <value>Item markers</value>
+  </data>
+  <data name="rsColorSettingsHelp" xml:space="preserve">
+    <value>Choose the default overlay marker color for each category.</value>
+  </data>
+  <data name="rsColorEditHelp" xml:space="preserve">
+    <value>Opens the color picker for this category.</value>
+  </data>
+  <data name="rsColorEdit" xml:space="preserve">
+    <value>Edit</value>
+  </data>
+  <data name="rsColorPalette" xml:space="preserve">
+    <value>Marker color</value>
+  </data>
+  <data name="rsWorkspaceSearchHelp" xml:space="preserve">
+    <value>Focus the catalog search (Ctrl+F).</value>
   </data>
 </root>

@@ -2,6 +2,7 @@
 using MahApps.Metro.Controls;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Threading;
 
 namespace D4Companion.Views.Dialogs
 {
@@ -10,15 +11,26 @@ namespace D4Companion.Views.Dialogs
     /// </summary>
     public partial class SetAffixColorView : UserControl
     {
-        public SetAffixColorView()
+        public SetAffixColorView() : this(allowsCancel: false)
         {
-            InitializeComponent();
         }
 
-        private async void ButtonDone_Click(object sender, RoutedEventArgs e)
+        internal SetAffixColorView(bool allowsCancel)
         {
-            var dialog = (sender as DependencyObject).TryFindParent<BaseMetroDialog>();
-            await (Application.Current.MainWindow as MetroWindow).HideMetroDialogAsync(dialog);
+            InitializeComponent();
+            ButtonCancel.Visibility = allowsCancel ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        private async void ClosePicker_Click(object sender, RoutedEventArgs e)
+        {
+            if (this.TryFindParent<BaseMetroDialog>() is not { IsHitTestVisible: true } dialog
+                || Application.Current.MainWindow is not MetroWindow window)
+                return;
+
+            dialog.IsHitTestVisible = false;
+            // Button.Command runs after Click, so let it record the choice before unloading.
+            await Dispatcher.Yield(DispatcherPriority.Input);
+            await window.HideMetroDialogAsync(dialog);
         }
     }
 }

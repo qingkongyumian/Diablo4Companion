@@ -23,6 +23,20 @@ namespace D4Companion.Views
             bool compact = e.NewSize.Height < 440;
             WorkbenchHeader.Height = compact ? 50 : 78;
             WorkbenchShortcuts.Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
+            CompactClassDisclosure.Visibility = compact ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        private void CanFindCatalog(object sender, CanExecuteRoutedEventArgs e)
+        {
+            e.CanExecute = TextBoxFilterAffix.IsVisible;
+            e.Handled = true;
+        }
+
+        private void FindCatalog(object sender, ExecutedRoutedEventArgs e)
+        {
+            TextBoxFilterAffix.Focus();
+            TextBoxFilterAffix.SelectAll();
+            e.Handled = true;
         }
 
         private void ClassFilterKeyUp(object sender, KeyEventArgs e)

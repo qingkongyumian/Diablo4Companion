@@ -49,6 +49,7 @@ namespace D4Companion.ViewModels.Dialogs
 
         public ICommand CloseCommand { get; }
         public ICommand SetAffixColorDoneCommand { get; }
+        public bool WasApplied { get; private set; }
 
         public KeyValuePair<string, Color> SelectedColor
         {
@@ -70,6 +71,7 @@ namespace D4Companion.ViewModels.Dialogs
 
         private void SetAffixColorDoneExecute()
         {
+            WasApplied = true;
             CloseCommand.Execute(this);
         }
 
@@ -84,8 +86,14 @@ namespace D4Companion.ViewModels.Dialogs
             Colors.Clear();
             Colors.AddRange(GetColors());
 
-            string colorName = _colors.FirstOrDefault(c => c.Value == _currentColor).Key ?? string.Empty;
-            SelectedColor = new KeyValuePair<string, Color>(colorName, _currentColor);
+            var current = Colors.FirstOrDefault(c => c.Value == _currentColor);
+            if (current.Key == null)
+            {
+                current = new KeyValuePair<string, Color>(_currentColor.ToString(), _currentColor);
+                Colors.Insert(0, current);
+            }
+
+            SelectedColor = current;
         }
 
         private IEnumerable<KeyValuePair<string, Color>> GetColors()

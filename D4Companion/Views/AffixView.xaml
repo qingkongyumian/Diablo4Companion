@@ -13,6 +13,12 @@
              SizeChanged="UpdateWorkbenchSize"
              mc:Ignorable="d" 
              d:DesignHeight="450" d:DesignWidth="800">
+    <UserControl.InputBindings>
+        <KeyBinding Key="F" Modifiers="Control" Command="ApplicationCommands.Find" />
+    </UserControl.InputBindings>
+    <UserControl.CommandBindings>
+        <CommandBinding Command="ApplicationCommands.Find" CanExecute="CanFindCatalog" Executed="FindCatalog" />
+    </UserControl.CommandBindings>
     <UserControl.Resources>
         <converters:AffixIdToDescriptionConverter x:Key="AffixIdToDescriptionConverter"/>
         <converters:AspectIdToDescriptionConverter x:Key="AspectIdToDescriptionConverter"/>
@@ -537,7 +543,8 @@
                                      Background="{StaticResource UiPressed}" BorderBrush="{StaticResource UiInputEdge}"
                                      Text="{Binding AffixTextFilter, UpdateSourceTrigger=PropertyChanged}"
                                      mah:TextBoxHelper.Watermark="{loc:LocExtension rsAffixSearch}" mah:TextBoxHelper.ClearTextButton="True"
-                                     AutomationProperties.Name="{loc:LocExtension rsAffixSearch}" />
+                                     AutomationProperties.Name="{loc:LocExtension rsAffixSearch}"
+                                     ToolTip="{loc:LocExtension rsWorkspaceSearchHelp}" />
                             <iconPacks:PackIconMaterial Kind="Magnify" Width="16" Height="16" Margin="8,0,0,0"
                                                         HorizontalAlignment="Left" VerticalAlignment="Center" IsHitTestVisible="False"
                                                         Foreground="{StaticResource UiBronze}" />
@@ -546,7 +553,37 @@
                                 BorderBrush="{StaticResource UiBorder}" BorderThickness="0,0,0,1"
                                 Visibility="{Binding IsClassTabActive, Converter={x:Static converters:BooleanToVisibilityConverter.Instance}}">
                             <DockPanel>
+                                <ToggleButton x:Name="CompactClassDisclosure" DockPanel.Dock="Top" Style="{StaticResource UiToggle}"
+                                              Visibility="Collapsed" HorizontalAlignment="Left" Margin="0,0,0,3" MinHeight="26" Padding="7,3"
+                                              AutomationProperties.Name="{Binding Text, ElementName=CompactClassCaption}">
+                                    <StackPanel Orientation="Horizontal">
+                                        <iconPacks:PackIconMaterial Kind="FilterOutline" Width="13" Height="13" Margin="0,0,6,0"
+                                                                    Foreground="{StaticResource UiBronze}" VerticalAlignment="Center" />
+                                        <TextBlock x:Name="CompactClassCaption" VerticalAlignment="Center">
+                                            <TextBlock.Text>
+                                                <MultiBinding StringFormat="{}{0} ({1}/{2})">
+                                                    <Binding Source="{x:Static loc:TranslationSource.Instance}" Path="[rsAffixClassFilters]" />
+                                                    <Binding Path="ActiveClassFilterCount" />
+                                                    <Binding Path="ClassFilterCount" />
+                                                </MultiBinding>
+                                            </TextBlock.Text>
+                                        </TextBlock>
+                                    </StackPanel>
+                                </ToggleButton>
                                 <WrapPanel PreviewKeyUp="ClassFilterKeyUp" AutomationProperties.Name="{loc:LocExtension rsAffixClassFilters}">
+                                    <WrapPanel.Style>
+                                        <Style TargetType="WrapPanel">
+                                            <Style.Triggers>
+                                                <MultiDataTrigger>
+                                                    <MultiDataTrigger.Conditions>
+                                                        <Condition Binding="{Binding Visibility, ElementName=CompactClassDisclosure}" Value="Visible" />
+                                                        <Condition Binding="{Binding IsChecked, ElementName=CompactClassDisclosure}" Value="False" />
+                                                    </MultiDataTrigger.Conditions>
+                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                </MultiDataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </WrapPanel.Style>
                                     <ToggleButton x:Name="CoreFilter" Style="{StaticResource UiClassTile}" Margin="0,0,4,3"
                                                   IsChecked="{Binding ToggleCore, Mode=TwoWay}" Content="{loc:LocExtension rsCapCore}"
                                                   Tag="{x:Static iconPacks:PackIconMaterialKind.AllInclusive}" AutomationProperties.Name="{loc:LocExtension rsCapCore}" />

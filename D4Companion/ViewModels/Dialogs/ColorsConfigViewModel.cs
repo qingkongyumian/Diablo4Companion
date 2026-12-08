@@ -1,11 +1,13 @@
 ﻿using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using D4Companion.Interfaces;
+using D4Companion.Localization;
 using D4Companion.Views;
 using D4Companion.Views.Dialogs;
 using MahApps.Metro.Controls.Dialogs;
 using Microsoft.Extensions.DependencyInjection;
 using System;
+using System.Threading.Tasks;
 using System.Windows.Input;
 using System.Windows.Media;
 
@@ -29,7 +31,7 @@ namespace D4Companion.ViewModels.Dialogs
             // Init view commands
             CloseCommand = new RelayCommand<ColorsConfigViewModel>(closeHandler);
             ColorsConfigDoneCommand = new RelayCommand(ColorsConfigDoneExecute);
-            SetAffixColorCommand = new RelayCommand<string>(SetAffixColorExecute);
+            SetAffixColorCommand = new AsyncRelayCommand<string>(SetAffixColorAsync);
         }
 
         #endregion
@@ -143,25 +145,30 @@ namespace D4Companion.ViewModels.Dialogs
             CloseCommand.Execute(this);
         }
 
-        private async void SetAffixColorExecute(string? affixType)
+        private async Task SetAffixColorAsync(string? affixType)
         {
-            Color currentColor = string.IsNullOrWhiteSpace(affixType) ? DefaultColorNormal :
-                affixType.Equals("Implicit") ? DefaultColorImplicit :
-                affixType.Equals("Normal") ? DefaultColorNormal :
-                affixType.Equals("Greater") ? DefaultColorGreater :
-                affixType.Equals("Tempered") ? DefaultColorTempered :
-                affixType.Equals("Aspects") ? DefaultColorAspects :
-                affixType.Equals("Uniques") ? DefaultColorUniques :
-                affixType.Equals("Runes") ? DefaultColorRunes : DefaultColorNormal;
+            Color currentColor = affixType switch
+            {
+                "Implicit" => DefaultColorImplicit,
+                "Greater" => DefaultColorGreater,
+                "Tempered" => DefaultColorTempered,
+                "Aspects" => DefaultColorAspects,
+                "Uniques" => DefaultColorUniques,
+                "Runes" => DefaultColorRunes,
+                _ => DefaultColorNormal
+            };
 
-            var setAffixColorDialog = UiMotion.CreateDialog("Set affix color");
+            var setAffixColorDialog = UiMotion.CreateDialog(TranslationSource.Instance["rsTrackingEditColors"], closeOnEscape: true);
             var dataContext = new SetAffixTypeColorViewModel(async instance =>
             {
                 await setAffixColorDialog.WaitUntilUnloadedAsync();
             }, currentColor);
-            setAffixColorDialog.Content = new SetAffixColorView() { DataContext = dataContext };
+            setAffixColorDialog.Content = new SetAffixColorView(allowsCancel: true) { DataContext = dataContext };
             await _dialogCoordinator.ShowMetroDialogAsync(this, setAffixColorDialog);
             await setAffixColorDialog.WaitUntilUnloadedAsync();
+
+            if (!dataContext.WasApplied || dataContext.SelectedColor.Value == currentColor)
+                return;
 
             switch (affixType)
             {
@@ -189,8 +196,6 @@ namespace D4Companion.ViewModels.Dialogs
                 default:
                     break;
             }
-
-            _settingsManager.SaveSettings();
         }
 
         #endregion

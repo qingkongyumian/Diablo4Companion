@@ -482,7 +482,7 @@ namespace D4Companion.ViewModels
 
         private async void SetColorsExecute()
         {
-            var colorsConfigDialog = UiMotion.CreateDialog("Default colors config");
+            var colorsConfigDialog = UiMotion.CreateDialog(TranslationSource.Instance["rsCapManageColors"], closeOnEscape: true);
             var dataContext = new ColorsConfigViewModel(async instance =>
             {
                 await colorsConfigDialog.WaitUntilUnloadedAsync();
@@ -510,7 +510,7 @@ namespace D4Companion.ViewModels
 
         private async void SetOverlayConfigExecute()
         {
-            var overlayConfigDialog = UiMotion.CreateDialog("Overlay config");
+            var overlayConfigDialog = UiMotion.CreateDialog(TranslationSource.Instance["rsCapOverlayConfig"], closeOnEscape: true);
             var dataContext = new OverlayConfigViewModel(async instance =>
             {
                 await overlayConfigDialog.WaitUntilUnloadedAsync();

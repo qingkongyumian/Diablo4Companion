@@ -325,7 +325,7 @@
     <value>选择覆盖标记样式。</value>
   </data>
   <data name="rsTooltipOverlayFontSize" xml:space="preserve">
-    <value>设置覆盖消息的字号</value>
+    <value>设置浮层提示文字的大小。</value>
   </data>
   <data name="rsTooltipOverlayIconLocation" xml:space="preserve">
     <value>设置活动时屏幕覆盖图标的位置。</value>
@@ -391,7 +391,7 @@
     <value>字号</value>
   </data>
   <data name="rsCapOverlayIconLocation" xml:space="preserve">
-    <value>覆盖图标位置</value>
+    <value>浮层图标位置</value>
   </data>
   <data name="rsTooltipSetControllerImages" xml:space="preserve">
     <value>设置控制器图片。</value>
@@ -1327,12 +1327,60 @@
     <value>避开所选词缀</value>
   </data>
   <data name="rsWorkspaceCatalogShortcuts" xml:space="preserve">
-    <value>↑ ↓ 浏览词条    Enter 或双击打开编辑</value>
+    <value>Ctrl+F 搜索    ↑ ↓ 浏览词条    Enter 或双击打开编辑</value>
   </data>
   <data name="rsWorkspaceChecklistHelp" xml:space="preserve">
     <value>按配装预设查看缺件，可勾选已获得，也可打开对应的掉落来源。</value>
   </data>
   <data name="rsWorkspaceGuideHelp" xml:space="preserve">
     <value>查找暗金与威能，核对掉落来源，也可收藏刷装目标。</value>
+  </data>
+  <data name="rsOverlayDisplaySection" xml:space="preserve">
+    <value>显示</value>
+  </data>
+  <data name="rsOverlayItemSection" xml:space="preserve">
+    <value>物品标记</value>
+  </data>
+  <data name="rsOverlayRecognitionSection" xml:space="preserve">
+    <value>识别</value>
+  </data>
+  <data name="rsOverlayPositionHelp" xml:space="preserve">
+    <value>以游戏窗口为基准。0 对应左边缘或上边缘，1000 对应右边缘或下边缘。</value>
+  </data>
+  <data name="rsOverlayPositionX" xml:space="preserve">
+    <value>浮层图标水平位置</value>
+  </data>
+  <data name="rsOverlayPositionY" xml:space="preserve">
+    <value>浮层图标垂直位置</value>
+  </data>
+  <data name="rsOverlayMarkerModeHelp" xml:space="preserve">
+    <value>选择是否显示浮层中红色的词缀和威能标记。</value>
+  </data>
+  <data name="rsOverlayShowAllMarkers" xml:space="preserve">
+    <value>显示全部标记</value>
+  </data>
+  <data name="rsOverlayHideUnwantedMarkers" xml:space="preserve">
+    <value>隐藏红色标记</value>
+  </data>
+  <data name="rsColorNormalAffix" xml:space="preserve">
+    <value>普通词缀</value>
+  </data>
+  <data name="rsColorItemMarkers" xml:space="preserve">
+    <value>物品标记</value>
+  </data>
+  <data name="rsColorSettingsHelp" xml:space="preserve">
+    <value>为各类别选择浮层标记的默认颜色。</value>
+  </data>
+  <data name="rsColorEditHelp" xml:space="preserve">
+    <value>打开此类别的颜色选择器。</value>
+  </data>
+  <data name="rsColorEdit" xml:space="preserve">
+    <value>编辑</value>
+  </data>
+  <data name="rsColorPalette" xml:space="preserve">
+    <value>标记颜色</value>
+  </data>
+  <data name="rsWorkspaceSearchHelp" xml:space="preserve">
+    <value>聚焦词条搜索（Ctrl+F）。</value>
   </data>
 </root>

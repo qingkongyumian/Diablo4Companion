@@ -1,6 +1,7 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:iconPacks="http://metro.mahapps.com/winfx/xaml/iconpacks"
+                    xmlns:loc="clr-namespace:D4Companion.Localization;assembly=D4Companion.Localization"
                     xmlns:mah="http://metro.mahapps.com/winfx/xaml/controls"
                     xmlns:views="clr-namespace:D4Companion.Views"
                     xmlns:system="clr-namespace:System;assembly=mscorlib"
@@ -96,13 +97,16 @@
                             <StackPanel Margin="0,0,12,0" VerticalAlignment="Center">
                                 <TextBlock Text="{TemplateBinding Header}" Foreground="{StaticResource UiInk}"
                                            FontWeight="SemiBold" TextWrapping="Wrap" />
-                                <TextBlock Text="{TemplateBinding Tag}" Foreground="{StaticResource UiMuted}"
+                                <TextBlock x:Name="Description" Text="{TemplateBinding Tag}" Foreground="{StaticResource UiMuted}"
                                            Margin="0,3,0,0" TextWrapping="Wrap" />
                             </StackPanel>
                             <ContentPresenter Grid.Column="1" ContentSource="Content" VerticalAlignment="Center" />
                         </Grid>
                     </Border>
                     <ControlTemplate.Triggers>
+                        <Trigger Property="Tag" Value="{x:Null}">
+                            <Setter TargetName="Description" Property="Visibility" Value="Collapsed" />
+                        </Trigger>
                         <Trigger Property="IsKeyboardFocusWithin" Value="True">
                             <Setter TargetName="Surface" Property="BorderBrush" Value="{StaticResource UiBronze}" />
                         </Trigger>
@@ -111,6 +115,24 @@
             </Setter.Value>
         </Setter>
     </Style>
+
+    <DataTemplate x:Key="UiSigilModeName">
+        <TextBlock>
+            <TextBlock.Style>
+                <Style TargetType="TextBlock">
+                    <Setter Property="Text" Value="{Binding}" />
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding}" Value="Whitelisting">
+                            <Setter Property="Text" Value="{loc:LocExtension rsTrackingSigilAllowlist}" />
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding}" Value="Blacklisting">
+                            <Setter Property="Text" Value="{loc:LocExtension rsTrackingSigilBlocklist}" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </TextBlock.Style>
+        </TextBlock>
+    </DataTemplate>
 
     <Style x:Key="UiSettingsFooter" TargetType="Border">
         <Setter Property="BorderBrush" Value="{StaticResource UiRule}" />

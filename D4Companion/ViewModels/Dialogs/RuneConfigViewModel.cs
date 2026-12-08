@@ -87,7 +87,7 @@ namespace D4Companion.ViewModels.Dialogs
 
         private async void SetColorsExecute()
         {
-            var colorsConfigDialog = UiMotion.CreateDialog(TranslationSource.Instance["rsCapManageColors"]);
+            var colorsConfigDialog = UiMotion.CreateDialog(TranslationSource.Instance["rsCapManageColors"], closeOnEscape: true);
             var dataContext = new ColorsConfigViewModel(async instance =>
             {
                 await colorsConfigDialog.WaitUntilUnloadedAsync();
