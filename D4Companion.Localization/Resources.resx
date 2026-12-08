@@ -130,6 +130,12 @@
   <data name="rsTooltipRemovePreset" xml:space="preserve">
     <value>Remove preset</value>
   </data>
+  <data name="rsAffixDeletePreset" xml:space="preserve">
+    <value>Delete preset</value>
+  </data>
+  <data name="rsAffixDeletePresetConfirm" xml:space="preserve">
+    <value>Delete the preset “{0}” and its checklist progress?</value>
+  </data>
   <data name="rsTooltipSetAffix" xml:space="preserve">
     <value>Set affix</value>
   </data>
@@ -743,7 +749,7 @@
     <value>Minimal Affix Value Filter</value>
   </data>
   <data name="rsTooltipMinimalAffixValues" xml:space="preserve">
-    <value>Enables a filter to set a minimal value for affixes.</value>
+    <value>When enabled, affixes below their saved minimum values fail the value filter.</value>
   </data>
   <data name="rsTooltipResetMinimalAffixValues" xml:space="preserve">
     <value>Reset all filter values.</value>
@@ -1218,5 +1224,95 @@
   </data>
   <data name="rsRuneSettings" xml:space="preserve">
     <value>Rune settings</value>
+  </data>
+  <data name="rsWorkspaceWorkbench" xml:space="preserve">
+    <value>Build workbench</value>
+  </data>
+  <data name="rsWorkspaceManagePresets" xml:space="preserve">
+    <value>Manage presets</value>
+  </data>
+  <data name="rsWorkspaceTracked" xml:space="preserve">
+    <value>Tracked items</value>
+  </data>
+  <data name="rsWorkspaceNoTracked" xml:space="preserve">
+    <value>No tracked items here. Add a term from the catalog.</value>
+  </data>
+  <data name="rsWorkspaceTrackingColor" xml:space="preserve">
+    <value>Edit tracking color</value>
+  </data>
+  <data name="rsWorkspaceCatalog" xml:space="preserve">
+    <value>Term catalog</value>
+  </data>
+  <data name="rsWorkspaceNoMatches" xml:space="preserve">
+    <value>No matches. Try another term or change the filters.</value>
+  </data>
+  <data name="rsWorkspaceDashboardSources" xml:space="preserve">
+    <value>Capture sources</value>
+  </data>
+  <data name="rsWorkspaceDashboardPosition" xml:space="preserve">
+    <value>Capture and overlay positions</value>
+  </data>
+  <data name="rsWorkspaceNoTradeItems" xml:space="preserve">
+    <value>Add an item to begin tracking trade matches.</value>
+  </data>
+  <data name="rsWorkspaceTrackingSettings" xml:space="preserve">
+    <value>Tracking settings</value>
+  </data>
+  <data name="rsWorkspaceTrackingSettingsHelp" xml:space="preserve">
+    <value>Configure overlay tracking for the currently selected category.</value>
+  </data>
+  <data name="rsWorkspaceClassesHelp" xml:space="preserve">
+    <value>Include every class and class-neutral entries in the catalog.</value>
+  </data>
+  <data name="rsWorkspaceOverlayHelp" xml:space="preserve">
+    <value>Toggle in-game highlights for items matched by your active build preset.</value>
+  </data>
+  <data name="rsWorkspaceCatalogLanguage" xml:space="preserve">
+    <value>Item and affix language</value>
+  </data>
+  <data name="rsWorkspaceCatalogLanguageHelp" xml:space="preserve">
+    <value>Choose the language of item and affix names. Companion's display language is in Settings.</value>
+  </data>
+  <data name="rsWorkspaceRangedSlot" xml:space="preserve">
+    <value>Ranged</value>
+  </data>
+  <data name="rsTrackingSelectBuilds" xml:space="preserve">
+    <value>Select builds</value>
+  </data>
+  <data name="rsTrackingMultiBuildHelp" xml:space="preserve">
+    <value>Compare matches across the builds you select.</value>
+  </data>
+  <data name="rsTrackingEditColors" xml:space="preserve">
+    <value>Edit colors</value>
+  </data>
+  <data name="rsTrackingResetMinimums" xml:space="preserve">
+    <value>Reset minimums</value>
+  </data>
+  <data name="rsTrackingResetMinimumsConfirm" xml:space="preserve">
+    <value>Clear all saved affix minimums? This affects all builds. Your tracked affixes will stay in their presets.</value>
+  </data>
+  <data name="rsTrackingChangesSaved" xml:space="preserve">
+    <value>Changes are saved as you make them.</value>
+  </data>
+  <data name="rsTrackingSigilMode" xml:space="preserve">
+    <value>Sigil affix mode</value>
+  </data>
+  <data name="rsTrackingSigilModeHelp" xml:space="preserve">
+    <value>Choose whether the selected sigil affixes are ones to keep or avoid.</value>
+  </data>
+  <data name="rsTrackingSigilAllowlist" xml:space="preserve">
+    <value>Keep selected</value>
+  </data>
+  <data name="rsTrackingSigilBlocklist" xml:space="preserve">
+    <value>Avoid selected</value>
+  </data>
+  <data name="rsWorkspaceCatalogShortcuts" xml:space="preserve">
+    <value>↑ ↓ Browse terms     Enter or double-click to edit</value>
+  </data>
+  <data name="rsWorkspaceChecklistHelp" xml:space="preserve">
+    <value>Track what you still need for a build and mark items as acquired.</value>
+  </data>
+  <data name="rsWorkspaceGuideHelp" xml:space="preserve">
+    <value>Find unique items and aspects, check their sources, and save favorites.</value>
   </data>
 </root>

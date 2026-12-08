@@ -5,6 +5,7 @@ using D4Companion.Entities;
 using D4Companion.Interfaces;
 using D4Companion.Localization;
 using D4Companion.Messages;
+using D4Companion.Views;
 using D4Companion.Views.Dialogs;
 using MahApps.Metro.Controls.Dialogs;
 using Microsoft.Extensions.DependencyInjection;
@@ -199,7 +200,7 @@ namespace D4Companion.ViewModels.Dialogs
 
         private async void KeyBindingConfigExecute(object? obj)
         {
-            var hotkeyConfigDialog = new CustomDialog() { Title = TranslationSource.Instance["rsHotkeyConfig"] };
+            var hotkeyConfigDialog = UiMotion.CreateDialog(TranslationSource.Instance["rsHotkeyConfig"]);
             var dataContext = new HotkeyConfigViewModel(async instance =>
             {
                 await hotkeyConfigDialog.WaitUntilUnloadedAsync();

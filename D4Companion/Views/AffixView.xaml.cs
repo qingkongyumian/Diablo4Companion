@@ -1,7 +1,7 @@
-﻿using D4Companion.ViewModels;
+using D4Companion.ViewModels;
+using D4Companion.ViewModels.Entities;
+using MahApps.Metro.Controls;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Win32;
-using System;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
@@ -10,16 +10,19 @@ using System.Windows.Threading;
 
 namespace D4Companion.Views
 {
-    /// <summary>
-    /// Interaction logic for AffixView.xaml
-    /// </summary>
     public partial class AffixView : UserControl
     {
         public AffixView()
         {
             DataContext = App.Current.Services.GetRequiredService<AffixViewModel>();
-
             InitializeComponent();
+        }
+
+        private void UpdateWorkbenchSize(object sender, SizeChangedEventArgs e)
+        {
+            bool compact = e.NewSize.Height < 440;
+            WorkbenchHeader.Height = compact ? 50 : 78;
+            WorkbenchShortcuts.Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
         }
 
         private void ClassFilterKeyUp(object sender, KeyEventArgs e)
@@ -27,7 +30,6 @@ namespace D4Companion.Views
             if (e.Key != Key.Space || Keyboard.FocusedElement is not ToggleButton button)
                 return;
 
-            // The result list refresh can move focus while the toggle is committing its binding.
             Dispatcher.InvokeAsync(() =>
             {
                 if (button.IsVisible && button.IsEnabled && Window.GetWindow(this)?.IsActive == true)
@@ -35,17 +37,42 @@ namespace D4Companion.Views
             }, DispatcherPriority.Input);
         }
 
-        private void TextBoxPresetName_GotFocus(object sender, RoutedEventArgs e)
+        private void CatalogKeyDown(object sender, KeyEventArgs e)
         {
-            TextBoxPresetNameWatermark.Visibility = Visibility.Collapsed;
+            if (e.Key == Key.Enter && e.OriginalSource is ListBox or ListBoxItem
+                && sender is ListBox { SelectedItem: { } item } && OpenTerm(item))
+                e.Handled = true;
         }
 
-        private void TextBoxPresetName_LostFocus(object sender, RoutedEventArgs e)
+        private void CatalogDoubleClick(object sender, MouseButtonEventArgs e)
         {
-            if (string.IsNullOrWhiteSpace(TextBoxPresetName.Text))
+            if (e.ChangedButton == MouseButton.Left && sender is ListBox list
+                && e.OriginalSource is DependencyObject source
+                && ItemsControl.ContainerFromElement(list, source) is ListBoxItem item
+                && source is not ButtonBase && source.TryFindParent<ButtonBase>() == null
+                && OpenTerm(item.Content))
             {
-                TextBoxPresetNameWatermark.Visibility = Visibility.Visible;
+                e.Handled = true;
             }
+        }
+
+        private bool OpenTerm(object term)
+        {
+            var model = (AffixViewModel)DataContext;
+            var command = term switch
+            {
+                AffixInfoWanted => model.SetAffixCommand,
+                AspectInfoWanted => model.SetAspectCommand,
+                SigilInfoWanted => model.SetSigilCommand,
+                UniqueInfoWanted => model.SetUniqueCommand,
+                RuneInfoWanted => model.SetRuneCommand,
+                _ => null
+            };
+            if (command?.CanExecute(term) != true)
+                return false;
+
+            command.Execute(term);
+            return true;
         }
     }
 }

@@ -2,7 +2,9 @@
 using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
 using D4Companion.Interfaces;
+using D4Companion.Localization;
 using D4Companion.Messages;
+using D4Companion.Views;
 using D4Companion.Views.Dialogs;
 using MahApps.Metro.Controls.Dialogs;
 using Microsoft.Extensions.DependencyInjection;
@@ -105,7 +107,7 @@ namespace D4Companion.ViewModels.Dialogs
 
         private async void SetMultiBuildExecute()
         {
-            var multiBuildConfigDialog = new CustomDialog() { Title = "Multi build config" };
+            var multiBuildConfigDialog = UiMotion.CreateDialog(TranslationSource.Instance["rsCapMultiBuildMode"]);
             var dataContext = new MultiBuildConfigViewModel(async instance =>
             {
                 await multiBuildConfigDialog.WaitUntilUnloadedAsync();

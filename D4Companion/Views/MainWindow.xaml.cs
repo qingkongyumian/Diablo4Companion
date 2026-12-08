@@ -4,7 +4,6 @@ using System;
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Media.Animation;
 
 namespace D4Companion.Views
 {
@@ -22,20 +21,26 @@ namespace D4Companion.Views
             }
 
             InitializeComponent();
+            ApplyDialogMotion();
+            SystemParameters.StaticPropertyChanged += UpdateDialogMotion;
         }
 
-        private void AnimateSection(object sender, SelectionChangedEventArgs args)
+        protected override void OnClosed(EventArgs e)
         {
-            if (sender is not TabControl tabs || args.OriginalSource != tabs || !tabs.IsLoaded
-                || !SystemParameters.ClientAreaAnimation)
-            {
-                return;
-            }
+            SystemParameters.StaticPropertyChanged -= UpdateDialogMotion;
+            base.OnClosed(e);
+        }
 
-            if (tabs.Template.FindName("PART_SelectedContentHost", tabs) is ContentPresenter content)
-            {
-                content.BeginAnimation(OpacityProperty, new DoubleAnimation(0.78, 1, TimeSpan.FromMilliseconds(150)));
-            }
+        private void UpdateDialogMotion(object? sender, PropertyChangedEventArgs args)
+        {
+            if (args.PropertyName == nameof(SystemParameters.ClientAreaAnimation))
+                ApplyDialogMotion();
+        }
+
+        private void ApplyDialogMotion()
+        {
+            MetroDialogOptions.AnimateShow = SystemParameters.ClientAreaAnimation;
+            MetroDialogOptions.AnimateHide = SystemParameters.ClientAreaAnimation;
         }
 
         private void OpenAppMenu(object sender, RoutedEventArgs args)

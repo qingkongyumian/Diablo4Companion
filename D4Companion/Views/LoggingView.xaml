@@ -8,12 +8,25 @@
              xmlns:local="clr-namespace:D4Companion.Views"
              mc:Ignorable="d" 
              d:DesignHeight="450" d:DesignWidth="800">
-    <DockPanel>
-        <Button DockPanel.Dock="Top" HorizontalAlignment="Right" Margin="0,0,0,8"
-                Style="{StaticResource UiIconButton}" Tag="{x:Static iconPacks:PackIconMaterialKind.DeleteOutline}"
-                Content="{loc:LocExtension rsCapClearLog}" Command="{Binding ClearLogMessagesCommand}" />
-        <ListBox ItemsSource="{Binding LogMessages}" Background="{StaticResource UiCard}"
-                 Foreground="{StaticResource UiInk}" BorderBrush="{StaticResource UiBorder}"
-                 ScrollViewer.HorizontalScrollBarVisibility="Auto" />
-    </DockPanel>
+    <Border Style="{StaticResource UiWorkspacePanel}">
+        <DockPanel>
+            <Border DockPanel.Dock="Top" Style="{StaticResource UiWorkspaceHeader}">
+                <DockPanel>
+                    <Button DockPanel.Dock="Right" Style="{StaticResource UiIconButton}" Tag="{x:Static iconPacks:PackIconMaterialKind.DeleteOutline}"
+                            Content="{loc:LocExtension rsCapClearLog}" Command="{Binding ClearLogMessagesCommand}" />
+                    <TextBlock Text="{loc:LocExtension rsCapLogging}" Style="{StaticResource UiHeading}" FontSize="16" VerticalAlignment="Center" />
+                </DockPanel>
+            </Border>
+            <ListBox ItemsSource="{Binding LogMessages}" Background="Transparent" Foreground="{StaticResource UiInk}" BorderThickness="0"
+                     ItemContainerStyle="{StaticResource UiJournalListItem}" VirtualizingPanel.VirtualizationMode="Recycling"
+                     ScrollViewer.HorizontalScrollBarVisibility="Disabled" FontFamily="Consolas, Microsoft YaHei UI"
+                     AutomationProperties.Name="{loc:LocExtension rsCapLogging}">
+                <ListBox.ItemTemplate>
+                    <DataTemplate>
+                        <TextBlock Text="{Binding}" TextWrapping="WrapWithOverflow" Margin="8,5" />
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+        </DockPanel>
+    </Border>
 </UserControl>

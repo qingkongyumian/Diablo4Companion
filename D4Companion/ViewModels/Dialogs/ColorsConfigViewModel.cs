@@ -1,6 +1,7 @@
 ﻿using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using D4Companion.Interfaces;
+using D4Companion.Views;
 using D4Companion.Views.Dialogs;
 using MahApps.Metro.Controls.Dialogs;
 using Microsoft.Extensions.DependencyInjection;
@@ -153,7 +154,7 @@ namespace D4Companion.ViewModels.Dialogs
                 affixType.Equals("Uniques") ? DefaultColorUniques :
                 affixType.Equals("Runes") ? DefaultColorRunes : DefaultColorNormal;
 
-            var setAffixColorDialog = new CustomDialog() { Title = "Set affix color" };
+            var setAffixColorDialog = UiMotion.CreateDialog("Set affix color");
             var dataContext = new SetAffixTypeColorViewModel(async instance =>
             {
                 await setAffixColorDialog.WaitUntilUnloadedAsync();

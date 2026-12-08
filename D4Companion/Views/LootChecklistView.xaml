@@ -12,65 +12,74 @@
             <Setter Property="FontWeight" Value="SemiBold" />
             <Setter Property="VerticalAlignment" Value="Center" />
         </Style>
-        <Style x:Key="AcquiredCheck" TargetType="CheckBox">
+        <Style x:Key="AcquiredCheck" TargetType="CheckBox" BasedOn="{StaticResource UiSquareCheck}">
+            <Setter Property="Width" Value="36" />
+            <Setter Property="Height" Value="36" />
             <Setter Property="HorizontalAlignment" Value="Center" />
             <Setter Property="VerticalAlignment" Value="Center" />
-            <Setter Property="Cursor" Value="Hand" />
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="CheckBox">
-                        <Grid Width="36" Height="36" Background="Transparent">
-                            <Border x:Name="Box" Width="19" Height="19" CornerRadius="4" BorderThickness="1"
-                                    BorderBrush="{StaticResource UiMuted}" Background="{StaticResource UiCard}" />
-                            <Path x:Name="Check" HorizontalAlignment="Center" VerticalAlignment="Center"
-                                  Data="M 1,5 L 4,8 L 10,2" Stroke="{StaticResource UiActionInk}" StrokeThickness="2"
-                                  StrokeStartLineCap="Round" StrokeEndLineCap="Round" Visibility="Collapsed" />
-                        </Grid>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Box" Property="BorderBrush" Value="{StaticResource UiBronze}" />
-                            </Trigger>
-                            <Trigger Property="IsKeyboardFocused" Value="True">
-                                <Setter TargetName="Box" Property="BorderBrush" Value="{StaticResource UiInk}" />
-                                <Setter TargetName="Box" Property="BorderThickness" Value="2" />
-                            </Trigger>
-                            <Trigger Property="IsChecked" Value="True">
-                                <Setter TargetName="Box" Property="Background" Value="{StaticResource UiAction}" />
-                                <Setter TargetName="Box" Property="BorderBrush" Value="{StaticResource UiAction}" />
-                                <Setter TargetName="Check" Property="Visibility" Value="Visible" />
-                            </Trigger>
-                            <Trigger Property="IsPressed" Value="True">
-                                <Setter TargetName="Box" Property="Opacity" Value="0.72" />
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
         </Style>
     </UserControl.Resources>
 
-    <Grid Margin="8,12,8,8">
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="*" />
-            <RowDefinition Height="Auto" />
-        </Grid.RowDefinitions>
-        <Grid Margin="0,0,0,12">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="24" />
-                <ColumnDefinition Width="2*" MinWidth="150" MaxWidth="220" />
-            </Grid.ColumnDefinitions>
-            <StackPanel>
-                <Label Content="{loc:LocExtension rsLootChecklistPreset}" Target="{Binding ElementName=Presets}"
-                       Padding="0,0,0,6" Foreground="{StaticResource UiMuted}" />
-                <ComboBox x:Name="Presets" MinHeight="36" DisplayMemberPath="Name"
-                          BorderBrush="{StaticResource UiBorder}" Background="{StaticResource UiInset}"
-                          SelectionChanged="PresetChanged" AutomationProperties.Name="{loc:LocExtension rsLootChecklistPreset}" />
-            </StackPanel>
-            <Border x:Name="ProgressPanel" Grid.Column="2" CornerRadius="7" Padding="12,8"
-                    Background="{StaticResource UiInset}" BorderBrush="{StaticResource UiBorder}" BorderThickness="1">
+    <Grid Margin="0,10,0,0">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" MinWidth="224" />
+            <ColumnDefinition Width="10" />
+            <ColumnDefinition Width="1.15*" />
+        </Grid.ColumnDefinitions>
+        <Border Style="{StaticResource UiWorkspacePanel}">
+            <DockPanel>
+                <Border DockPanel.Dock="Top" Style="{StaticResource UiWorkspaceHeader}">
+                    <TextBlock Text="{loc:LocExtension rsLootChecklistTarget}" Style="{StaticResource UiHeading}" FontSize="16" />
+                </Border>
+                <StackPanel DockPanel.Dock="Top" Margin="9,7">
+                    <StackPanel Margin="0,0,0,6">
+                        <Label Content="{loc:LocExtension rsLootChecklistPreset}" Target="{Binding ElementName=Presets}"
+                               Padding="0,0,0,6" Foreground="{StaticResource UiMuted}" />
+                        <ComboBox x:Name="Presets" MinHeight="36" DisplayMemberPath="Name"
+                                  BorderBrush="{StaticResource UiInputEdge}" Background="{StaticResource UiInset}"
+                                  SelectionChanged="PresetChanged" AutomationProperties.Name="{loc:LocExtension rsLootChecklistPreset}" />
+                    </StackPanel>
+                    <WrapPanel Margin="0,0,0,2">
+                        <RadioButton x:Name="AllFilter" GroupName="Acquisition" IsChecked="True" Checked="FilterChanged"
+                                     Content="{loc:LocExtension rsLootChecklistAll}" Style="{StaticResource UiFilterRadio}" Margin="0,0,5,4" />
+                        <RadioButton x:Name="MissingFilter" GroupName="Acquisition" Checked="FilterChanged"
+                                     Content="{loc:LocExtension rsLootChecklistMissing}" Style="{StaticResource UiFilterRadio}" Margin="0,0,5,4" />
+                        <RadioButton x:Name="AcquiredFilter" GroupName="Acquisition" Checked="FilterChanged"
+                                     Content="{loc:LocExtension rsLootChecklistAcquired}" Style="{StaticResource UiFilterRadio}" Margin="0,0,5,4" />
+                    </WrapPanel>
+                </StackPanel>
+                <TextBlock x:Name="Status" DockPanel.Dock="Bottom" Margin="9,6,9,7" TextWrapping="Wrap"
+                           Foreground="{StaticResource UiMuted}" Visibility="Collapsed" />
+                <ListBox x:Name="Targets" Background="Transparent" BorderThickness="0" Padding="0"
+                         AutomationProperties.Name="{loc:LocExtension rsLootChecklist}"
+                         ItemContainerStyle="{StaticResource UiJournalListItem}"
+                         VirtualizingPanel.VirtualizationMode="Recycling" ScrollViewer.CanContentScroll="True"
+                         ScrollViewer.HorizontalScrollBarVisibility="Disabled" SelectionChanged="TargetChanged"
+                         PreviewKeyDown="TargetKeyDown">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <Grid Margin="11,0,4,0" MinHeight="54">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="42" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Margin="0,8,6,8" VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding Name}" Foreground="{StaticResource UiInk}"
+                                               FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                    <TextBlock Text="{Binding Summary}" Foreground="{StaticResource UiMuted}" FontSize="11" Margin="0,3,0,0" />
+                                </StackPanel>
+                                <CheckBox Grid.Column="1" Style="{StaticResource AcquiredCheck}"
+                                          IsChecked="{Binding IsAcquired, Mode=OneWay}" Click="AcquiredChanged"
+                                          AutomationProperties.Name="{Binding Name}" ToolTip="{loc:LocExtension rsLootChecklistAcquired}" />
+                            </Grid>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </DockPanel>
+        </Border>
+        <DockPanel Grid.Column="2">
+            <Border x:Name="ProgressPanel" DockPanel.Dock="Top" CornerRadius="2" Padding="12,8" Margin="0,0,0,7"
+                    Background="{StaticResource UiDialogSurface}" BorderBrush="{StaticResource UiBorder}" BorderThickness="1">
                 <StackPanel VerticalAlignment="Center">
                     <TextBlock x:Name="ProgressText" Foreground="{StaticResource UiInk}" FontWeight="SemiBold" />
                     <ProgressBar x:Name="Progress" Height="4" Margin="0,7,0,0" Minimum="0" Maximum="1"
@@ -80,96 +89,21 @@
                             <ControlTemplate TargetType="ProgressBar">
                                 <Grid ClipToBounds="True">
                                     <Border x:Name="PART_Track" Background="{TemplateBinding Background}" CornerRadius="2" />
-                                    <Border x:Name="PART_Indicator" Background="{TemplateBinding Foreground}"
-                                            HorizontalAlignment="Left" CornerRadius="2" />
+                                    <Border x:Name="ProgressFill" Background="{TemplateBinding Foreground}" CornerRadius="2">
+                                        <Border.RenderTransform>
+                                            <ScaleTransform ScaleX="0" />
+                                        </Border.RenderTransform>
+                                    </Border>
                                 </Grid>
                             </ControlTemplate>
                         </ProgressBar.Template>
                     </ProgressBar>
                 </StackPanel>
             </Border>
-        </Grid>
-
-        <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,0,0,8">
-            <RadioButton x:Name="AllFilter" GroupName="Acquisition" IsChecked="True" Checked="FilterChanged"
-                         Content="{loc:LocExtension rsLootChecklistAll}" Style="{StaticResource UiFilterRadio}" Margin="0,0,5,0" />
-            <RadioButton x:Name="MissingFilter" GroupName="Acquisition" Checked="FilterChanged"
-                         Content="{loc:LocExtension rsLootChecklistMissing}" Style="{StaticResource UiFilterRadio}" Margin="0,0,5,0" />
-            <RadioButton x:Name="AcquiredFilter" GroupName="Acquisition" Checked="FilterChanged"
-                         Content="{loc:LocExtension rsLootChecklistAcquired}" Style="{StaticResource UiFilterRadio}" Margin="0,0,5,0" />
-        </StackPanel>
-
-        <Grid Grid.Row="2">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" MinWidth="222" />
-                <ColumnDefinition Width="16" />
-                <ColumnDefinition Width="1.15*" />
-            </Grid.ColumnDefinitions>
-            <Border Background="{StaticResource UiCard}" BorderBrush="{StaticResource UiBorder}" BorderThickness="1">
-                <DockPanel>
-                    <Border DockPanel.Dock="Top" Padding="13,9" Background="{StaticResource UiInset}"
-                            BorderBrush="{StaticResource UiBorder}" BorderThickness="0,0,0,1">
-                        <TextBlock Text="{loc:LocExtension rsLootChecklistTarget}" Style="{StaticResource HeaderText}" />
-                    </Border>
-                    <ListBox x:Name="Targets" Background="Transparent" BorderThickness="0" Padding="0"
-                             AutomationProperties.Name="{loc:LocExtension rsLootChecklist}"
-                             VirtualizingPanel.VirtualizationMode="Recycling" ScrollViewer.CanContentScroll="True"
-                             ScrollViewer.HorizontalScrollBarVisibility="Disabled" SelectionChanged="TargetChanged"
-                             PreviewKeyDown="TargetKeyDown">
-                        <ListBox.ItemContainerStyle>
-                            <Style TargetType="ListBoxItem">
-                                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-                                <Setter Property="Template">
-                                    <Setter.Value>
-                                        <ControlTemplate TargetType="ListBoxItem">
-                                            <Border x:Name="Row" Background="Transparent" BorderBrush="Transparent" BorderThickness="2,0,0,0">
-                                                <Border BorderBrush="{StaticResource UiBorder}" BorderThickness="0,0,0,1">
-                                                    <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" />
-                                                </Border>
-                                            </Border>
-                                            <ControlTemplate.Triggers>
-                                                <Trigger Property="IsMouseOver" Value="True">
-                                                    <Setter TargetName="Row" Property="Background" Value="{StaticResource UiInset}" />
-                                                </Trigger>
-                                                <Trigger Property="IsSelected" Value="True">
-                                                    <Setter TargetName="Row" Property="Background" Value="{StaticResource UiSelected}" />
-                                                    <Setter TargetName="Row" Property="BorderBrush" Value="{StaticResource UiBronze}" />
-                                                </Trigger>
-                                                <Trigger Property="IsKeyboardFocused" Value="True">
-                                                    <Setter TargetName="Row" Property="BorderBrush" Value="{StaticResource UiInk}" />
-                                                </Trigger>
-                                            </ControlTemplate.Triggers>
-                                        </ControlTemplate>
-                                    </Setter.Value>
-                                </Setter>
-                            </Style>
-                        </ListBox.ItemContainerStyle>
-                        <ListBox.ItemTemplate>
-                            <DataTemplate>
-                                <Grid Margin="11,0,4,0" MinHeight="54">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="42" />
-                                    </Grid.ColumnDefinitions>
-                                    <StackPanel Margin="0,8,6,8" VerticalAlignment="Center">
-                                        <TextBlock Text="{Binding Name}" Foreground="{StaticResource UiInk}"
-                                                   FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap" />
-                                        <TextBlock Text="{Binding Summary}" Foreground="{StaticResource UiMuted}" FontSize="11" Margin="0,3,0,0" />
-                                    </StackPanel>
-                                    <CheckBox Grid.Column="1" Style="{StaticResource AcquiredCheck}"
-                                              IsChecked="{Binding IsAcquired, Mode=OneWay}" Click="AcquiredChanged"
-                                              AutomationProperties.Name="{Binding Name}" ToolTip="{loc:LocExtension rsLootChecklistAcquired}" />
-                                </Grid>
-                            </DataTemplate>
-                        </ListBox.ItemTemplate>
-                    </ListBox>
-                </DockPanel>
-            </Border>
-
-            <Border x:Name="Dossier" Grid.Column="2" BorderBrush="{StaticResource UiBorder}" BorderThickness="1"
+            <Border x:Name="Dossier" BorderBrush="{StaticResource UiBorder}" BorderThickness="1"
                     Background="{StaticResource UiCard}">
                 <Grid>
-                    <Border VerticalAlignment="Top" Height="132" ClipToBounds="True" IsHitTestVisible="False">
+                    <Border VerticalAlignment="Top" Height="108" ClipToBounds="True" IsHitTestVisible="False">
                         <Grid>
                             <Image Stretch="UniformToFill" HorizontalAlignment="Right" Width="550">
                                 <Image.Source>
@@ -179,9 +113,9 @@
                             <Border>
                                 <Border.Background>
                                     <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                                        <GradientStop Offset="0" Color="#25201B" />
-                                        <GradientStop Offset="0.55" Color="#66352C25" />
-                                        <GradientStop Offset="1" Color="#BB352C25" />
+                                        <GradientStop Offset="0" Color="#D91A1715" />
+                                        <GradientStop Offset="0.48" Color="#821A1715" />
+                                        <GradientStop Offset="1" Color="#1A1715" />
                                     </LinearGradientBrush>
                                 </Border.Background>
                             </Border>
@@ -193,19 +127,19 @@
                             <DataTemplate>
                                 <DockPanel Margin="18,0,18,14">
                                     <Border DockPanel.Dock="Bottom" Margin="0,6,0,0" Padding="0,6,0,0"
-                                            BorderBrush="{StaticResource UiBorder}" BorderThickness="0,1,0,0">
+                                            BorderBrush="{StaticResource UiRule}" BorderThickness="0,1,0,0">
                                         <Button Content="{loc:LocExtension rsLootChecklistOpenEntry}" Click="OpenEntry"
                                                 AutomationProperties.Name="{loc:LocExtension rsLootChecklistOpenEntry}"
                                                 HorizontalAlignment="Left"
-                                            Style="{StaticResource UiPrimaryButton}"
-                                            Tag="{x:Static iconPacks:PackIconMaterialKind.ChevronRight}"
+                                                Style="{StaticResource UiPrimaryButton}"
+                                                Tag="{x:Static iconPacks:PackIconMaterialKind.ChevronRight}"
                                                 Visibility="{Binding HasGuideEntry, Converter={StaticResource BooleanToVisibility}}" />
                                     </Border>
                                     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                                        <StackPanel Margin="0,24,6,0">
+                                        <StackPanel Margin="0,13,6,0">
                                             <TextBlock Text="{Binding Summary}" Foreground="{StaticResource UiInk}" FontWeight="SemiBold" />
-                                            <TextBlock Text="{Binding Name}" Foreground="{StaticResource UiInk}" FontSize="24"
-                                                       FontWeight="SemiBold" Margin="0,5,0,10" TextWrapping="Wrap" />
+                                            <TextBlock Text="{Binding Name}" Style="{StaticResource UiHeading}" FontSize="24"
+                                                       Margin="0,5,0,10" />
                                             <Border Margin="0,8,0,0" Padding="10,8" Background="{StaticResource UiInset}" BorderThickness="2,0,0,0"
                                                     BorderBrush="{StaticResource UiBronze}">
                                                 <StackPanel>
@@ -224,8 +158,6 @@
                     </ContentControl>
                 </Grid>
             </Border>
-        </Grid>
-        <TextBlock x:Name="Status" Grid.Row="3" Margin="0,10,0,0" TextWrapping="Wrap"
-                   Foreground="{StaticResource UiMuted}" Visibility="Collapsed" />
+        </DockPanel>
     </Grid>
 </UserControl>

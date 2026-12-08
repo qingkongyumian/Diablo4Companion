@@ -11,7 +11,6 @@ using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
-using System.Windows.Media.Animation;
 
 namespace D4Companion.Views
 {
@@ -77,9 +76,6 @@ namespace D4Companion.Views
                 RefreshGuide();
             else
                 RefreshChecklist();
-
-            if (IsLoaded && tabs.Template?.FindName("PART_SelectedContentHost", tabs) is FrameworkElement content)
-                FadeIn(content);
         }
 
         private void RefreshChecklist()
@@ -151,14 +147,7 @@ namespace D4Companion.Views
         {
             ShowSelection();
             if (Detail is { IsVisible: true } && args.AddedItems.Count > 0)
-                FadeIn(Detail);
-        }
-
-        internal static void FadeIn(FrameworkElement element)
-        {
-            if (SystemParameters.ClientAreaAnimation)
-                element.BeginAnimation(OpacityProperty,
-                    new DoubleAnimation(0.68, 1, TimeSpan.FromMilliseconds(150)) { FillBehavior = FillBehavior.Stop });
+                UiMotion.FadeDetail(Detail);
         }
 
         private void ShowSelection()

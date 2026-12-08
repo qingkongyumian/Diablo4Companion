@@ -27,12 +27,12 @@
                         <DataTemplate>
 
                             <Grid Width="250">
-                                <Border CornerRadius="3" Margin="3" Background="{DynamicResource UiInset}">
+                                <Border CornerRadius="2" Margin="3" Background="{DynamicResource UiInset}">
                                     <Border.Effect>
                                         <DropShadowEffect ShadowDepth="1"/>
                                     </Border.Effect>
                                 </Border>
-                                <Border CornerRadius="3" Margin="3" Background="{DynamicResource UiInset}">
+                                <Border CornerRadius="2" Margin="3" Background="{DynamicResource UiInset}">
                                     <Grid>
                                         <Grid.RowDefinitions>
                                             <RowDefinition Height="Auto"/>
@@ -88,12 +88,12 @@
                         <DataTemplate>
 
                             <Grid Width="250">
-                                <Border CornerRadius="3" Margin="3" Background="{DynamicResource UiInset}">
+                                <Border CornerRadius="2" Margin="3" Background="{DynamicResource UiInset}">
                                     <Border.Effect>
                                         <DropShadowEffect ShadowDepth="1"/>
                                     </Border.Effect>
                                 </Border>
-                                <Border CornerRadius="3" Margin="3" Background="{DynamicResource UiInset}">
+                                <Border CornerRadius="2" Margin="3" Background="{DynamicResource UiInset}">
                                     <Grid>
                                         <Grid.RowDefinitions>
                                             <RowDefinition Height="Auto"/>

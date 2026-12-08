@@ -14,11 +14,12 @@
     mah:DialogParticipation.Register="{Binding}"
     mc:Ignorable="d"
     d:DataContext="{d:DesignInstance Type=viewModels:MainWindowViewModel}"
-    Title="{Binding WindowTitle}" Height="625" Width="1150" TitleBarHeight="32" MinWidth="740" MinHeight="480"
-    Background="{StaticResource UiCanvas}" BorderBrush="{StaticResource UiBorder}"
+    Title="{Binding WindowTitle}" Height="742" Width="1220" TitleBarHeight="38" MinWidth="740" MinHeight="480"
+    Background="{StaticResource UiWindowSurface}" BorderBrush="{StaticResource UiBorder}"
     WindowTitleBrush="{StaticResource UiInset}" NonActiveWindowTitleBrush="{StaticResource UiInset}"
-    OverlayBrush="#141619" OverlayOpacity="0.68"
-    TitleForeground="{StaticResource UiInk}"
+    OverlayBrush="{StaticResource UiBackdrop}" OverlayOpacity="0.83" OverlayFadeOut="{x:Null}"
+    TextOptions.TextFormattingMode="Display" FontFamily="Segoe UI, Microsoft YaHei UI" Typography.NumeralAlignment="Tabular"
+    TitleForeground="{StaticResource UiInk}" OverrideDefaultWindowCommandsBrush="{StaticResource UiInk}"
     Topmost="{Binding IsTopMost}"
     WindowStartupLocation="CenterScreen">
     
@@ -34,7 +35,41 @@
         </b:EventTrigger>
     </b:Interaction.Triggers>
 
-    <Grid UseLayoutRounding="True" Grid.IsSharedSizeScope="True">
+    <mah:MetroWindow.RightWindowCommands>
+        <mah:WindowCommands>
+            <Button Command="{Binding OpenLootChecklistCommand}" Content="{loc:LocExtension rsLootChecklist}" ToolTip="{loc:LocExtension rsWorkspaceChecklistHelp}"
+                    AutomationProperties.Name="{loc:LocExtension rsLootChecklist}" MinHeight="29" VerticalAlignment="Center" Margin="0,0,5,0"
+                    Style="{StaticResource UiPrimaryButton}" Tag="{x:Static iconPacks:PackIconMaterialKind.FormatListChecks}" />
+            <Button Command="{Binding OpenLootGuideCommand}" Content="{loc:LocExtension rsLootGuide}" ToolTip="{loc:LocExtension rsWorkspaceGuideHelp}"
+                    AutomationProperties.Name="{loc:LocExtension rsLootGuide}" MinHeight="29" VerticalAlignment="Center" Margin="0,0,5,0"
+                    Style="{StaticResource UiIconButton}" Tag="{x:Static iconPacks:PackIconMaterialKind.BookSearchOutline}" />
+            <Button x:Name="AppMenuButton" Content="{loc:LocExtension rsMainMenu}" AutomationProperties.Name="{loc:LocExtension rsMainMenu}"
+                    Style="{StaticResource UiIconButton}" Tag="{x:Static iconPacks:PackIconMaterialKind.Menu}" MinHeight="29" VerticalAlignment="Center"
+                    Click="OpenAppMenu">
+                <Button.ContextMenu>
+                    <ContextMenu Placement="Bottom" Background="{StaticResource UiCard}"
+                                 BorderBrush="{StaticResource UiBorder}" Foreground="{StaticResource UiInk}"
+                                 DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
+                        <MenuItem Header="{loc:LocExtension rsCapSettings}" Click="OpenSettings">
+                            <MenuItem.Icon><iconPacks:PackIconMaterial Kind="Cog" Width="14" Height="14" /></MenuItem.Icon>
+                        </MenuItem>
+                        <Separator />
+                        <MenuItem Header="{loc:LocExtension rsToolTipGitHubWiki}" Command="{Binding LaunchGitHubWikiCommand}">
+                            <MenuItem.Icon><iconPacks:PackIconMaterial Kind="BookSearchOutline" Width="14" Height="14" /></MenuItem.Icon>
+                        </MenuItem>
+                        <MenuItem Header="GitHub" Command="{Binding LaunchGitHubCommand}">
+                            <MenuItem.Icon><iconPacks:PackIconMaterial Kind="Github" Width="14" Height="14" /></MenuItem.Icon>
+                        </MenuItem>
+                        <MenuItem Header="{loc:LocExtension rsToolTipKoFi}" Command="{Binding LaunchKofiCommand}">
+                            <MenuItem.Icon><iconPacks:PackIconMaterial Kind="CoffeeOutline" Width="14" Height="14" /></MenuItem.Icon>
+                        </MenuItem>
+                    </ContextMenu>
+                </Button.ContextMenu>
+            </Button>
+        </mah:WindowCommands>
+    </mah:MetroWindow.RightWindowCommands>
+
+    <Grid UseLayoutRounding="True" SnapsToDevicePixels="True">
         <tb:TaskbarIcon 
             x:Name="NotifyIcon"
             Visibility="Visible"
@@ -53,21 +88,15 @@
             </tb:TaskbarIcon.ContextMenu>
         </tb:TaskbarIcon>
 
-        <TabControl x:Name="MainSections" SelectedIndex="0" SelectionChanged="AnimateSection" AutomationProperties.Name="{loc:LocExtension rsMainNavigation}">
+        <TabControl x:Name="MainSections" SelectedIndex="0" local:UiMotion.AnimateTab="True" AutomationProperties.Name="{loc:LocExtension rsMainNavigation}">
             <TabControl.Template>
                 <ControlTemplate TargetType="TabControl">
                     <DockPanel>
                         <Border DockPanel.Dock="Top" BorderBrush="{StaticResource UiBorder}" BorderThickness="0,1,0,1"
-                                Padding="14,5,14,0" MinHeight="42" Background="{StaticResource UiPressed}">
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" SharedSizeGroup="MainActionColumn" />
-                                </Grid.ColumnDefinitions>
-                                <WrapPanel IsItemsHost="True" KeyboardNavigation.TabIndex="0" VerticalAlignment="Bottom" />
-                            </Grid>
+                                Padding="14,5,14,0" MinHeight="42" Background="{StaticResource UiIronFace}">
+                            <TabPanel IsItemsHost="True" KeyboardNavigation.TabIndex="0" />
                         </Border>
-                        <ContentPresenter x:Name="PART_SelectedContentHost" ContentSource="SelectedContent" Margin="14,10" />
+                        <ContentPresenter x:Name="PART_SelectedContentHost" ContentSource="SelectedContent" Margin="14,12" />
                     </DockPanel>
                 </ControlTemplate>
             </TabControl.Template>
@@ -96,43 +125,6 @@
                 <local:SettingsView />
             </TabItem>
         </TabControl>
-        <Grid VerticalAlignment="Top" Margin="14,0,14,0">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="Auto" SharedSizeGroup="MainActionColumn" />
-            </Grid.ColumnDefinitions>
-            <WrapPanel Grid.Column="1" VerticalAlignment="Top" Margin="12,6,0,0">
-                <Button Command="{Binding OpenLootChecklistCommand}" Content="{loc:LocExtension rsLootChecklist}"
-                        AutomationProperties.Name="{loc:LocExtension rsLootChecklist}" Margin="0,0,6,0"
-                        Style="{StaticResource UiPrimaryButton}" Tag="{x:Static iconPacks:PackIconMaterialKind.FormatListChecks}" />
-                <Button Command="{Binding OpenLootGuideCommand}" Content="{loc:LocExtension rsLootGuide}"
-                        AutomationProperties.Name="{loc:LocExtension rsLootGuide}" Margin="0,0,6,0"
-                        Style="{StaticResource UiIconButton}" Tag="{x:Static iconPacks:PackIconMaterialKind.BookSearchOutline}" />
-                <Button Content="{loc:LocExtension rsMainMenu}" AutomationProperties.Name="{loc:LocExtension rsMainMenu}"
-                        Style="{StaticResource UiIconButton}" Tag="{x:Static iconPacks:PackIconMaterialKind.Menu}"
-                        Click="OpenAppMenu">
-                    <Button.ContextMenu>
-                        <ContextMenu Placement="Bottom" Background="{StaticResource UiCard}"
-                                     BorderBrush="{StaticResource UiBorder}" Foreground="{StaticResource UiInk}"
-                                     DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
-                            <MenuItem Header="{loc:LocExtension rsCapSettings}" Click="OpenSettings">
-                                <MenuItem.Icon><iconPacks:PackIconMaterial Kind="Cog" Width="14" Height="14" /></MenuItem.Icon>
-                            </MenuItem>
-                            <Separator />
-                            <MenuItem Header="{loc:LocExtension rsToolTipGitHubWiki}" Command="{Binding LaunchGitHubWikiCommand}">
-                                <MenuItem.Icon><iconPacks:PackIconMaterial Kind="BookSearchOutline" Width="14" Height="14" /></MenuItem.Icon>
-                            </MenuItem>
-                            <MenuItem Header="GitHub" Command="{Binding LaunchGitHubCommand}">
-                                <MenuItem.Icon><iconPacks:PackIconMaterial Kind="Github" Width="14" Height="14" /></MenuItem.Icon>
-                            </MenuItem>
-                            <MenuItem Header="{loc:LocExtension rsToolTipKoFi}" Command="{Binding LaunchKofiCommand}">
-                                <MenuItem.Icon><iconPacks:PackIconMaterial Kind="CoffeeOutline" Width="14" Height="14" /></MenuItem.Icon>
-                            </MenuItem>
-                        </ContextMenu>
-                    </Button.ContextMenu>
-                </Button>
-            </WrapPanel>
-        </Grid>
     </Grid>
 
 </mah:MetroWindow>

@@ -1,10 +1,13 @@
 ﻿using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using D4Companion.Interfaces;
+using D4Companion.Localization;
+using D4Companion.Views;
 using D4Companion.Views.Dialogs;
 using MahApps.Metro.Controls.Dialogs;
 using Microsoft.Extensions.DependencyInjection;
 using System;
+using System.Threading.Tasks;
 using System.Windows.Input;
 
 namespace D4Companion.ViewModels.Dialogs
@@ -29,7 +32,7 @@ namespace D4Companion.ViewModels.Dialogs
             // Init view commands
             AffixConfigDoneCommand = new RelayCommand(AffixConfigDoneExecute);
             CloseCommand = new RelayCommand<AffixConfigViewModel>(closeHandler);
-            ResetMinimalAffixValuesCommand = new RelayCommand(ResetMinimalAffixValuesExecute);
+            ResetMinimalAffixValuesCommand = new AsyncRelayCommand(ResetMinimalAffixValuesAsync);
             SetColorsCommand = new RelayCommand(SetColorsExecute);
             SetMultiBuildCommand = new RelayCommand(SetMultiBuildExecute);
         }
@@ -111,20 +114,20 @@ namespace D4Companion.ViewModels.Dialogs
             CloseCommand.Execute(this);
         }
 
-        private void ResetMinimalAffixValuesExecute()
+        private async Task ResetMinimalAffixValuesAsync()
         {
-            _dialogCoordinator.ShowMessageAsync(this, $"Reset", $"Are you sure you want to reset the minimal affix values?", MessageDialogStyle.AffirmativeAndNegative).ContinueWith(t =>
-            {
-                if (t.Result == MessageDialogResult.Affirmative)
-                {
-                    _affixManager.ResetMinimalAffixValues();
-                }
-            });
+            var translations = TranslationSource.Instance;
+            var title = translations["rsTrackingResetMinimums"];
+            var settings = UiMotion.CreateDestructiveConfirmation(title, translations["rsCapCancel"]);
+            var result = await _dialogCoordinator.ShowMessageAsync(this, title, translations["rsTrackingResetMinimumsConfirm"],
+                MessageDialogStyle.AffirmativeAndNegative, settings);
+            if (result == MessageDialogResult.Affirmative)
+                _affixManager.ResetMinimalAffixValues();
         }
 
         private async void SetColorsExecute()
         {
-            var colorsConfigDialog = new CustomDialog() { Title = "Default colors config" };
+            var colorsConfigDialog = UiMotion.CreateDialog(TranslationSource.Instance["rsCapManageColors"]);
             var dataContext = new ColorsConfigViewModel(async instance =>
             {
                 await colorsConfigDialog.WaitUntilUnloadedAsync();
@@ -138,7 +141,7 @@ namespace D4Companion.ViewModels.Dialogs
 
         private async void SetMultiBuildExecute()
         {
-            var multiBuildConfigDialog = new CustomDialog() { Title = "Multi build config" };
+            var multiBuildConfigDialog = UiMotion.CreateDialog(TranslationSource.Instance["rsCapMultiBuildMode"]);
             var dataContext = new MultiBuildConfigViewModel(async instance =>
             {
                 await multiBuildConfigDialog.WaitUntilUnloadedAsync();

@@ -10,10 +10,9 @@ using System.IO;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Controls.Primitives;
 using System.Windows.Data;
 using System.Windows.Input;
-using System.Windows.Media.Animation;
+using System.Windows.Media;
 
 namespace D4Companion.Views
 {
@@ -112,7 +111,7 @@ namespace D4Companion.Views
         private void TargetChanged(object sender, SelectionChangedEventArgs args)
         {
             if (Dossier is { IsVisible: true } && args.AddedItems.Count > 0)
-                LootGuideWindow.FadeIn(Dossier);
+                UiMotion.FadeDetail(Dossier);
         }
 
         private void TargetKeyDown(object sender, KeyEventArgs args)
@@ -205,14 +204,25 @@ namespace D4Companion.Views
         {
             int total = _rows.Count;
             int acquiredCount = _rows.Count(row => row.IsAcquired);
-            double previousValue = Progress.Value;
-            Progress.BeginAnimation(RangeBase.ValueProperty, null);
             ProgressPanel.Visibility = total == 0 ? Visibility.Hidden : Visibility.Visible;
             Progress.Maximum = Math.Max(total, 1);
             Progress.Value = acquiredCount;
-            if (animate && SystemParameters.ClientAreaAnimation && previousValue != acquiredCount)
-                Progress.BeginAnimation(RangeBase.ValueProperty,
-                    new DoubleAnimation(previousValue, acquiredCount, TimeSpan.FromMilliseconds(160)) { FillBehavior = FillBehavior.Stop });
+            Progress.ApplyTemplate();
+            if (Progress.Template.FindName("ProgressFill", Progress) is Border fill)
+            {
+                if (fill.RenderTransform is not ScaleTransform scale || scale.IsFrozen)
+                {
+                    scale = new ScaleTransform(0, 1);
+                    fill.RenderTransform = scale;
+                }
+                double previous = scale.ScaleX;
+                double current = acquiredCount / Progress.Maximum;
+                scale.ScaleX = current;
+                scale.BeginAnimation(ScaleTransform.ScaleXProperty,
+                    animate && SystemParameters.ClientAreaAnimation && previous != current
+                        ? UiMotion.Entry(previous, current, 160)
+                        : null);
+            }
             ProgressText.Text = string.Format(Text("rsLootChecklistProgress"), acquiredCount, total);
             Status.Text = total == 0 ? Text(emptyMessage)
                 : Targets.Items.Count == 0 ? Text("rsLootChecklistFilterEmpty") : string.Empty;

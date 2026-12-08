@@ -6,6 +6,7 @@ using D4Companion.Extensions;
 using D4Companion.Interfaces;
 using D4Companion.Localization;
 using D4Companion.Messages;
+using D4Companion.Views;
 using D4Companion.Views.Dialogs;
 using MahApps.Metro.Controls.Dialogs;
 using Microsoft.Extensions.DependencyInjection;
@@ -674,7 +675,7 @@ namespace D4Companion.ViewModels.Dialogs
                 _buildsManagerD2Core.DownloadD2CoreBuild(BuildIdD2Core);
             });
 
-            var d2CoreDownloadDialog = new CustomDialog() { Title = TranslationSource.Instance["rsCapDownloadingWait"] };
+            var d2CoreDownloadDialog = UiMotion.CreateDialog(TranslationSource.Instance["rsCapDownloadingWait"]);
             var dataContext = new D2CoreDownloadViewModel(async instance =>
             {
                 await d2CoreDownloadDialog.WaitUntilUnloadedAsync();
@@ -709,7 +710,7 @@ namespace D4Companion.ViewModels.Dialogs
                 _buildsManagerD4Builds.DownloadD4BuildsBuild(BuildIdD4Builds);
             });
 
-            var d4BuildsDownloadDialog = new CustomDialog() { Title = TranslationSource.Instance["rsCapDownloadingWait"] };
+            var d4BuildsDownloadDialog = UiMotion.CreateDialog(TranslationSource.Instance["rsCapDownloadingWait"]);
             var dataContext = new D4BuildsDownloadViewModel(async instance =>
             {
                 await d4BuildsDownloadDialog.WaitUntilUnloadedAsync();
@@ -734,7 +735,7 @@ namespace D4Companion.ViewModels.Dialogs
                 _buildsManagerInfinityBuilds.DownloadInfinityBuildsBuild(BuildUrlInfinityBuilds);
             });
 
-            var infinityBuildsDownloadDialog = new CustomDialog() { Title = TranslationSource.Instance["rsCapDownloadingWait"] };
+            var infinityBuildsDownloadDialog = UiMotion.CreateDialog(TranslationSource.Instance["rsCapDownloadingWait"]);
             var dataContext = new InfinityBuildsDownloadViewModel(async instance =>
             {
                 await infinityBuildsDownloadDialog.WaitUntilUnloadedAsync();
@@ -779,7 +780,7 @@ namespace D4Companion.ViewModels.Dialogs
                 _buildsManagerMobalytics.DownloadMobalyticsBuild(BuildIdMobalytics);
             });
 
-            var mobalyticsDownloadDialog = new CustomDialog() { Title = TranslationSource.Instance["rsCapDownloadingWait"] };
+            var mobalyticsDownloadDialog = UiMotion.CreateDialog(TranslationSource.Instance["rsCapDownloadingWait"]);
             var dataContext = new MobalyticsDownloadViewModel(async instance =>
             {
                 await mobalyticsDownloadDialog.WaitUntilUnloadedAsync();
@@ -816,7 +817,7 @@ namespace D4Companion.ViewModels.Dialogs
             presetNameSuggestions.Add($"{SelectedD2CoreBuild.Name}");
             presetNameSuggestions.Add($"{d2CoreBuildDataVariantJson.Name}");
 
-            var setPresetNameDialog = new CustomDialog() { Title = TranslationSource.Instance["rsCapConfirmName"] };
+            var setPresetNameDialog = UiMotion.CreateDialog(TranslationSource.Instance["rsCapConfirmName"]);
             var dataContext = new SetPresetNameViewModel(async instance =>
             {
                 await setPresetNameDialog.WaitUntilUnloadedAsync();
@@ -852,7 +853,7 @@ namespace D4Companion.ViewModels.Dialogs
             presetNameSuggestions.Add($"{SelectedD4BuildsBuild.Name} - {d4BuildsBuildVariant.Name}");
             presetNameSuggestions.Add($"{d4BuildsBuildVariant.Name} - {SelectedD4BuildsBuild.Name}");
 
-            var setPresetNameDialog = new CustomDialog() { Title = TranslationSource.Instance["rsCapConfirmName"] };
+            var setPresetNameDialog = UiMotion.CreateDialog(TranslationSource.Instance["rsCapConfirmName"]);
             var dataContext = new SetPresetNameViewModel(async instance =>
             {
                 await setPresetNameDialog.WaitUntilUnloadedAsync();
@@ -888,7 +889,7 @@ namespace D4Companion.ViewModels.Dialogs
             presetNameSuggestions.Add($"{SelectedInfinityBuildsBuild.Name} - {infinityBuildsBuildVariant.Name}");
             presetNameSuggestions.Add($"{infinityBuildsBuildVariant.Name} - {SelectedInfinityBuildsBuild.Name}");
 
-            var setPresetNameDialog = new CustomDialog() { Title = TranslationSource.Instance["rsCapConfirmName"] };
+            var setPresetNameDialog = UiMotion.CreateDialog(TranslationSource.Instance["rsCapConfirmName"]);
             var dataContext = new SetPresetNameViewModel(async instance =>
             {
                 await setPresetNameDialog.WaitUntilUnloadedAsync();
@@ -924,7 +925,7 @@ namespace D4Companion.ViewModels.Dialogs
             presetNameSuggestions.Add($"{SelectedMaxrollBuild.Name} - {maxrollBuildDataProfileJson.Name}");
             presetNameSuggestions.Add($"{maxrollBuildDataProfileJson.Name} - {SelectedMaxrollBuild.Name}");
 
-            var setPresetNameDialog = new CustomDialog() { Title = TranslationSource.Instance["rsCapConfirmName"] };
+            var setPresetNameDialog = UiMotion.CreateDialog(TranslationSource.Instance["rsCapConfirmName"]);
             var dataContext = new SetPresetNameViewModel(async instance =>
             {
                 await setPresetNameDialog.WaitUntilUnloadedAsync();
@@ -960,7 +961,7 @@ namespace D4Companion.ViewModels.Dialogs
             presetNameSuggestions.Add($"{SelectedMobalyticsBuild.Name} - {mobalyticsBuildVariant.Name}");
             presetNameSuggestions.Add($"{mobalyticsBuildVariant.Name} - {SelectedMobalyticsBuild.Name}");
 
-            var setPresetNameDialog = new CustomDialog() { Title = TranslationSource.Instance["rsCapConfirmName"] };
+            var setPresetNameDialog = UiMotion.CreateDialog(TranslationSource.Instance["rsCapConfirmName"]);
             var dataContext = new SetPresetNameViewModel(async instance =>
             {
                 await setPresetNameDialog.WaitUntilUnloadedAsync();
@@ -1031,7 +1032,7 @@ namespace D4Companion.ViewModels.Dialogs
             presetNameSuggestions.Add($"{SelectedAffixPresetBuild1.Name}");
             presetNameSuggestions.Add($"{SelectedAffixPresetBuild2.Name}");
 
-            var setPresetNameDialog = new CustomDialog() { Title = TranslationSource.Instance["rsCapConfirmName"] };
+            var setPresetNameDialog = UiMotion.CreateDialog(TranslationSource.Instance["rsCapConfirmName"]);
             var dataContext = new SetPresetNameViewModel(async instance =>
             {
                 await setPresetNameDialog.WaitUntilUnloadedAsync();
@@ -1329,7 +1330,7 @@ namespace D4Companion.ViewModels.Dialogs
                 Color = ColorBuild1
             };
 
-            var setAffixColorDialog = new CustomDialog() { Title = "Set affix color" };
+            var setAffixColorDialog = UiMotion.CreateDialog("Set affix color");
             var dataContext = new SelectAffixColorViewModel(async instance =>
             {
                 await setAffixColorDialog.WaitUntilUnloadedAsync();
@@ -1352,7 +1353,7 @@ namespace D4Companion.ViewModels.Dialogs
                 Color = ColorBuild1
             };
 
-            var setAffixColorDialog = new CustomDialog() { Title = "Set affix color" };
+            var setAffixColorDialog = UiMotion.CreateDialog("Set affix color");
             var dataContext = new SelectAffixColorViewModel(async instance =>
             {
                 await setAffixColorDialog.WaitUntilUnloadedAsync();
@@ -1375,7 +1376,7 @@ namespace D4Companion.ViewModels.Dialogs
                 Color = ColorBuild12
             };
 
-            var setAffixColorDialog = new CustomDialog() { Title = "Set affix color" };
+            var setAffixColorDialog = UiMotion.CreateDialog("Set affix color");
             var dataContext = new SelectAffixColorViewModel(async instance =>
             {
                 await setAffixColorDialog.WaitUntilUnloadedAsync();
@@ -1395,7 +1396,7 @@ namespace D4Companion.ViewModels.Dialogs
                 _buildsManagerD2Core.DownloadD2CoreBuild(build.Id);
             });
 
-            var d2CoreDownloadDialog = new CustomDialog() { Title = TranslationSource.Instance["rsCapDownloadingWait"] };
+            var d2CoreDownloadDialog = UiMotion.CreateDialog(TranslationSource.Instance["rsCapDownloadingWait"]);
             var dataContext = new D2CoreDownloadViewModel(async instance =>
             {
                 await d2CoreDownloadDialog.WaitUntilUnloadedAsync();
@@ -1417,7 +1418,7 @@ namespace D4Companion.ViewModels.Dialogs
                 _buildsManagerD4Builds.DownloadD4BuildsBuild(build.Id);
             });
 
-            var d4BuildsDownloadDialog = new CustomDialog() { Title = TranslationSource.Instance["rsCapDownloadingWait"] };
+            var d4BuildsDownloadDialog = UiMotion.CreateDialog(TranslationSource.Instance["rsCapDownloadingWait"]);
             var dataContext = new D4BuildsDownloadViewModel(async instance =>
             {
                 await d4BuildsDownloadDialog.WaitUntilUnloadedAsync();
@@ -1439,7 +1440,7 @@ namespace D4Companion.ViewModels.Dialogs
                 _buildsManagerInfinityBuilds.DownloadInfinityBuildsBuild(build.Url);
             });
 
-            var infinityBuildsDownloadDialog = new CustomDialog() { Title = TranslationSource.Instance["rsCapDownloadingWait"] };
+            var infinityBuildsDownloadDialog = UiMotion.CreateDialog(TranslationSource.Instance["rsCapDownloadingWait"]);
             var dataContext = new InfinityBuildsDownloadViewModel(async instance =>
             {
                 await infinityBuildsDownloadDialog.WaitUntilUnloadedAsync();
@@ -1468,7 +1469,7 @@ namespace D4Companion.ViewModels.Dialogs
                 _buildsManagerMobalytics.DownloadMobalyticsBuild(build.Url);
             });
 
-            var mobalyticsDownloadDialog = new CustomDialog() { Title = TranslationSource.Instance["rsCapDownloadingWait"] };
+            var mobalyticsDownloadDialog = UiMotion.CreateDialog(TranslationSource.Instance["rsCapDownloadingWait"]);
             var dataContext = new MobalyticsDownloadViewModel(async instance =>
             {
                 await mobalyticsDownloadDialog.WaitUntilUnloadedAsync();
@@ -1500,7 +1501,7 @@ namespace D4Companion.ViewModels.Dialogs
                 _buildsManagerMobalytics.DownloadMobalyticsBuild(profile.Url);
             });
 
-            var mobalyticsDownloadDialog = new CustomDialog() { Title = TranslationSource.Instance["rsCapDownloadingWait"] };
+            var mobalyticsDownloadDialog = UiMotion.CreateDialog(TranslationSource.Instance["rsCapDownloadingWait"]);
             var dataContext = new MobalyticsDownloadViewModel(async instance =>
             {
                 await mobalyticsDownloadDialog.WaitUntilUnloadedAsync();

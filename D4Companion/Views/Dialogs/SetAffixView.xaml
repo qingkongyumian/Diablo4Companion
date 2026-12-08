@@ -8,7 +8,7 @@
              xmlns:loc="clr-namespace:D4Companion.Localization;assembly=D4Companion.Localization"
              xmlns:local="clr-namespace:D4Companion.Views.Dialogs"
              xmlns:mah="http://metro.mahapps.com/winfx/xaml/controls"
-             Foreground="{StaticResource UiInk}"
+             Foreground="{StaticResource UiInk}" Focusable="True" Loaded="FocusEditor" KeyDown="EditorKeyDown"
              mc:Ignorable="d" 
              d:DesignHeight="450" d:DesignWidth="800">
     <UserControl.Resources>
@@ -80,215 +80,214 @@
         </Style>
     </UserControl.Resources>
 
-    <Border x:Name="Card" Width="654" MaxHeight="416" Background="{StaticResource UiCanvas}"
-            BorderBrush="{StaticResource UiBorder}" BorderThickness="1" CornerRadius="4"
-            Padding="17,13,17,13" SnapsToDevicePixels="True">
-        <DockPanel>
-            <Grid DockPanel.Dock="Top" Margin="0,0,0,12">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="44" />
-                    <ColumnDefinition Width="*" />
-                </Grid.ColumnDefinitions>
-                <Border Width="34" Height="34" HorizontalAlignment="Left" Background="{StaticResource UiPressed}"
-                        BorderBrush="{StaticResource UiBronze}" BorderThickness="1" CornerRadius="3">
-                    <iconPacks:PackIconMaterial Kind="{Binding AffixInfo, Converter={StaticResource TermIconConverter}}"
-                                                Width="19" Height="19" Foreground="{StaticResource UiBronze}"
-                                                HorizontalAlignment="Center" VerticalAlignment="Center" />
-                </Border>
-                <StackPanel Grid.Column="1">
-                    <TextBlock Text="{loc:LocExtension rsTooltipSetAffix}" FontSize="12" Foreground="{StaticResource UiBronze}" />
-                    <TextBlock Text="{Binding AffixInfo.Description}" FontSize="18" FontWeight="SemiBold"
-                               TextWrapping="Wrap" Foreground="{StaticResource UiInk}" />
-                </StackPanel>
-            </Grid>
-
-            <DockPanel DockPanel.Dock="Bottom" Margin="0,10,0,0">
-                <Button x:Name="ButtonDone" DockPanel.Dock="Right" Style="{StaticResource UiPrimaryButton}"
-                        Content="{loc:LocExtension rsCapDone}" Tag="{x:Static iconPacks:PackIconMaterialKind.Check}"
-                        Command="{Binding SetAffixDoneCommand}" Click="ButtonDone_Click" />
-                <TextBlock Text="{loc:LocExtension rsAffixDuplicateHelp}" Foreground="{StaticResource UiError}"
-                           VerticalAlignment="Center" Margin="0,0,10,0" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite">
-                    <TextBlock.Style>
-                        <Style TargetType="TextBlock">
-                            <Setter Property="Visibility" Value="Collapsed" />
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding IsEnabled, ElementName=ButtonDone}" Value="False">
-                                    <Setter Property="Visibility" Value="Visible" />
-                                </DataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </TextBlock.Style>
-                </TextBlock>
-            </DockPanel>
-
-            <Grid>
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="242" />
-                    <ColumnDefinition Width="12" />
-                    <ColumnDefinition Width="*" />
-                </Grid.ColumnDefinitions>
-
-                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                    <StackPanel>
-                        <TextBlock Text="{loc:LocExtension rsAffixChooseSlot}" FontSize="14" FontWeight="SemiBold" Margin="0,0,0,7" />
-                        <WrapPanel>
-                            <mah:Badged Style="{StaticResource SlotCount}" Badge="{Binding AffixCounterHead}">
-                                <Button Style="{StaticResource SlotButton}" Content="{loc:LocExtension rsCapHelm}"
-                                        AutomationProperties.Name="{loc:LocExtension rsCapHelm}"
-                                        Command="{Binding AddAffixCommand}" CommandParameter="{Binding ImageHead}" />
-                            </mah:Badged>
-                            <mah:Badged Style="{StaticResource SlotCount}" Badge="{Binding AffixCounterTorso}">
-                                <Button Style="{StaticResource SlotButton}" Content="{loc:LocExtension rsCapChest}"
-                                        AutomationProperties.Name="{loc:LocExtension rsCapChest}"
-                                        Command="{Binding AddAffixCommand}" CommandParameter="{Binding ImageTorso}" />
-                            </mah:Badged>
-                            <mah:Badged Style="{StaticResource SlotCount}" Badge="{Binding AffixCounterHands}">
-                                <Button Style="{StaticResource SlotButton}" Content="{loc:LocExtension rsCapGloves}"
-                                        AutomationProperties.Name="{loc:LocExtension rsCapGloves}"
-                                        Command="{Binding AddAffixCommand}" CommandParameter="{Binding ImageHands}" />
-                            </mah:Badged>
-                            <mah:Badged Style="{StaticResource SlotCount}" Badge="{Binding AffixCounterLegs}">
-                                <Button Style="{StaticResource SlotButton}" Content="{loc:LocExtension rsCapPants}"
-                                        AutomationProperties.Name="{loc:LocExtension rsCapPants}"
-                                        Command="{Binding AddAffixCommand}" CommandParameter="{Binding ImageLegs}" />
-                            </mah:Badged>
-                            <mah:Badged Style="{StaticResource SlotCount}" Badge="{Binding AffixCounterFeet}">
-                                <Button Style="{StaticResource SlotButton}" Content="{loc:LocExtension rsCapBoots}"
-                                        AutomationProperties.Name="{loc:LocExtension rsCapBoots}"
-                                        Command="{Binding AddAffixCommand}" CommandParameter="{Binding ImageFeet}" />
-                            </mah:Badged>
-                            <mah:Badged Style="{StaticResource SlotCount}" Badge="{Binding AffixCounterNeck}">
-                                <Button Style="{StaticResource SlotButton}" Content="{loc:LocExtension rsCapAmulet}"
-                                        AutomationProperties.Name="{loc:LocExtension rsCapAmulet}"
-                                        Command="{Binding AddAffixCommand}" CommandParameter="{Binding ImageNeck}" />
-                            </mah:Badged>
-                            <mah:Badged Style="{StaticResource SlotCount}" Badge="{Binding AffixCounterRing}">
-                                <Button Style="{StaticResource SlotButton}" Content="{loc:LocExtension rsCapRing}"
-                                        AutomationProperties.Name="{loc:LocExtension rsCapRing}"
-                                        Command="{Binding AddAffixCommand}" CommandParameter="{Binding ImageRing}" />
-                            </mah:Badged>
-                            <mah:Badged Style="{StaticResource SlotCount}" Badge="{Binding AffixCounterMainHand}">
-                                <Button Style="{StaticResource SlotButton}" Content="{loc:LocExtension rsCapWeapon}"
-                                        AutomationProperties.Name="{loc:LocExtension rsCapWeapon}"
-                                        Command="{Binding AddAffixCommand}" CommandParameter="{Binding ImageMainHand}" />
-                            </mah:Badged>
-                            <mah:Badged Style="{StaticResource SlotCount}" Badge="{Binding AffixCounterRanged}">
-                                <Button Style="{StaticResource SlotButton}" Content="{loc:LocExtension rsCapRanged}"
-                                        AutomationProperties.Name="{loc:LocExtension rsCapRanged}"
-                                        Command="{Binding AddAffixCommand}" CommandParameter="{Binding ImageRanged}" />
-                            </mah:Badged>
-                            <mah:Badged Style="{StaticResource SlotCount}" Badge="{Binding AffixCounterOffHand}">
-                                <Button Style="{StaticResource SlotButton}" Content="{loc:LocExtension rsCapOffhand}"
-                                        AutomationProperties.Name="{loc:LocExtension rsCapOffhand}"
-                                        Command="{Binding AddAffixCommand}" CommandParameter="{Binding ImageOffHand}" />
-                            </mah:Badged>
-                        </WrapPanel>
-
-                        <mah:ToggleSwitch Margin="0,1,0,5"
-                                          IsOn="{Binding IsAffixPlacedOnAnyItem}"
-                                          IsEnabled="{Binding IsAffixPlacedOnAnyItemEnabled}"
-                                          OffContent="{loc:LocExtension rsCapOnAnyItem}"
-                                          OnContent="{loc:LocExtension rsCapOnAnyItem}"
-                                          ToolTip="{loc:LocExtension rsTooltipOnAnyItem}" />
-
-                        <DockPanel>
-                            <mah:NumericUpDown DockPanel.Dock="Right" Width="82" Minimum="0" Maximum="9999" Interval="0.1"
-                                               StringFormat="N1" AutomationProperties.Name="{loc:LocExtension rsCapMinimalAffixValue}"
-                                               Value="{Binding MinimalAffixValue, UpdateSourceTrigger=PropertyChanged}" />
-                            <TextBlock Text="{loc:LocExtension rsCapMinimalAffixValue}" VerticalAlignment="Center" TextWrapping="Wrap" />
-                        </DockPanel>
+    <Border Width="654" MaxHeight="416" Style="{StaticResource UiDialogFrame}" SnapsToDevicePixels="True">
+        <Border BorderBrush="{StaticResource UiInnerEdge}" BorderThickness="1" Padding="16,12">
+            <DockPanel KeyboardNavigation.TabNavigation="Cycle">
+                <Grid DockPanel.Dock="Top" Margin="0,0,0,12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="44" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Border Width="34" Height="34" HorizontalAlignment="Left" Background="{StaticResource UiPressed}"
+                            BorderBrush="{StaticResource UiBronze}" BorderThickness="1" CornerRadius="2">
+                        <iconPacks:PackIconMaterial Kind="{Binding AffixInfo, Converter={StaticResource TermIconConverter}}"
+                                                    Width="19" Height="19" Foreground="{StaticResource UiBronze}"
+                                                    HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                    <StackPanel Grid.Column="1">
+                        <TextBlock Text="{loc:LocExtension rsTooltipSetAffix}" FontSize="12" Foreground="{StaticResource UiBronze}" />
+                        <TextBlock Text="{Binding AffixInfo.Description}" FontSize="18" Style="{StaticResource UiHeading}" />
                     </StackPanel>
-                </ScrollViewer>
+                </Grid>
 
-                <Border Grid.Column="2" Background="{StaticResource UiCard}" BorderBrush="{StaticResource UiBorder}"
-                        BorderThickness="1" CornerRadius="3" Padding="10,7">
-                    <DockPanel>
-                        <TextBlock DockPanel.Dock="Top" Text="{loc:LocExtension rsAffixTrackedSlots}" FontSize="14" FontWeight="SemiBold" Margin="0,0,0,8" />
-                        <Grid DockPanel.Dock="Top" Margin="8,0,8,5">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="58" />
-                                <ColumnDefinition Width="58" />
-                                <ColumnDefinition Width="58" />
-                                <ColumnDefinition Width="29" />
-                            </Grid.ColumnDefinitions>
-                            <TextBlock Text="{loc:LocExtension rsCapType}" Foreground="{StaticResource UiMuted}" />
-                            <TextBlock Grid.Column="1" Text="{loc:LocExtension rsCapImplicit}" TextAlignment="Center"
-                                       TextWrapping="Wrap" Foreground="{StaticResource UiMuted}" />
-                            <TextBlock Grid.Column="2" Text="{loc:LocExtension rsCapGreater}" TextAlignment="Center"
-                                       TextWrapping="Wrap" Foreground="{StaticResource UiMuted}" />
-                            <TextBlock Grid.Column="3" Text="{loc:LocExtension rsCapTempered}" TextAlignment="Center"
-                                       TextWrapping="Wrap" Foreground="{StaticResource UiMuted}" />
-                        </Grid>
-                        <Grid>
-                            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                                <ItemsControl x:Name="TrackedSlots" ItemsSource="{Binding SelectedAffixesFiltered}">
-                                    <ItemsControl.ItemTemplate>
-                                        <DataTemplate>
-                                            <Border Padding="6,4" Margin="0,0,0,4" CornerRadius="2" BorderThickness="1">
-                                                <Border.Style>
-                                                    <Style TargetType="Border">
-                                                        <Setter Property="Background" Value="{StaticResource UiCanvas}" />
-                                                        <Setter Property="BorderBrush" Value="{StaticResource UiBorder}" />
-                                                        <Style.Triggers>
-                                                            <DataTrigger Binding="{Binding IsDuplicate}" Value="True">
-                                                                <Setter Property="BorderBrush" Value="{StaticResource UiError}" />
-                                                            </DataTrigger>
-                                                        </Style.Triggers>
-                                                    </Style>
-                                                </Border.Style>
-                                                <Grid>
-                                                    <Grid.ColumnDefinitions>
-                                                        <ColumnDefinition Width="*" />
-                                                        <ColumnDefinition Width="58" />
-                                                        <ColumnDefinition Width="58" />
-                                                        <ColumnDefinition Width="58" />
-                                                        <ColumnDefinition Width="29" />
-                                                    </Grid.ColumnDefinitions>
-                                                    <DockPanel>
-                                                        <Path DockPanel.Dock="Left" Width="17" Height="17" Margin="0,0,5,0"
-                                                              Stroke="{StaticResource UiBronze}" StrokeThickness="1.2" StrokeLineJoin="Round" Stretch="Uniform"
-                                                              Data="{Binding TypeIcon, Converter={StaticResource EquipmentGlyphConverter}}" />
-                                                        <TextBlock Style="{StaticResource SlotName}" />
-                                                    </DockPanel>
-                                                    <CheckBox Grid.Column="1" Style="{StaticResource AffixStateCheck}"
-                                                              AutomationProperties.Name="{loc:LocExtension rsCapImplicit}"
-                                                              IsChecked="{Binding IsImplicit, UpdateSourceTrigger=PropertyChanged}" />
-                                                    <CheckBox Grid.Column="2" Style="{StaticResource AffixStateCheck}"
-                                                              AutomationProperties.Name="{loc:LocExtension rsCapGreater}"
-                                                              IsChecked="{Binding IsGreater, UpdateSourceTrigger=PropertyChanged}" />
-                                                    <CheckBox Grid.Column="3" Style="{StaticResource AffixStateCheck}"
-                                                              AutomationProperties.Name="{loc:LocExtension rsCapTempered}"
-                                                              IsChecked="{Binding IsTempered, UpdateSourceTrigger=PropertyChanged}" />
-                                                    <Button Grid.Column="4" Width="25" Height="25" MinHeight="0" Padding="0" Style="{StaticResource UiButton}"
-                                                            AutomationProperties.Name="{loc:LocExtension rsAffixRemoveSlot}"
-                                                            ToolTip="{loc:LocExtension rsAffixRemoveSlot}"
-                                                            Command="{Binding DataContext.RemoveAffixCommand, RelativeSource={RelativeSource AncestorType=local:SetAffixView}}"
-                                                            CommandParameter="{Binding}">
-                                                        <iconPacks:PackIconMaterial Width="12" Height="12" Kind="Close" />
-                                                    </Button>
-                                                </Grid>
-                                            </Border>
-                                        </DataTemplate>
-                                    </ItemsControl.ItemTemplate>
-                                </ItemsControl>
-                            </ScrollViewer>
-                            <TextBlock Text="{loc:LocExtension rsAffixNoSlots}" TextWrapping="Wrap" Margin="8,10" Foreground="{StaticResource UiMuted}">
-                                <TextBlock.Style>
-                                    <Style TargetType="TextBlock">
-                                        <Setter Property="Visibility" Value="Collapsed" />
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding HasItems, ElementName=TrackedSlots}" Value="False">
-                                                <Setter Property="Visibility" Value="Visible" />
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </TextBlock.Style>
-                            </TextBlock>
-                        </Grid>
-                    </DockPanel>
-                </Border>
-            </Grid>
-        </DockPanel>
+                <DockPanel DockPanel.Dock="Bottom" Margin="0,10,0,0">
+                    <Button x:Name="ButtonDone" DockPanel.Dock="Right" Style="{StaticResource UiPrimaryButton}"
+                            Content="{loc:LocExtension rsCapDone}" Tag="{x:Static iconPacks:PackIconMaterialKind.Check}"
+                            Command="{Binding SetAffixDoneCommand}" Click="ButtonDone_Click" />
+                    <TextBlock Text="{loc:LocExtension rsAffixDuplicateHelp}" Foreground="{StaticResource UiError}"
+                               VerticalAlignment="Center" Margin="0,0,10,0" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsEnabled, ElementName=ButtonDone}" Value="False">
+                                        <Setter Property="Visibility" Value="Visible" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                </DockPanel>
+
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="242" />
+                        <ColumnDefinition Width="12" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                        <StackPanel>
+                            <TextBlock Text="{loc:LocExtension rsAffixChooseSlot}" FontSize="14" FontWeight="SemiBold" Margin="0,0,0,7" />
+                            <WrapPanel>
+                                <mah:Badged Style="{StaticResource SlotCount}" Badge="{Binding AffixCounterHead}">
+                                    <Button Style="{StaticResource SlotButton}" Content="{loc:LocExtension rsCapHelm}"
+                                            AutomationProperties.Name="{loc:LocExtension rsCapHelm}"
+                                            Command="{Binding AddAffixCommand}" CommandParameter="{Binding ImageHead}" />
+                                </mah:Badged>
+                                <mah:Badged Style="{StaticResource SlotCount}" Badge="{Binding AffixCounterTorso}">
+                                    <Button Style="{StaticResource SlotButton}" Content="{loc:LocExtension rsCapChest}"
+                                            AutomationProperties.Name="{loc:LocExtension rsCapChest}"
+                                            Command="{Binding AddAffixCommand}" CommandParameter="{Binding ImageTorso}" />
+                                </mah:Badged>
+                                <mah:Badged Style="{StaticResource SlotCount}" Badge="{Binding AffixCounterHands}">
+                                    <Button Style="{StaticResource SlotButton}" Content="{loc:LocExtension rsCapGloves}"
+                                            AutomationProperties.Name="{loc:LocExtension rsCapGloves}"
+                                            Command="{Binding AddAffixCommand}" CommandParameter="{Binding ImageHands}" />
+                                </mah:Badged>
+                                <mah:Badged Style="{StaticResource SlotCount}" Badge="{Binding AffixCounterLegs}">
+                                    <Button Style="{StaticResource SlotButton}" Content="{loc:LocExtension rsCapPants}"
+                                            AutomationProperties.Name="{loc:LocExtension rsCapPants}"
+                                            Command="{Binding AddAffixCommand}" CommandParameter="{Binding ImageLegs}" />
+                                </mah:Badged>
+                                <mah:Badged Style="{StaticResource SlotCount}" Badge="{Binding AffixCounterFeet}">
+                                    <Button Style="{StaticResource SlotButton}" Content="{loc:LocExtension rsCapBoots}"
+                                            AutomationProperties.Name="{loc:LocExtension rsCapBoots}"
+                                            Command="{Binding AddAffixCommand}" CommandParameter="{Binding ImageFeet}" />
+                                </mah:Badged>
+                                <mah:Badged Style="{StaticResource SlotCount}" Badge="{Binding AffixCounterNeck}">
+                                    <Button Style="{StaticResource SlotButton}" Content="{loc:LocExtension rsCapAmulet}"
+                                            AutomationProperties.Name="{loc:LocExtension rsCapAmulet}"
+                                            Command="{Binding AddAffixCommand}" CommandParameter="{Binding ImageNeck}" />
+                                </mah:Badged>
+                                <mah:Badged Style="{StaticResource SlotCount}" Badge="{Binding AffixCounterRing}">
+                                    <Button Style="{StaticResource SlotButton}" Content="{loc:LocExtension rsCapRing}"
+                                            AutomationProperties.Name="{loc:LocExtension rsCapRing}"
+                                            Command="{Binding AddAffixCommand}" CommandParameter="{Binding ImageRing}" />
+                                </mah:Badged>
+                                <mah:Badged Style="{StaticResource SlotCount}" Badge="{Binding AffixCounterMainHand}">
+                                    <Button Style="{StaticResource SlotButton}" Content="{loc:LocExtension rsCapWeapon}"
+                                            AutomationProperties.Name="{loc:LocExtension rsCapWeapon}"
+                                            Command="{Binding AddAffixCommand}" CommandParameter="{Binding ImageMainHand}" />
+                                </mah:Badged>
+                                <mah:Badged Style="{StaticResource SlotCount}" Badge="{Binding AffixCounterRanged}">
+                                    <Button Style="{StaticResource SlotButton}" Content="{loc:LocExtension rsCapRanged}"
+                                            AutomationProperties.Name="{loc:LocExtension rsCapRanged}"
+                                            Command="{Binding AddAffixCommand}" CommandParameter="{Binding ImageRanged}" />
+                                </mah:Badged>
+                                <mah:Badged Style="{StaticResource SlotCount}" Badge="{Binding AffixCounterOffHand}">
+                                    <Button Style="{StaticResource SlotButton}" Content="{loc:LocExtension rsCapOffhand}"
+                                            AutomationProperties.Name="{loc:LocExtension rsCapOffhand}"
+                                            Command="{Binding AddAffixCommand}" CommandParameter="{Binding ImageOffHand}" />
+                                </mah:Badged>
+                            </WrapPanel>
+
+                            <mah:ToggleSwitch Margin="0,1,0,5"
+                                              IsOn="{Binding IsAffixPlacedOnAnyItem}"
+                                              IsEnabled="{Binding IsAffixPlacedOnAnyItemEnabled}"
+                                              OffContent="{loc:LocExtension rsCapOnAnyItem}"
+                                              OnContent="{loc:LocExtension rsCapOnAnyItem}"
+                                              ToolTip="{loc:LocExtension rsTooltipOnAnyItem}" />
+
+                            <DockPanel>
+                                <mah:NumericUpDown DockPanel.Dock="Right" Width="82" Minimum="0" Maximum="9999" Interval="0.1"
+                                                   StringFormat="N1" AutomationProperties.Name="{loc:LocExtension rsCapMinimalAffixValue}"
+                                                   Value="{Binding MinimalAffixValue, UpdateSourceTrigger=PropertyChanged}" />
+                                <TextBlock Text="{loc:LocExtension rsCapMinimalAffixValue}" VerticalAlignment="Center" TextWrapping="Wrap" />
+                            </DockPanel>
+                        </StackPanel>
+                    </ScrollViewer>
+
+                    <Border Grid.Column="2" Background="{StaticResource UiCard}" BorderBrush="{StaticResource UiBorder}"
+                            BorderThickness="1" CornerRadius="2" Padding="10,7">
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Top" Text="{loc:LocExtension rsAffixTrackedSlots}" FontSize="14" FontWeight="SemiBold" Margin="0,0,0,8" />
+                            <Grid DockPanel.Dock="Top" Margin="8,0,8,5">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="58" />
+                                    <ColumnDefinition Width="58" />
+                                    <ColumnDefinition Width="58" />
+                                    <ColumnDefinition Width="29" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="{loc:LocExtension rsCapType}" Foreground="{StaticResource UiMuted}" />
+                                <TextBlock Grid.Column="1" Text="{loc:LocExtension rsCapImplicit}" TextAlignment="Center"
+                                           TextWrapping="Wrap" Foreground="{StaticResource UiMuted}" />
+                                <TextBlock Grid.Column="2" Text="{loc:LocExtension rsCapGreater}" TextAlignment="Center"
+                                           TextWrapping="Wrap" Foreground="{StaticResource UiMuted}" />
+                                <TextBlock Grid.Column="3" Text="{loc:LocExtension rsCapTempered}" TextAlignment="Center"
+                                           TextWrapping="Wrap" Foreground="{StaticResource UiMuted}" />
+                            </Grid>
+                            <Grid>
+                                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                                    <ItemsControl x:Name="TrackedSlots" ItemsSource="{Binding SelectedAffixesFiltered}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Border Padding="6,4" Margin="0,0,0,4" CornerRadius="2" BorderThickness="1">
+                                                    <Border.Style>
+                                                        <Style TargetType="Border">
+                                                            <Setter Property="Background" Value="{StaticResource UiCanvas}" />
+                                                            <Setter Property="BorderBrush" Value="{StaticResource UiBorder}" />
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding IsDuplicate}" Value="True">
+                                                                    <Setter Property="BorderBrush" Value="{StaticResource UiError}" />
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </Border.Style>
+                                                    <Grid>
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="*" />
+                                                            <ColumnDefinition Width="58" />
+                                                            <ColumnDefinition Width="58" />
+                                                            <ColumnDefinition Width="58" />
+                                                            <ColumnDefinition Width="29" />
+                                                        </Grid.ColumnDefinitions>
+                                                        <DockPanel>
+                                                            <Path DockPanel.Dock="Left" Width="17" Height="17" Margin="0,0,5,0"
+                                                                  Stroke="{StaticResource UiBronze}" StrokeThickness="1.2" StrokeLineJoin="Round" Stretch="Uniform"
+                                                                  Data="{Binding TypeIcon, Converter={StaticResource EquipmentGlyphConverter}}" />
+                                                            <TextBlock Style="{StaticResource SlotName}" />
+                                                        </DockPanel>
+                                                        <CheckBox Grid.Column="1" Style="{StaticResource AffixStateCheck}"
+                                                                  AutomationProperties.Name="{loc:LocExtension rsCapImplicit}"
+                                                                  IsChecked="{Binding IsImplicit, UpdateSourceTrigger=PropertyChanged}" />
+                                                        <CheckBox Grid.Column="2" Style="{StaticResource AffixStateCheck}"
+                                                                  AutomationProperties.Name="{loc:LocExtension rsCapGreater}"
+                                                                  IsChecked="{Binding IsGreater, UpdateSourceTrigger=PropertyChanged}" />
+                                                        <CheckBox Grid.Column="3" Style="{StaticResource AffixStateCheck}"
+                                                                  AutomationProperties.Name="{loc:LocExtension rsCapTempered}"
+                                                                  IsChecked="{Binding IsTempered, UpdateSourceTrigger=PropertyChanged}" />
+                                                        <Button Grid.Column="4" Width="25" Height="25" MinHeight="0" Padding="0" Style="{StaticResource UiButton}"
+                                                                AutomationProperties.Name="{loc:LocExtension rsAffixRemoveSlot}"
+                                                                ToolTip="{loc:LocExtension rsAffixRemoveSlot}"
+                                                                Command="{Binding DataContext.RemoveAffixCommand, RelativeSource={RelativeSource AncestorType=local:SetAffixView}}"
+                                                                CommandParameter="{Binding}">
+                                                            <iconPacks:PackIconMaterial Width="12" Height="12" Kind="Close" />
+                                                        </Button>
+                                                    </Grid>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </ScrollViewer>
+                                <TextBlock Text="{loc:LocExtension rsAffixNoSlots}" TextWrapping="Wrap" Margin="8,10" Foreground="{StaticResource UiMuted}">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding HasItems, ElementName=TrackedSlots}" Value="False">
+                                                    <Setter Property="Visibility" Value="Visible" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                            </Grid>
+                        </DockPanel>
+                    </Border>
+                </Grid>
+            </DockPanel>
+        </Border>
     </Border>
 </UserControl>

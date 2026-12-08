@@ -2,49 +2,185 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:iconPacks="http://metro.mahapps.com/winfx/xaml/iconpacks"
                     xmlns:mah="http://metro.mahapps.com/winfx/xaml/controls"
+                    xmlns:views="clr-namespace:D4Companion.Views"
+                    xmlns:system="clr-namespace:System;assembly=mscorlib"
                     xmlns:dialogs="clr-namespace:MahApps.Metro.Controls.Dialogs;assembly=MahApps.Metro">
-    <SolidColorBrush x:Key="UiCanvas" Color="#25292E" />
-    <SolidColorBrush x:Key="UiCard" Color="#2F343A" />
-    <SolidColorBrush x:Key="UiInset" Color="#383E45" />
-    <SolidColorBrush x:Key="UiBorder" Color="#596067" />
-    <SolidColorBrush x:Key="UiInk" Color="#EFE9DE" />
-    <SolidColorBrush x:Key="UiMuted" Color="#C9C5BD" />
-    <SolidColorBrush x:Key="UiBronze" Color="#C8AC7C" />
-    <SolidColorBrush x:Key="UiHover" Color="#3D444C" />
-    <SolidColorBrush x:Key="UiPressed" Color="#1D2024" />
-    <SolidColorBrush x:Key="UiSelected" Color="#434951" />
-    <SolidColorBrush x:Key="UiFocus" Color="#DCCCB8" />
-    <SolidColorBrush x:Key="UiAction" Color="#C7AD84" />
-    <SolidColorBrush x:Key="UiActionHover" Color="#E0C8A3" />
-    <SolidColorBrush x:Key="UiActionPressed" Color="#AB906B" />
-    <SolidColorBrush x:Key="UiActionInk" Color="#25211D" />
-    <SolidColorBrush x:Key="UiNavigationActive" Color="#573235" />
-    <SolidColorBrush x:Key="UiNavigationEdge" Color="#C0837B" />
-    <SolidColorBrush x:Key="UiError" Color="#ECA99C" />
+    <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="JournalPalette.xaml" />
+    </ResourceDictionary.MergedDictionaries>
+
+    <Style x:Key="UiWorkspacePanel" TargetType="Border">
+        <Setter Property="Background" Value="{StaticResource UiPanelSurface}" />
+        <Setter Property="BorderBrush" Value="{StaticResource UiPanelEdge}" />
+        <Setter Property="BorderThickness" Value="1" />
+    </Style>
+
+    <Style x:Key="UiWorkspaceHeader" TargetType="Border">
+        <Setter Property="Background" Value="{StaticResource UiIronFace}" />
+        <Setter Property="BorderBrush" Value="{StaticResource UiInnerEdge}" />
+        <Setter Property="BorderThickness" Value="0,0,0,1" />
+        <Setter Property="Padding" Value="10,7" />
+        <Setter Property="MinHeight" Value="34" />
+    </Style>
+
+    <Style x:Key="UiSectionExpander" TargetType="Expander">
+        <Setter Property="IsTabStop" Value="False" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Expander">
+                    <DockPanel>
+                        <ToggleButton DockPanel.Dock="Top" Style="{DynamicResource UiToggle}"
+                                      HorizontalContentAlignment="Stretch" MinHeight="26" Padding="7,4"
+                                      IsChecked="{Binding IsExpanded, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}"
+                                      AutomationProperties.Name="{TemplateBinding Header}">
+                            <StackPanel Orientation="Horizontal">
+                                <Path Data="M 0,0 L 4,4 L 8,0" Stroke="{StaticResource UiBronze}" StrokeThickness="1.4"
+                                      Width="8" Height="5" Stretch="Uniform" Margin="0,0,6,0" VerticalAlignment="Center" />
+                                <ContentPresenter ContentSource="Header" />
+                            </StackPanel>
+                        </ToggleButton>
+                        <ContentPresenter x:Name="ExpandedContent" ContentSource="Content" Visibility="Collapsed" />
+                    </DockPanel>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsExpanded" Value="True">
+                            <Setter TargetName="ExpandedContent" Property="Visibility" Value="Visible" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="UiWorkspaceEmpty" TargetType="TextBlock">
+        <Setter Property="HorizontalAlignment" Value="Center" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Margin" Value="14" />
+        <Setter Property="Foreground" Value="{StaticResource UiMuted}" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+        <Setter Property="IsHitTestVisible" Value="False" />
+        <Setter Property="Visibility" Value="Collapsed" />
+        <Style.Triggers>
+            <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="False">
+                <Setter Property="Visibility" Value="Visible" />
+            </DataTrigger>
+        </Style.Triggers>
+    </Style>
+
+    <Style x:Key="UiDialogFrame" TargetType="Border">
+        <Setter Property="Background" Value="{StaticResource UiDialogSurface}" />
+        <Setter Property="BorderBrush" Value="{StaticResource UiBorder}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="Padding" Value="1" />
+        <Setter Property="Effect">
+            <Setter.Value>
+                <DropShadowEffect Color="#0B0A09" Direction="270" ShadowDepth="12" BlurRadius="32" Opacity="0.85" />
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="UiSettingRow" TargetType="HeaderedContentControl">
+        <Setter Property="Background" Value="{StaticResource UiPanelSurface}" />
+        <Setter Property="Margin" Value="0,0,0,5" />
+        <Setter Property="Padding" Value="10,7" />
+        <Setter Property="IsTabStop" Value="False" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="HeaderedContentControl">
+                    <Border x:Name="Surface" Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}"
+                            BorderBrush="{StaticResource UiBorder}" BorderThickness="1">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Margin="0,0,12,0" VerticalAlignment="Center">
+                                <TextBlock Text="{TemplateBinding Header}" Foreground="{StaticResource UiInk}"
+                                           FontWeight="SemiBold" TextWrapping="Wrap" />
+                                <TextBlock Text="{TemplateBinding Tag}" Foreground="{StaticResource UiMuted}"
+                                           Margin="0,3,0,0" TextWrapping="Wrap" />
+                            </StackPanel>
+                            <ContentPresenter Grid.Column="1" ContentSource="Content" VerticalAlignment="Center" />
+                        </Grid>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                            <Setter TargetName="Surface" Property="BorderBrush" Value="{StaticResource UiBronze}" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="UiSettingsFooter" TargetType="Border">
+        <Setter Property="BorderBrush" Value="{StaticResource UiRule}" />
+        <Setter Property="BorderThickness" Value="0,1,0,0" />
+        <Setter Property="Margin" Value="0,6,0,0" />
+        <Setter Property="Padding" Value="0,9,0,0" />
+    </Style>
+
+    <Style x:Key="UiHeading" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="{StaticResource UiHeadingFont}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{StaticResource UiInk}" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+
+    <Style TargetType="ToolTip">
+        <Setter Property="Background" Value="{StaticResource UiDialogSurface}" />
+        <Setter Property="Foreground" Value="{StaticResource UiInk}" />
+        <Setter Property="BorderBrush" Value="{StaticResource UiBronze}" />
+        <Setter Property="MaxWidth" Value="330" />
+        <Setter Property="Padding" Value="10,7" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ToolTip">
+                    <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="1" Padding="{TemplateBinding Padding}">
+                        <ContentPresenter>
+                            <ContentPresenter.Resources>
+                                <DataTemplate DataType="{x:Type system:String}">
+                                    <TextBlock Text="{Binding}" TextWrapping="Wrap" />
+                                </DataTemplate>
+                            </ContentPresenter.Resources>
+                        </ContentPresenter>
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
 
     <ControlTemplate x:Key="UiPanelDialogTemplate" TargetType="{x:Type dialogs:CustomDialog}">
         <ContentPresenter ContentSource="Content" HorizontalAlignment="Center" VerticalAlignment="Center" />
     </ControlTemplate>
 
+    <Storyboard x:Key="MahApps.Storyboard.Dialogs.Close">
+        <DoubleAnimationUsingKeyFrames Storyboard.TargetProperty="Opacity">
+            <SplineDoubleKeyFrame KeyTime="0:0:0.18" Value="0" KeySpline="0.4,0 1,1" />
+        </DoubleAnimationUsingKeyFrames>
+    </Storyboard>
+
     <Style TargetType="{x:Type dialogs:CustomDialog}">
+        <Setter Property="views:UiMotion.EnterPanel" Value="True" />
         <Setter Property="Foreground" Value="{StaticResource UiInk}" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="{x:Type dialogs:CustomDialog}">
-                    <Border Margin="16" Padding="16,13" HorizontalAlignment="Center" VerticalAlignment="Center"
-                            Background="{StaticResource UiCanvas}" BorderBrush="{StaticResource UiBorder}"
-                            BorderThickness="1" CornerRadius="3">
-                        <DockPanel>
-                            <Border DockPanel.Dock="Top" BorderBrush="{StaticResource UiBorder}" BorderThickness="0,0,0,1"
-                                    Padding="0,0,0,9" Margin="0,0,0,11">
-                                <TextBlock Text="{TemplateBinding Title}" FontSize="20" FontWeight="SemiBold" TextWrapping="Wrap" />
-                            </Border>
-                            <ContentPresenter DockPanel.Dock="Top" ContentSource="DialogTop" />
-                            <ContentPresenter DockPanel.Dock="Bottom" ContentSource="DialogBottom" />
-                            <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
-                                <ContentPresenter ContentSource="Content" />
-                            </ScrollViewer>
-                        </DockPanel>
+                    <Border Margin="16" HorizontalAlignment="Center" VerticalAlignment="Center"
+                            Style="{StaticResource UiDialogFrame}">
+                        <Border BorderBrush="{StaticResource UiInnerEdge}" BorderThickness="1" Padding="16,13">
+                            <DockPanel KeyboardNavigation.TabNavigation="Cycle">
+                                <Border DockPanel.Dock="Top" BorderBrush="{StaticResource UiRule}" BorderThickness="0,0,0,1"
+                                        Padding="0,0,0,9" Margin="0,0,0,11">
+                                    <TextBlock Text="{TemplateBinding Title}" FontSize="20" Style="{StaticResource UiHeading}" />
+                                </Border>
+                                <ContentPresenter DockPanel.Dock="Top" ContentSource="DialogTop" />
+                                <ContentPresenter DockPanel.Dock="Bottom" ContentSource="DialogBottom" />
+                                <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
+                                    <ContentPresenter ContentSource="Content" />
+                                </ScrollViewer>
+                            </DockPanel>
+                        </Border>
                     </Border>
                 </ControlTemplate>
             </Setter.Value>
@@ -56,7 +192,7 @@
             <Setter.Value>
                 <ControlTemplate>
                     <Border Margin="-3" BorderBrush="{StaticResource UiBronze}" BorderThickness="2"
-                            CornerRadius="7" SnapsToDevicePixels="True" IsHitTestVisible="False" />
+                            CornerRadius="1" SnapsToDevicePixels="True" IsHitTestVisible="False" />
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
@@ -71,7 +207,7 @@
     </DataTemplate>
 
     <Style x:Key="UiButton" TargetType="Button">
-        <Setter Property="Background" Value="{StaticResource UiCard}" />
+        <Setter Property="Background" Value="{StaticResource UiIronFace}" />
         <Setter Property="Foreground" Value="{StaticResource UiInk}" />
         <Setter Property="BorderBrush" Value="{StaticResource UiBorder}" />
         <Setter Property="BorderThickness" Value="1" />
@@ -85,12 +221,71 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
-                    <Border x:Name="Face" CornerRadius="5" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
-                            BorderThickness="{TemplateBinding BorderThickness}" Padding="{TemplateBinding Padding}">
-                        <ContentPresenter RecognizesAccessKey="True" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
-                                          VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+                    <Border x:Name="Face" CornerRadius="1" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}">
+                        <Grid ClipToBounds="True">
+                            <Border BorderBrush="{StaticResource UiInnerEdge}" BorderThickness="1" Margin="1" IsHitTestVisible="False" />
+                            <Border Background="{StaticResource UiRule}" Height="1" Margin="4,0"
+                                    VerticalAlignment="Bottom" Opacity="0.65" IsHitTestVisible="False" />
+                            <Border x:Name="HoverLight" Background="{StaticResource UiHoverLight}"
+                                    Opacity="0" IsHitTestVisible="False" />
+                            <Border x:Name="Sweep" Opacity="0" IsHitTestVisible="False">
+                                <Border.Background>
+                                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                        <LinearGradientBrush.RelativeTransform>
+                                            <TransformGroup>
+                                                <SkewTransform AngleX="-16" />
+                                                <TranslateTransform X="-1" />
+                                            </TransformGroup>
+                                        </LinearGradientBrush.RelativeTransform>
+                                        <GradientStop Color="#00E6DEC8" Offset="0.32" />
+                                        <GradientStop Color="#30E6DEC8" Offset="0.5" />
+                                        <GradientStop Color="#00E6DEC8" Offset="0.68" />
+                                    </LinearGradientBrush>
+                                </Border.Background>
+                            </Border>
+                            <ContentPresenter x:Name="Caption" RecognizesAccessKey="True" Margin="{TemplateBinding Padding}"
+                                              HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                              VerticalAlignment="{TemplateBinding VerticalContentAlignment}">
+                                <ContentPresenter.RenderTransform>
+                                    <TranslateTransform />
+                                </ContentPresenter.RenderTransform>
+                            </ContentPresenter>
+                        </Grid>
                     </Border>
                     <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="HoverLight" Property="Opacity" Value="1" />
+                        </Trigger>
+                        <MultiDataTrigger>
+                            <MultiDataTrigger.Conditions>
+                                <Condition Binding="{Binding IsMouseOver, RelativeSource={RelativeSource Self}}" Value="True" />
+                                <Condition Binding="{Binding IsEnabled, RelativeSource={RelativeSource Self}}" Value="True" />
+                                <Condition Binding="{Binding Path=(SystemParameters.ClientAreaAnimation)}" Value="True" />
+                            </MultiDataTrigger.Conditions>
+                            <MultiDataTrigger.EnterActions>
+                                <BeginStoryboard x:Name="ButtonSweep">
+                                    <Storyboard FillBehavior="Stop">
+                                        <DoubleAnimation Storyboard.TargetName="Sweep" Storyboard.TargetProperty="Opacity"
+                                                         From="1" To="1" Duration="0:0:0.18" />
+                                        <DoubleAnimationUsingKeyFrames Storyboard.TargetName="Sweep"
+                                            Storyboard.TargetProperty="(Border.Background).(Brush.RelativeTransform).(TransformGroup.Children)[1].(TranslateTransform.X)">
+                                            <DiscreteDoubleKeyFrame KeyTime="0" Value="-1" />
+                                            <SplineDoubleKeyFrame KeyTime="0:0:0.18" Value="1.2" KeySpline="0.25,0.1 0.25,1" />
+                                        </DoubleAnimationUsingKeyFrames>
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </MultiDataTrigger.EnterActions>
+                            <MultiDataTrigger.ExitActions>
+                                <RemoveStoryboard BeginStoryboardName="ButtonSweep" />
+                            </MultiDataTrigger.ExitActions>
+                        </MultiDataTrigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="Caption" Property="RenderTransform">
+                                <Setter.Value><TranslateTransform Y="1" /></Setter.Value>
+                            </Setter>
+                            <Setter TargetName="HoverLight" Property="Opacity" Value="0.38" />
+                        </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
                             <Setter TargetName="Face" Property="Opacity" Value="0.5" />
                         </Trigger>
@@ -101,6 +296,7 @@
         <Style.Triggers>
             <Trigger Property="IsMouseOver" Value="True">
                 <Setter Property="Background" Value="{StaticResource UiHover}" />
+                <Setter Property="BorderBrush" Value="{StaticResource UiBronze}" />
             </Trigger>
             <Trigger Property="IsPressed" Value="True">
                 <Setter Property="Background" Value="{StaticResource UiPressed}" />
@@ -116,17 +312,79 @@
     </Style>
 
     <Style x:Key="UiPrimaryButton" TargetType="Button" BasedOn="{StaticResource UiIconButton}">
-        <Setter Property="Background" Value="{StaticResource UiAction}" />
-        <Setter Property="Foreground" Value="{StaticResource UiActionInk}" />
-        <Setter Property="BorderBrush" Value="{StaticResource UiAction}" />
+        <Setter Property="Background" Value="{StaticResource UiPrimaryFace}" />
+        <Setter Property="Foreground" Value="{StaticResource UiInk}" />
+        <Setter Property="BorderBrush" Value="{StaticResource UiBronze}" />
         <Style.Triggers>
             <Trigger Property="IsMouseOver" Value="True">
-                <Setter Property="Background" Value="{StaticResource UiActionHover}" />
+                <Setter Property="Background" Value="{StaticResource UiPrimaryFaceHover}" />
             </Trigger>
             <Trigger Property="IsPressed" Value="True">
-                <Setter Property="Background" Value="{StaticResource UiActionPressed}" />
+                <Setter Property="Background" Value="{StaticResource UiNavigationActive}" />
             </Trigger>
         </Style.Triggers>
+    </Style>
+
+    <Style x:Key="UiDangerButton" TargetType="Button" BasedOn="{StaticResource UiButton}">
+        <Setter Property="Background" Value="{StaticResource UiDanger}" />
+        <Setter Property="BorderBrush" Value="{StaticResource UiBronze}" />
+        <Style.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+                <Setter Property="Background" Value="{StaticResource UiDangerHover}" />
+            </Trigger>
+            <Trigger Property="IsPressed" Value="True">
+                <Setter Property="Background" Value="{StaticResource UiNavigationActive}" />
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+
+    <Style x:Key="MahApps.Styles.Button.Dialogs" TargetType="Button" BasedOn="{StaticResource UiButton}">
+        <Setter Property="MinWidth" Value="88" />
+        <Setter Property="Margin" Value="5,0,0,0" />
+    </Style>
+
+    <Style x:Key="UiDangerDialogButton" TargetType="Button" BasedOn="{StaticResource UiDangerButton}">
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="MinWidth" Value="88" />
+    </Style>
+
+    <Style TargetType="{x:Type dialogs:MessageDialog}">
+        <Style.Resources>
+            <Style x:Key="MahApps.Styles.Button.Dialogs" TargetType="Button" BasedOn="{StaticResource UiButton}">
+                <Setter Property="VerticalAlignment" Value="Center" />
+                <Setter Property="MinWidth" Value="88" />
+            </Style>
+            <Style x:Key="MahApps.Styles.Button.Dialogs.Accent" TargetType="Button" BasedOn="{StaticResource UiButton}">
+                <Setter Property="BorderBrush" Value="{StaticResource UiBronze}" />
+                <Setter Property="VerticalAlignment" Value="Center" />
+                <Setter Property="MinWidth" Value="88" />
+            </Style>
+        </Style.Resources>
+        <Setter Property="Opacity" Value="1" />
+        <Setter Property="views:UiMotion.EnterPanel" Value="True" />
+        <Setter Property="DialogTitleFontSize" Value="20" />
+        <Setter Property="DialogMessageFontSize" Value="13" />
+        <Setter Property="Foreground" Value="{StaticResource UiInk}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type dialogs:MessageDialog}">
+                    <Border Margin="16" MaxWidth="542" HorizontalAlignment="Center" VerticalAlignment="Center"
+                            Style="{StaticResource UiDialogFrame}">
+                        <Border BorderBrush="{StaticResource UiInnerEdge}" BorderThickness="1" Padding="16,13,16,3">
+                            <DockPanel MinWidth="340" KeyboardNavigation.TabNavigation="Cycle">
+                                <Border DockPanel.Dock="Top" BorderBrush="{StaticResource UiRule}" BorderThickness="0,0,0,1" Padding="0,0,0,9">
+                                    <TextBlock Text="{TemplateBinding Title}" FontSize="{TemplateBinding DialogTitleFontSize}"
+                                               Style="{StaticResource UiHeading}" />
+                                </Border>
+                                <ContentPresenter x:Name="PART_Top" DockPanel.Dock="Top" ContentSource="DialogTop" />
+                                <ContentPresenter x:Name="PART_Bottom" DockPanel.Dock="Bottom" ContentSource="DialogBottom" />
+                                <ContentPresenter x:Name="PART_Content" ContentSource="Content" />
+                            </DockPanel>
+                        </Border>
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
     </Style>
 
     <Style x:Key="UiToggle" TargetType="ToggleButton">
@@ -140,13 +398,14 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ToggleButton">
-                    <Border x:Name="Face" CornerRadius="5" BorderThickness="1" BorderBrush="{TemplateBinding BorderBrush}"
+                    <Border x:Name="Face" CornerRadius="1" BorderThickness="1" BorderBrush="{TemplateBinding BorderBrush}"
                             Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}">
                         <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Center" RecognizesAccessKey="True" />
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
                             <Setter TargetName="Face" Property="Background" Value="{StaticResource UiHover}" />
+                            <Setter TargetName="Face" Property="BorderBrush" Value="{StaticResource UiBronze}" />
                         </Trigger>
                         <Trigger Property="IsChecked" Value="True">
                             <Setter TargetName="Face" Property="Background" Value="{StaticResource UiSelected}" />
@@ -210,12 +469,15 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="CheckBox">
-                    <Border x:Name="Slot" Background="{StaticResource UiCanvas}" BorderBrush="{StaticResource UiBorder}"
-                            BorderThickness="1" CornerRadius="3" Margin="3">
-                        <iconPacks:PackIconMaterial x:Name="Check" Kind="Check" Width="14" Height="14"
-                                                    Foreground="{StaticResource UiActionInk}"
-                                                    HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed" />
-                    </Border>
+                    <Grid Background="Transparent">
+                        <Border x:Name="Slot" Width="20" Height="20"
+                                Background="{StaticResource UiCanvas}" BorderBrush="{StaticResource UiInputEdge}"
+                                BorderThickness="1" CornerRadius="1">
+                            <iconPacks:PackIconMaterial x:Name="Check" Kind="Check" Width="14" Height="14"
+                                                        Foreground="{StaticResource UiActionInk}"
+                                                        HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed" />
+                        </Border>
+                    </Grid>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsChecked" Value="True">
                             <Setter TargetName="Slot" Property="Background" Value="{StaticResource UiAction}" />
@@ -225,11 +487,118 @@
                         <Trigger Property="IsMouseOver" Value="True">
                             <Setter TargetName="Slot" Property="BorderBrush" Value="{StaticResource UiBronze}" />
                         </Trigger>
+                        <MultiDataTrigger>
+                            <MultiDataTrigger.Conditions>
+                                <Condition Binding="{Binding IsChecked, RelativeSource={RelativeSource Self}}" Value="True" />
+                                <Condition Binding="{Binding Path=(SystemParameters.ClientAreaAnimation)}" Value="True" />
+                            </MultiDataTrigger.Conditions>
+                            <MultiDataTrigger.EnterActions>
+                                <BeginStoryboard x:Name="MarkChecked">
+                                    <Storyboard FillBehavior="Stop">
+                                        <DoubleAnimationUsingKeyFrames Storyboard.TargetName="Check" Storyboard.TargetProperty="Opacity">
+                                            <DiscreteDoubleKeyFrame KeyTime="0" Value="0.4" />
+                                            <SplineDoubleKeyFrame KeyTime="0:0:0.15" Value="1" KeySpline="0.25,0.1 0.25,1" />
+                                        </DoubleAnimationUsingKeyFrames>
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </MultiDataTrigger.EnterActions>
+                            <MultiDataTrigger.ExitActions>
+                                <RemoveStoryboard BeginStoryboardName="MarkChecked" />
+                            </MultiDataTrigger.ExitActions>
+                        </MultiDataTrigger>
                         <Trigger Property="IsPressed" Value="True">
                             <Setter TargetName="Slot" Property="Opacity" Value="0.72" />
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
                             <Setter TargetName="Slot" Property="Opacity" Value="0.45" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style TargetType="mah:ToggleSwitch">
+        <Setter Property="ContentDirection" Value="LeftToRight" />
+        <Setter Property="Foreground" Value="{StaticResource UiInk}" />
+        <Setter Property="MinHeight" Value="28" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="FocusVisualStyle" Value="{StaticResource UiFocusOutline}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="mah:ToggleSwitch">
+                    <StackPanel x:Name="SwitchFace">
+                        <VisualStateManager.VisualStateGroups>
+                            <VisualStateGroup x:Name="ToggleStates">
+                                <VisualState x:Name="Dragging" />
+                                <VisualState x:Name="Off">
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="KnobTranslateTransform"
+                                                         Storyboard.TargetProperty="X" To="0" Duration="0" />
+                                    </Storyboard>
+                                </VisualState>
+                                <VisualState x:Name="On">
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="KnobTranslateTransform"
+                                                         Storyboard.TargetProperty="X" To="16" Duration="0" />
+                                    </Storyboard>
+                                </VisualState>
+                            </VisualStateGroup>
+                        </VisualStateManager.VisualStateGroups>
+                        <ContentPresenter x:Name="HeaderContentPresenter" ContentSource="Header" />
+                        <DockPanel FlowDirection="{TemplateBinding ContentDirection}">
+                            <Grid x:Name="SwitchKnobBounds" DockPanel.Dock="Left" Width="36" Height="20"
+                                  FlowDirection="LeftToRight" VerticalAlignment="Center">
+                                <Border x:Name="Track" Background="{StaticResource UiPressed}" BorderBrush="{StaticResource UiInputEdge}"
+                                        BorderThickness="1" CornerRadius="1" />
+                                <Border x:Name="SwitchKnob" Width="14" Height="14" Margin="3"
+                                        HorizontalAlignment="Left" Background="{StaticResource UiMuted}" CornerRadius="1">
+                                    <Border.RenderTransform>
+                                        <TranslateTransform x:Name="KnobTranslateTransform" />
+                                    </Border.RenderTransform>
+                                    <iconPacks:PackIconMaterial x:Name="SwitchCheck" Kind="Check" Width="10" Height="10"
+                                                                Visibility="Collapsed" Foreground="{StaticResource UiActionInk}"
+                                                                HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                </Border>
+                                <Thumb x:Name="SwitchThumb" Focusable="False" IsTabStop="False" Cursor="Hand">
+                                    <Thumb.Template>
+                                        <ControlTemplate TargetType="Thumb"><Border Background="Transparent" /></ControlTemplate>
+                                    </Thumb.Template>
+                                </Thumb>
+                            </Grid>
+                            <Grid Margin="8,0" FlowDirection="{TemplateBinding FlowDirection}">
+                                <ContentPresenter x:Name="ContentPresenter" ContentSource="Content"
+                                                  VerticalAlignment="Center" Margin="{TemplateBinding ContentPadding}" />
+                                <ContentPresenter x:Name="OnContentPresenter" ContentSource="OnContent"
+                                                  VerticalAlignment="Center" Margin="{TemplateBinding ContentPadding}" />
+                                <ContentPresenter x:Name="OffContentPresenter" ContentSource="OffContent"
+                                                  VerticalAlignment="Center" Margin="{TemplateBinding ContentPadding}" />
+                            </Grid>
+                        </DockPanel>
+                    </StackPanel>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsOn" Value="False">
+                            <Setter TargetName="OnContentPresenter" Property="Opacity" Value="0" />
+                            <Setter TargetName="OnContentPresenter" Property="IsHitTestVisible" Value="False" />
+                        </Trigger>
+                        <Trigger Property="IsOn" Value="True">
+                            <Setter TargetName="SwitchKnob" Property="Background" Value="{StaticResource UiBronze}" />
+                            <Setter TargetName="Track" Property="Background" Value="{StaticResource UiSelected}" />
+                            <Setter TargetName="SwitchCheck" Property="Visibility" Value="Visible" />
+                            <Setter TargetName="OffContentPresenter" Property="Opacity" Value="0" />
+                            <Setter TargetName="OffContentPresenter" Property="IsHitTestVisible" Value="False" />
+                        </Trigger>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Track" Property="BorderBrush" Value="{StaticResource UiBronze}" />
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="Track" Property="BorderBrush" Value="{StaticResource UiFocus}" />
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="SwitchKnob" Property="Opacity" Value="0.72" />
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter TargetName="SwitchFace" Property="Opacity" Value="0.5" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -244,38 +613,26 @@
         <Setter Property="ToolTip" Value="{Binding Content, RelativeSource={RelativeSource Self}}" />
     </Style>
 
-    <Style x:Key="UiNavigationTab" TargetType="TabItem">
-        <Setter Property="Foreground" Value="{StaticResource UiMuted}" />
-        <Setter Property="Padding" Value="12,7" />
-        <Setter Property="Margin" Value="0,0,4,0" />
-        <Setter Property="MinHeight" Value="36" />
-        <Setter Property="FontFamily" Value="Georgia, SimSun, Microsoft YaHei" />
-        <Setter Property="FontWeight" Value="SemiBold" />
-        <Setter Property="FocusVisualStyle" Value="{StaticResource UiFocusOutline}" />
+    <Style x:Key="UiJournalListItem" TargetType="ListBoxItem">
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
         <Setter Property="Template">
             <Setter.Value>
-                <ControlTemplate TargetType="TabItem">
-                    <Border x:Name="TabFace" Padding="{TemplateBinding Padding}" Background="Transparent"
-                            BorderBrush="Transparent" BorderThickness="0,0,0,2">
-                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                            <mah:Badged Badge="{Binding Content.DataContext.BadgeCount, RelativeSource={RelativeSource TemplatedParent}, FallbackValue={x:Null}}"
-                                        BadgeBackground="{StaticResource UiError}" BadgeForeground="{StaticResource UiActionInk}">
-                                <iconPacks:PackIconMaterial Kind="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}"
-                                                            Foreground="{StaticResource UiBronze}" Width="15" Height="15"
-                                                            VerticalAlignment="Center" />
-                            </mah:Badged>
-                            <ContentPresenter ContentSource="Header" RecognizesAccessKey="True" VerticalAlignment="Center"
-                                              Margin="6,0,0,0" />
-                        </StackPanel>
+                <ControlTemplate TargetType="ListBoxItem">
+                    <Border x:Name="Row" Background="Transparent" BorderBrush="Transparent" BorderThickness="2,0,0,0">
+                        <Border BorderBrush="{StaticResource UiBorder}" BorderThickness="0,0,0,1">
+                            <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" />
+                        </Border>
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="TabFace" Property="Background" Value="{StaticResource UiHover}" />
+                            <Setter TargetName="Row" Property="Background" Value="{StaticResource UiInset}" />
                         </Trigger>
                         <Trigger Property="IsSelected" Value="True">
-                            <Setter TargetName="TabFace" Property="Background" Value="{StaticResource UiNavigationActive}" />
-                            <Setter TargetName="TabFace" Property="BorderBrush" Value="{StaticResource UiNavigationEdge}" />
-                            <Setter Property="Foreground" Value="{StaticResource UiInk}" />
+                            <Setter TargetName="Row" Property="Background" Value="{StaticResource UiSelected}" />
+                            <Setter TargetName="Row" Property="BorderBrush" Value="{StaticResource UiBronze}" />
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="Row" Property="BorderBrush" Value="{StaticResource UiInk}" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -283,7 +640,80 @@
         </Setter>
     </Style>
 
+    <Style x:Key="UiNavigationTab" TargetType="TabItem">
+        <Setter Property="Foreground" Value="{StaticResource UiMuted}" />
+        <Setter Property="Padding" Value="12,7" />
+        <Setter Property="Margin" Value="0,0,4,0" />
+        <Setter Property="MinHeight" Value="36" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="FocusVisualStyle" Value="{StaticResource UiFocusOutline}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="TabItem">
+                    <Grid ClipToBounds="True">
+                        <Border x:Name="TabFace" Padding="{TemplateBinding Padding}" Background="Transparent"
+                                BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1,1,1,0">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <mah:Badged Badge="{Binding Content.DataContext.BadgeCount, RelativeSource={RelativeSource TemplatedParent}, FallbackValue={x:Null}}"
+                                            BadgeBackground="{StaticResource UiError}" BadgeForeground="{StaticResource UiActionInk}">
+                                    <iconPacks:PackIconMaterial x:Name="SectionIcon" Kind="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}"
+                                                                Foreground="{TemplateBinding Foreground}" Width="15" Height="15"
+                                                                VerticalAlignment="Center" />
+                                </mah:Badged>
+                                <ContentPresenter ContentSource="Header" RecognizesAccessKey="True" VerticalAlignment="Center"
+                                                  TextElement.FontFamily="{StaticResource UiHeadingFont}"
+                                                  TextElement.FontWeight="SemiBold" Margin="6,0,0,0" />
+                            </StackPanel>
+                        </Border>
+                        <Border x:Name="TabMarker" Height="2" VerticalAlignment="Bottom" Opacity="0"
+                                Background="{StaticResource UiNavigationEdge}" IsHitTestVisible="False">
+                            <Border.RenderTransform>
+                                <TranslateTransform />
+                            </Border.RenderTransform>
+                        </Border>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="TabFace" Property="Background" Value="{StaticResource UiHover}" />
+                            <Setter TargetName="TabFace" Property="BorderBrush" Value="{StaticResource UiBronze}" />
+                        </Trigger>
+                        <Trigger Property="IsSelected" Value="True">
+                            <Setter TargetName="TabFace" Property="Background" Value="{StaticResource UiActiveTabFace}" />
+                            <Setter TargetName="TabFace" Property="BorderBrush" Value="{StaticResource UiInnerEdge}" />
+                            <Setter TargetName="TabMarker" Property="Opacity" Value="1" />
+                            <Setter TargetName="SectionIcon" Property="Foreground" Value="{StaticResource UiBronze}" />
+                            <Setter Property="Foreground" Value="{StaticResource UiInk}" />
+                        </Trigger>
+                        <MultiDataTrigger>
+                            <MultiDataTrigger.Conditions>
+                                <Condition Binding="{Binding IsSelected, RelativeSource={RelativeSource Self}}" Value="True" />
+                                <Condition Binding="{Binding Path=(SystemParameters.ClientAreaAnimation)}" Value="True" />
+                            </MultiDataTrigger.Conditions>
+                            <MultiDataTrigger.EnterActions>
+                                <BeginStoryboard x:Name="SlideTabMarker">
+                                    <Storyboard FillBehavior="Stop">
+                                        <DoubleAnimationUsingKeyFrames Storyboard.TargetName="TabMarker"
+                                            Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.X)">
+                                            <DiscreteDoubleKeyFrame KeyTime="0" Value="-12" />
+                                            <SplineDoubleKeyFrame KeyTime="0:0:0.16" Value="0" KeySpline="0.25,0.1 0.25,1" />
+                                        </DoubleAnimationUsingKeyFrames>
+                                        <DoubleAnimation Storyboard.TargetName="TabMarker" Storyboard.TargetProperty="Opacity"
+                                                         From="0.42" To="1" Duration="0:0:0.16" />
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </MultiDataTrigger.EnterActions>
+                            <MultiDataTrigger.ExitActions>
+                                <RemoveStoryboard BeginStoryboardName="SlideTabMarker" />
+                            </MultiDataTrigger.ExitActions>
+                        </MultiDataTrigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <Style x:Key="UiNavigationTabs" TargetType="TabControl">
+        <Setter Property="views:UiMotion.AnimateTab" Value="True" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="TabControl">

@@ -7,6 +7,7 @@ using D4Companion.Interfaces;
 using D4Companion.Localization;
 using D4Companion.Messages;
 using D4Companion.ViewModels.Dialogs;
+using D4Companion.Views;
 using D4Companion.Views.Dialogs;
 using Emgu.CV;
 using MahApps.Metro.Controls.Dialogs;
@@ -399,11 +400,11 @@ namespace D4Companion.ViewModels
         private void InitApplanguages()
         {
             _appLanguages.Clear();
-            _appLanguages.Add(new AppLanguage("de-DE", "German"));
+            _appLanguages.Add(new AppLanguage("de-DE", "Deutsch"));
             _appLanguages.Add(new AppLanguage("en-US", "English"));
-            _appLanguages.Add(new AppLanguage("es-ES", "Spanish (EU)"));
+            _appLanguages.Add(new AppLanguage("es-ES", "Español (ES)"));
             //_appLanguages.Add(new AppLanguage("es-MX", "Spanish (LA)"));
-            _appLanguages.Add(new AppLanguage("fr-FR", "French"));
+            _appLanguages.Add(new AppLanguage("fr-FR", "Français"));
             //_appLanguages.Add(new AppLanguage("it-IT", "Italian"));
             //_appLanguages.Add(new AppLanguage("ja-JP", "Japanese"));
             //_appLanguages.Add(new AppLanguage("ko-KR", "Korean"));
@@ -411,7 +412,7 @@ namespace D4Companion.ViewModels
             //_appLanguages.Add(new AppLanguage("pt-BR", "Portuguese"));
             //_appLanguages.Add(new AppLanguage("ru-RU", "Russian"));
             //_appLanguages.Add(new AppLanguage("tr-TR", "Turkish"));
-            _appLanguages.Add(new AppLanguage("zh-CN", "Chinese (Simplified)"));
+            _appLanguages.Add(new AppLanguage("zh-CN", "简体中文"));
             //_appLanguages.Add(new AppLanguage("zh-TW", "Chinese (Traditional)"));
 
             var language = _appLanguages.FirstOrDefault(language => language.Id.Equals(_settingsManager.Settings.SelectedAppLanguage));
@@ -467,7 +468,7 @@ namespace D4Companion.ViewModels
 
         private async void SetControllerConfigExecute()
         {
-            var controllerConfigDialog = new CustomDialog() { Title = "Controller config" };
+            var controllerConfigDialog = UiMotion.CreateDialog("Controller config");
             var dataContext = new ControllerConfigViewModel(async instance =>
             {
                 await controllerConfigDialog.WaitUntilUnloadedAsync();
@@ -481,7 +482,7 @@ namespace D4Companion.ViewModels
 
         private async void SetColorsExecute()
         {
-            var colorsConfigDialog = new CustomDialog() { Title = "Default colors config" };
+            var colorsConfigDialog = UiMotion.CreateDialog("Default colors config");
             var dataContext = new ColorsConfigViewModel(async instance =>
             {
                 await colorsConfigDialog.WaitUntilUnloadedAsync();
@@ -495,7 +496,7 @@ namespace D4Companion.ViewModels
 
         private async void SetHotkeysExecute()
         {
-            var hotkeysConfigDialog = new CustomDialog() { Title = "Hotkeys config" };
+            var hotkeysConfigDialog = UiMotion.CreateDialog("Hotkeys config");
             var dataContext = new HotkeysConfigViewModel(async instance =>
             {
                 await hotkeysConfigDialog.WaitUntilUnloadedAsync();
@@ -509,7 +510,7 @@ namespace D4Companion.ViewModels
 
         private async void SetOverlayConfigExecute()
         {
-            var overlayConfigDialog = new CustomDialog() { Title = "Overlay config" };
+            var overlayConfigDialog = UiMotion.CreateDialog("Overlay config");
             var dataContext = new OverlayConfigViewModel(async instance =>
             {
                 await overlayConfigDialog.WaitUntilUnloadedAsync();
@@ -523,7 +524,7 @@ namespace D4Companion.ViewModels
 
         private async void SetParagonConfigExecute()
         {
-            var paragonConfigDialog = new CustomDialog() { Title = "Paragon config" };
+            var paragonConfigDialog = UiMotion.CreateDialog("Paragon config");
             var dataContext = new ParagonConfigViewModel(async instance =>
             {
                 await paragonConfigDialog.WaitUntilUnloadedAsync();

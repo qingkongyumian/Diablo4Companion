@@ -16,6 +16,7 @@
 
   <ItemGroup>
     <Resource Include="Images\Menu\loot-journal-archive.png" />
+    <Resource Include="Images\Menu\forge-workbench.jpg" />
     <None Remove="Images\Menu\loot-journal-archive.png" />
     <None Remove="Images\affix_tempered.png" />
     <None Remove="Images\aspect_codex.png" />

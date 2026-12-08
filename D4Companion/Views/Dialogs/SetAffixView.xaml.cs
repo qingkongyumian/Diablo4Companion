@@ -1,10 +1,10 @@
 ﻿using MahApps.Metro.Controls.Dialogs;
 using MahApps.Metro.Controls;
-using System;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Media;
-using System.Windows.Media.Animation;
+using System.Windows.Input;
+using System.Windows.Threading;
 
 namespace D4Companion.Views.Dialogs
 {
@@ -13,33 +13,45 @@ namespace D4Companion.Views.Dialogs
     /// </summary>
     public partial class SetAffixView : UserControl
     {
+        private bool _closing;
+
         public SetAffixView()
         {
             InitializeComponent();
-            Loaded += ShowCard;
         }
 
-        private void ShowCard(object sender, RoutedEventArgs e)
+        private void FocusEditor(object sender, RoutedEventArgs e)
         {
-            if (!SystemParameters.ClientAreaAnimation)
+            Dispatcher.InvokeAsync(() =>
             {
-                return;
-            }
+                if (IsVisible && !IsKeyboardFocusWithin)
+                    Keyboard.Focus(ButtonDone.IsEnabled ? ButtonDone : this);
+            }, DispatcherPriority.Input);
+        }
 
-            var duration = TimeSpan.FromMilliseconds(150);
-            Card.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, duration));
-            var offset = new TranslateTransform();
-            Card.RenderTransform = offset;
-            offset.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(7, 0, duration)
+        private async void EditorKeyDown(object sender, KeyEventArgs e)
+        {
+            if (e.Key == Key.Escape)
             {
-                EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
-            });
+                e.Handled = true;
+                if (ButtonDone.IsEnabled)
+                    await CloseEditorAsync();
+            }
         }
 
         private async void ButtonDone_Click(object sender, RoutedEventArgs e)
         {
-            var dialog = (sender as DependencyObject).TryFindParent<BaseMetroDialog>();
-            await (Application.Current.MainWindow as MetroWindow).HideMetroDialogAsync(dialog);
+            await CloseEditorAsync();
+        }
+
+        private async Task CloseEditorAsync()
+        {
+            if (_closing || this.TryFindParent<BaseMetroDialog>() is not { } dialog
+                || Application.Current.MainWindow is not MetroWindow window)
+                return;
+
+            _closing = true;
+            await window.HideMetroDialogAsync(dialog);
         }
     }
 }

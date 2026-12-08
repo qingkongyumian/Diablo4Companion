@@ -9,8 +9,8 @@
              xmlns:local="clr-namespace:D4Companion.Views"
              xmlns:mah="http://metro.mahapps.com/winfx/xaml/controls"
              xmlns:vmentities="clr-namespace:D4Companion.ViewModels.Entities" 
-             xmlns:wpftoolkit="clr-namespace:WpfToolkit.Controls;assembly=VirtualizingWrapPanel"
              mah:DialogParticipation.Register="{Binding}"
+             SizeChanged="UpdateWorkbenchSize"
              mc:Ignorable="d" 
              d:DesignHeight="450" d:DesignWidth="800">
     <UserControl.Resources>
@@ -24,79 +24,174 @@
         <converters:RuneIdToDescriptionConverter x:Key="RuneIdToDescriptionConverter"/>
         <converters:RuneIdToNameConverter x:Key="RuneIdToNameConverter"/>
         <converters:ColorToSolidBrushConverter x:Key="ColorToSolidBrushConverter"/>
-        <converters:AffixTypeToBgSolidBrushConverter x:Key="AffixTypeToBgSolidBrushConverter"/>
         <converters:AffixTypeToFgSolidBrushConverter x:Key="AffixTypeToFgSolidBrushConverter"/>
         <converters:FlagToImagePathConverter x:Key="FlagToImagePathConverter"/>
-        <converters:MultiBooleanToVisibilityConverter x:Key="MultiBooleanToVisibilityConverter"/>
-        <converters:MultiOrBooleanToVisibilityConverter x:Key="MultiOrBooleanToVisibilityConverter"/>
         <converters:TermIconConverter x:Key="TermIconConverter" />
         <converters:EquipmentGlyphConverter x:Key="EquipmentGlyphConverter" />
-        <Style x:Key="TermCard" TargetType="Border">
-            <Setter Property="Background">
-                <Setter.Value>
-                    <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                        <GradientStop Offset="0" Color="#2F343A" />
-                        <GradientStop Offset="1" Color="#292E33" />
-                    </LinearGradientBrush>
-                </Setter.Value>
-            </Setter>
-            <Setter Property="BorderBrush" Value="{StaticResource UiBorder}" />
-            <Setter Property="BorderThickness" Value="0,0,0,1" />
-            <Setter Property="CornerRadius" Value="2" />
-            <Setter Property="Margin" Value="2,1" />
-            <Setter Property="Padding" Value="7,5,7,3" />
-            <Setter Property="ClipToBounds" Value="True" />
-            <Style.Triggers>
-                <Trigger Property="IsMouseOver" Value="True">
-                    <Setter Property="BorderBrush" Value="{StaticResource UiBronze}" />
-                </Trigger>
-                <Trigger Property="IsKeyboardFocusWithin" Value="True">
-                    <Setter Property="BorderBrush" Value="{StaticResource UiBronze}" />
-                </Trigger>
-            </Style.Triggers>
-        </Style>
+        <BooleanToVisibilityConverter x:Key="Visible" />
         <Style x:Key="TermAction" TargetType="Button" BasedOn="{StaticResource UiButton}">
-            <Setter Property="Width" Value="25" />
-            <Setter Property="Height" Value="25" />
+            <Setter Property="Width" Value="30" />
+            <Setter Property="Height" Value="28" />
             <Setter Property="MinHeight" Value="0" />
             <Setter Property="Padding" Value="0" />
-            <Setter Property="Margin" Value="4,0,0,0" />
             <Setter Property="Foreground" Value="{StaticResource UiBronze}" />
         </Style>
-        <DataTemplate x:Key="TermGlyph">
-            <Border Width="27" Height="25" Margin="0,0,5,0" CornerRadius="2"
-                    Background="{StaticResource UiPressed}" BorderBrush="{StaticResource UiBorder}"
-                    BorderThickness="1" IsHitTestVisible="False">
-                <iconPacks:PackIconMaterial Kind="{Binding Converter={StaticResource TermIconConverter}}"
-                                            Width="15" Height="15" Foreground="{StaticResource UiBronze}"
-                                            HorizontalAlignment="Center" VerticalAlignment="Center" />
-            </Border>
+        <Style x:Key="TrackedCatalogTitle" TargetType="TextBlock">
+            <Setter Property="Text" Value="{Binding Id, Converter={StaticResource AffixIdToDescriptionConverter}}" />
+            <Setter Property="ToolTip" Value="{Binding Text, RelativeSource={RelativeSource Self}}" />
+            <Setter Property="Foreground" Value="{Binding Converter={StaticResource AffixTypeToFgSolidBrushConverter}}" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding DataContext.IsAspectsTabActive, RelativeSource={RelativeSource AncestorType=local:AffixView}}" Value="True">
+                    <Setter Property="Text" Value="{Binding Id, Converter={StaticResource AspectIdToNameConverter}}" />
+                    <Setter Property="ToolTip" Value="{Binding Id, Converter={StaticResource AspectIdToDescriptionConverter}}" />
+                    <Setter Property="Foreground" Value="{StaticResource UiInk}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding DataContext.IsSigilsTabActive, RelativeSource={RelativeSource AncestorType=local:AffixView}}" Value="True">
+                    <Setter Property="Text" Value="{Binding Id, Converter={StaticResource SigilIdToNameConverter}}" />
+                    <Setter Property="ToolTip" Value="{Binding Id, Converter={StaticResource SigilIdToDescriptionConverter}}" />
+                    <Setter Property="Foreground" Value="{StaticResource UiInk}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding DataContext.IsUniquesTabActive, RelativeSource={RelativeSource AncestorType=local:AffixView}}" Value="True">
+                    <Setter Property="Text" Value="{Binding Id, Converter={StaticResource UniqueIdToNameConverter}}" />
+                    <Setter Property="ToolTip" Value="{Binding Id, Converter={StaticResource UniqueIdToDescriptionConverter}}" />
+                    <Setter Property="Foreground" Value="{StaticResource UiInk}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding DataContext.IsRunesTabActive, RelativeSource={RelativeSource AncestorType=local:AffixView}}" Value="True">
+                    <Setter Property="Text" Value="{Binding Id, Converter={StaticResource RuneIdToNameConverter}}" />
+                    <Setter Property="ToolTip" Value="{Binding Id, Converter={StaticResource RuneIdToDescriptionConverter}}" />
+                    <Setter Property="Foreground" Value="{StaticResource UiInk}" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="TrackedTermIcon" TargetType="iconPacks:PackIconMaterial">
+            <Setter Property="Kind" Value="{Binding Converter={StaticResource TermIconConverter}, ConverterParameter=Affix}" />
+            <Setter Property="Foreground" Value="{StaticResource UiBronze}" />
+            <Setter Property="Width" Value="13" />
+            <Setter Property="Height" Value="13" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding DataContext.IsAspectsTabActive, RelativeSource={RelativeSource AncestorType=local:AffixView}}" Value="True">
+                    <Setter Property="Kind" Value="{Binding Converter={StaticResource TermIconConverter}, ConverterParameter=Aspect}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding DataContext.IsSigilsTabActive, RelativeSource={RelativeSource AncestorType=local:AffixView}}" Value="True">
+                    <Setter Property="Kind" Value="{Binding Converter={StaticResource TermIconConverter}, ConverterParameter=Sigil}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding DataContext.IsUniquesTabActive, RelativeSource={RelativeSource AncestorType=local:AffixView}}" Value="True">
+                    <Setter Property="Kind" Value="{Binding Converter={StaticResource TermIconConverter}, ConverterParameter=Unique}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding DataContext.IsRunesTabActive, RelativeSource={RelativeSource AncestorType=local:AffixView}}" Value="True">
+                    <Setter Property="Kind" Value="{Binding Converter={StaticResource TermIconConverter}, ConverterParameter=Rune}" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="TrackedRemove" TargetType="Button" BasedOn="{StaticResource TermAction}">
+            <Setter Property="Command" Value="{Binding DataContext.RemoveAffixCommand, RelativeSource={RelativeSource AncestorType=local:AffixView}}" />
+            <Setter Property="CommandParameter" Value="{Binding}" />
+            <Setter Property="ToolTip" Value="{loc:LocExtension rsTooltipRemove}" />
+            <Setter Property="AutomationProperties.Name" Value="{loc:LocExtension rsTooltipRemove}" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding DataContext.IsAspectsTabActive, RelativeSource={RelativeSource AncestorType=local:AffixView}}" Value="True">
+                    <Setter Property="Command" Value="{Binding DataContext.RemoveAspectCommand, RelativeSource={RelativeSource AncestorType=local:AffixView}}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding DataContext.IsSigilsTabActive, RelativeSource={RelativeSource AncestorType=local:AffixView}}" Value="True">
+                    <Setter Property="Command" Value="{Binding DataContext.RemoveSigilCommand, RelativeSource={RelativeSource AncestorType=local:AffixView}}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding DataContext.IsUniquesTabActive, RelativeSource={RelativeSource AncestorType=local:AffixView}}" Value="True">
+                    <Setter Property="Command" Value="{Binding DataContext.RemoveUniqueCommand, RelativeSource={RelativeSource AncestorType=local:AffixView}}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding DataContext.IsRunesTabActive, RelativeSource={RelativeSource AncestorType=local:AffixView}}" Value="True">
+                    <Setter Property="Command" Value="{Binding DataContext.RemoveRuneCommand, RelativeSource={RelativeSource AncestorType=local:AffixView}}" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="TrackedColor" TargetType="Button" BasedOn="{StaticResource TermAction}">
+            <Setter Property="Width" Value="21" />
+            <Setter Property="ToolTip" Value="{loc:LocExtension rsWorkspaceTrackingColor}" />
+            <Setter Property="AutomationProperties.Name" Value="{loc:LocExtension rsWorkspaceTrackingColor}" />
+            <Setter Property="Command" Value="{Binding DataContext.SetAffixColorCommand, RelativeSource={RelativeSource AncestorType=local:AffixView}}" />
+            <Setter Property="CommandParameter" Value="{Binding}" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding DataContext.IsAspectsTabActive, RelativeSource={RelativeSource AncestorType=local:AffixView}}" Value="True">
+                    <Setter Property="Command" Value="{Binding DataContext.SetAspectColorCommand, RelativeSource={RelativeSource AncestorType=local:AffixView}}" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <DataTemplate x:Key="TrackedItems">
+            <Grid>
+                <ListBox x:Name="TrackedList" ItemsSource="{Binding}" Background="Transparent" BorderThickness="0"
+                         ItemContainerStyle="{StaticResource UiJournalListItem}" VirtualizingPanel.VirtualizationMode="Recycling"
+                         ScrollViewer.HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="{loc:LocExtension rsWorkspaceTracked}">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <DockPanel LastChildFill="True" Margin="5,3">
+                                <Button DockPanel.Dock="Left" Style="{StaticResource TrackedColor}" Margin="0,0,5,0">
+                                    <Border Background="{Binding Color, Converter={StaticResource ColorToSolidBrushConverter}}"
+                                            BorderBrush="{StaticResource UiInnerEdge}" BorderThickness="1" Width="9" Height="13" />
+                                </Button>
+                                <Button DockPanel.Dock="Right" Style="{StaticResource TrackedRemove}" Margin="4,0,0,0">
+                                    <iconPacks:PackIconMaterial Kind="CloseThick" Width="11" Height="11" />
+                                </Button>
+                                <Button DockPanel.Dock="Right" Style="{StaticResource TermAction}" Margin="4,0,0,0"
+                                        Visibility="{Binding DataContext.IsAffixesTabActive, RelativeSource={RelativeSource AncestorType=local:AffixView}, Converter={StaticResource Visible}}"
+                                        Command="{Binding DataContext.EditAffixCommand, RelativeSource={RelativeSource AncestorType=local:AffixView}}"
+                                        CommandParameter="{Binding}" ToolTip="{loc:LocExtension rsTooltipSetAffix}"
+                                        AutomationProperties.Name="{loc:LocExtension rsTooltipSetAffix}">
+                                    <iconPacks:PackIconMaterial Kind="Pencil" Width="13" Height="13" />
+                                </Button>
+                                <iconPacks:PackIconMaterial DockPanel.Dock="Left" Style="{StaticResource TrackedTermIcon}" Margin="0,0,5,0" />
+                                <TextBlock Style="{StaticResource TrackedCatalogTitle}" />
+                            </DockPanel>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+                <TextBlock Margin="9,8" Text="{loc:LocExtension rsWorkspaceNoTracked}" Foreground="{StaticResource UiMuted}" TextWrapping="Wrap" IsHitTestVisible="False">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding HasItems, ElementName=TrackedList}" Value="False">
+                                    <Setter Property="Visibility" Value="Visible" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
+            </Grid>
         </DataTemplate>
-        <Style x:Key="AffixCategoryTab" TargetType="TabItem">
-            <Setter Property="Foreground" Value="{StaticResource UiMuted}" />
-            <Setter Property="Padding" Value="10,6" />
-            <Setter Property="Margin" Value="0,0,3,0" />
-            <Setter Property="FontSize" Value="13" />
+        <Style x:Key="EquipmentSlotTab" TargetType="TabItem">
+            <Setter Property="ContentTemplate" Value="{StaticResource TrackedItems}" />
             <Setter Property="FocusVisualStyle" Value="{StaticResource UiFocusOutline}" />
+            <Setter Property="Foreground" Value="{StaticResource UiMuted}" />
+            <Setter Property="Margin" Value="2" />
+            <Setter Property="ToolTip" Value="{Binding Header, RelativeSource={RelativeSource Self}}" />
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="TabItem">
-                        <Border x:Name="TabFace" Background="{StaticResource UiCard}" BorderBrush="{StaticResource UiBorder}"
-                                BorderThickness="1" Padding="{TemplateBinding Padding}" CornerRadius="4,4,0,0">
-                            <StackPanel Orientation="Horizontal">
-                                <iconPacks:PackIconMaterial Kind="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}"
-                                                            Width="14" Height="14" Foreground="{StaticResource UiBronze}"
-                                                            Margin="0,0,6,0" VerticalAlignment="Center" />
-                                <ContentPresenter ContentSource="Header" VerticalAlignment="Center" />
-                            </StackPanel>
+                        <Border x:Name="Face" Background="{StaticResource UiPressed}" BorderBrush="{StaticResource UiBorder}"
+                                BorderThickness="1" Padding="1,4">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
+                                <Path Width="15" Height="15" Stretch="Uniform" StrokeThickness="1.3" StrokeLineJoin="Round"
+                                      HorizontalAlignment="Center" Stroke="{StaticResource UiBronze}"
+                                      Data="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}, Converter={StaticResource EquipmentGlyphConverter}}" />
+                                <TextBlock Text="{Binding Content.Count, RelativeSource={RelativeSource TemplatedParent}}"
+                                           HorizontalAlignment="Right" VerticalAlignment="Top" FontSize="10" Foreground="{StaticResource UiMuted}" />
+                                <TextBlock Grid.Row="1" Text="{TemplateBinding Header}" TextAlignment="Center"
+                                           FontSize="11" TextTrimming="CharacterEllipsis" Margin="0,2,0,0" />
+                            </Grid>
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="TabFace" Property="Background" Value="{StaticResource UiHover}" />
+                                <Setter TargetName="Face" Property="BorderBrush" Value="{StaticResource UiBronze}" />
                             </Trigger>
                             <Trigger Property="IsSelected" Value="True">
-                                <Setter TargetName="TabFace" Property="Background" Value="{StaticResource UiInset}" />
-                                <Setter TargetName="TabFace" Property="BorderBrush" Value="{StaticResource UiBronze}" />
+                                <Setter TargetName="Face" Property="Background" Value="{StaticResource UiNavigationActive}" />
+                                <Setter TargetName="Face" Property="BorderBrush" Value="{StaticResource UiBronze}" />
                                 <Setter Property="Foreground" Value="{StaticResource UiInk}" />
                             </Trigger>
                         </ControlTemplate.Triggers>
@@ -104,1652 +199,462 @@
                 </Setter.Value>
             </Setter>
         </Style>
+        <Style x:Key="CatalogList" TargetType="ListBox">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled" />
+            <Setter Property="ScrollViewer.CanContentScroll" Value="True" />
+            <Setter Property="VirtualizingPanel.VirtualizationMode" Value="Recycling" />
+            <Setter Property="ItemContainerStyle" Value="{StaticResource UiJournalListItem}" />
+            <Setter Property="AutomationProperties.Name" Value="{loc:LocExtension rsWorkspaceCatalog}" />
+            <EventSetter Event="PreviewKeyDown" Handler="CatalogKeyDown" />
+            <EventSetter Event="MouseDoubleClick" Handler="CatalogDoubleClick" />
+        </Style>
+        <Style x:Key="CatalogIcon" TargetType="iconPacks:PackIconMaterial">
+            <Setter Property="Kind" Value="{Binding Model, Converter={StaticResource TermIconConverter}}" />
+            <Setter Property="Foreground" Value="{StaticResource UiBronze}" />
+            <Setter Property="Margin" Value="1,3,11,0" />
+            <Setter Property="Width" Value="20" />
+            <Setter Property="Height" Value="20" />
+            <Setter Property="VerticalAlignment" Value="Top" />
+        </Style>
+        <Style x:Key="CatalogTitle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{StaticResource UiInk}" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+        <Style x:Key="CatalogDescription" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{StaticResource UiMuted}" />
+            <Setter Property="Margin" Value="0,3,0,0" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Text" Value="{Binding Description}" />
+        </Style>
 
+        <DataTemplate x:Key="ClassMarkers">
+            <WrapPanel Margin="6,0" VerticalAlignment="Center">
+                <Image Source="/Images/class_icon_sorc.png" Width="15" Height="15" Margin="1,0"
+                       ToolTip="{loc:LocExtension rsTooltipSorc}" Visibility="{Binding IsClassSorc, Converter={StaticResource Visible}}" />
+                <Image Source="/Images/class_icon_druid.png" Width="15" Height="15" Margin="1,0"
+                       ToolTip="{loc:LocExtension rsTooltipDruid}" Visibility="{Binding IsClassDruid, Converter={StaticResource Visible}}" />
+                <Image Source="/Images/class_icon_barb.png" Width="15" Height="15" Margin="1,0"
+                       ToolTip="{loc:LocExtension rsTooltipBarb}" Visibility="{Binding IsClassBarb, Converter={StaticResource Visible}}" />
+                <Image Source="/Images/class_icon_rogue.png" Width="15" Height="15" Margin="1,0"
+                       ToolTip="{loc:LocExtension rsTooltipRogue}" Visibility="{Binding IsClassRogue, Converter={StaticResource Visible}}" />
+                <Image Source="/Images/class_icon_necro.png" Width="15" Height="15" Margin="1,0"
+                       ToolTip="{loc:LocExtension rsTooltipNecro}" Visibility="{Binding IsClassNecro, Converter={StaticResource Visible}}" />
+                <Image Source="/Images/class_icon_spiritborn.png" Width="15" Height="15" Margin="1,0"
+                       ToolTip="{loc:LocExtension rsTooltipSpiritborn}" Visibility="{Binding IsClassSpiritborn, Converter={StaticResource Visible}}" />
+                <Image Source="/Images/class_icon_paladin.png" Width="15" Height="15" Margin="1,0"
+                       ToolTip="{loc:LocExtension rsTooltipPaladin}" Visibility="{Binding IsClassPaladin, Converter={StaticResource Visible}}" />
+                <Image Source="/Images/class_icon_warlock.png" Width="15" Height="15" Margin="1,0"
+                       ToolTip="{loc:LocExtension rsTooltipWarlock}" Visibility="{Binding IsClassWarlock, Converter={StaticResource Visible}}" />
+            </WrapPanel>
+        </DataTemplate>
+
+        <DataTemplate DataType="{x:Type vmentities:AffixInfoWanted}">
+            <DockPanel Margin="9,7,9,7" MinHeight="29">
+                <Button DockPanel.Dock="Right" Style="{StaticResource TermAction}" ToolTip="{loc:LocExtension rsTooltipSetAffix}"
+                        Command="{Binding DataContext.SetAffixCommand, RelativeSource={RelativeSource AncestorType=local:AffixView}}"
+                        CommandParameter="{Binding}" AutomationProperties.Name="{Binding Description}">
+                    <iconPacks:PackIconMaterial Kind="ChevronRight" Width="15" Height="15" />
+                </Button>
+                <ContentPresenter DockPanel.Dock="Right" Content="{Binding}" ContentTemplate="{StaticResource ClassMarkers}" />
+                <Image DockPanel.Dock="Right" Source="/Images/affix_tempered.png" Width="15" Height="15" Margin="0,0,4,0"
+                       Visibility="{Binding IsTemperingAvailable, Converter={StaticResource Visible}}" ToolTip="{loc:LocExtension rsTooltipIsTemperingAvailable}" />
+                <iconPacks:PackIconMaterial DockPanel.Dock="Left" Style="{StaticResource CatalogIcon}" />
+                <StackPanel VerticalAlignment="Center" Margin="0,0,6,0">
+                    <TextBlock Text="{Binding Description}" Style="{StaticResource CatalogTitle}" />
+                </StackPanel>
+            </DockPanel>
+        </DataTemplate>
+
+        <DataTemplate DataType="{x:Type vmentities:AspectInfoWanted}">
+            <DockPanel Margin="9,7,9,7" MinHeight="29">
+                <Button DockPanel.Dock="Right" Style="{StaticResource TermAction}" ToolTip="{loc:LocExtension rsTooltipSetAspect}"
+                        Command="{Binding DataContext.SetAspectCommand, RelativeSource={RelativeSource AncestorType=local:AffixView}}"
+                        CommandParameter="{Binding}" AutomationProperties.Name="{Binding Name}">
+                    <iconPacks:PackIconMaterial Kind="ChevronRight" Width="15" Height="15" />
+                </Button>
+                <ContentPresenter DockPanel.Dock="Right" Content="{Binding}" ContentTemplate="{StaticResource ClassMarkers}" />
+                <iconPacks:PackIconMaterial DockPanel.Dock="Left" Style="{StaticResource CatalogIcon}" />
+                <StackPanel VerticalAlignment="Center" Margin="0,0,6,0">
+                    <TextBlock Text="{Binding Name}" Style="{StaticResource CatalogTitle}" />
+                    <TextBlock Style="{StaticResource CatalogDescription}" />
+                </StackPanel>
+            </DockPanel>
+        </DataTemplate>
+
+        <DataTemplate DataType="{x:Type vmentities:SigilInfoWanted}">
+            <DockPanel Margin="9,7,9,7" MinHeight="29">
+                <Button DockPanel.Dock="Right" Style="{StaticResource TermAction}" ToolTip="{loc:LocExtension rsTooltipSetSigil}"
+                        Command="{Binding DataContext.SetSigilCommand, RelativeSource={RelativeSource AncestorType=local:AffixView}}"
+                        CommandParameter="{Binding}" AutomationProperties.Name="{Binding Name}">
+                    <iconPacks:PackIconMaterial Kind="ChevronRight" Width="15" Height="15" />
+                </Button>
+                <Image DockPanel.Dock="Right" Source="/Images/aspect_seasonal.png" Width="16" Height="16" Margin="3,0"
+                       Visibility="{Binding IsSeasonal, Converter={StaticResource Visible}}" ToolTip="{loc:LocExtension rsTooltipIsSeasonal}" />
+                <Button DockPanel.Dock="Right" Content="{Binding Tier}" Margin="3,0" Style="{StaticResource UiButton}" MinHeight="28"
+                        Visibility="{Binding IsTierInfoEnabled, Converter={StaticResource Visible}}" ToolTip="{loc:LocExtension rsTooltipSetSigil}"
+                        Command="{Binding SetSigilDungeonTierToNextCommand}" CommandParameter="{Binding}">
+                <Button.ContextMenu>
+                    <ContextMenu ItemsSource="{Binding Tiers}" >
+                        <ContextMenu.ItemContainerStyle>
+                            <Style TargetType="MenuItem">
+                                <Setter Property="Command" Value="{Binding Path=DataContext.SetSigilDungeonTierCommand, RelativeSource={RelativeSource AncestorType={x:Type ItemsControl}}}"/>
+                                <Setter Property="CommandParameter" Value="{Binding}"/>
+                            </Style>
+                        </ContextMenu.ItemContainerStyle>
+                    </ContextMenu>
+                </Button.ContextMenu>
+                </Button>
+                <iconPacks:PackIconMaterial DockPanel.Dock="Left" Style="{StaticResource CatalogIcon}" />
+                <StackPanel VerticalAlignment="Center" Margin="0,0,6,0">
+                    <TextBlock Text="{Binding Name}" Style="{StaticResource CatalogTitle}" />
+                    <TextBlock Style="{StaticResource CatalogDescription}" />
+                </StackPanel>
+            </DockPanel>
+        </DataTemplate>
+
+        <DataTemplate DataType="{x:Type vmentities:UniqueInfoWanted}">
+            <DockPanel Margin="9,7,9,7" MinHeight="29">
+                <Button DockPanel.Dock="Right" Style="{StaticResource TermAction}" ToolTip="{loc:LocExtension rsTooltipSetUnique}"
+                        Command="{Binding DataContext.SetUniqueCommand, RelativeSource={RelativeSource AncestorType=local:AffixView}}"
+                        CommandParameter="{Binding}" AutomationProperties.Name="{Binding Name}">
+                    <iconPacks:PackIconMaterial Kind="ChevronRight" Width="15" Height="15" />
+                </Button>
+                <ContentPresenter DockPanel.Dock="Right" Content="{Binding}" ContentTemplate="{StaticResource ClassMarkers}" />
+                <iconPacks:PackIconMaterial DockPanel.Dock="Left" Style="{StaticResource CatalogIcon}" />
+                <StackPanel VerticalAlignment="Center" Margin="0,0,6,0">
+                    <TextBlock Text="{Binding Name}" Style="{StaticResource CatalogTitle}" />
+                    <TextBlock Style="{StaticResource CatalogDescription}" />
+                </StackPanel>
+            </DockPanel>
+        </DataTemplate>
+
+        <DataTemplate DataType="{x:Type vmentities:RuneInfoWanted}">
+            <DockPanel Margin="9,7,9,7" MinHeight="29">
+                <Button DockPanel.Dock="Right" Style="{StaticResource TermAction}" ToolTip="{loc:LocExtension rsTooltipSetRune}"
+                        Command="{Binding DataContext.SetRuneCommand, RelativeSource={RelativeSource AncestorType=local:AffixView}}"
+                        CommandParameter="{Binding}" AutomationProperties.Name="{Binding Name}">
+                    <iconPacks:PackIconMaterial Kind="ChevronRight" Width="15" Height="15" />
+                </Button>
+                <iconPacks:PackIconMaterial DockPanel.Dock="Left" Style="{StaticResource CatalogIcon}" />
+                <StackPanel VerticalAlignment="Center" Margin="0,0,6,0">
+                    <TextBlock Text="{Binding Name}" Style="{StaticResource CatalogTitle}" />
+                    <TextBlock Style="{StaticResource CatalogDescription}" />
+                </StackPanel>
+            </DockPanel>
+        </DataTemplate>
     </UserControl.Resources>
-    <Grid Width="{Binding ActualWidth, RelativeSource = {RelativeSource AncestorType = {x:Type UserControl}}}" 
-          Height="{Binding ActualHeight, RelativeSource ={RelativeSource AncestorType = {x:Type UserControl}}}">
-        <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="Auto" />
-            <ColumnDefinition Width="*" />
-        </Grid.ColumnDefinitions>
 
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="*"/>
-        </Grid.RowDefinitions>
-
-        <StackPanel Grid.Row="0" Grid.Column="0" VerticalAlignment="Top" HorizontalAlignment="Left" Margin="10 0 0 5">
-            <StackPanel Orientation="Horizontal">
-                <CheckBox Style="{StaticResource UiIconCheck}" Margin="0,0,8,0"
-                          IsChecked="{Binding IsAffixOverlayEnabled, Mode=TwoWay}"
-                          Content="{loc:LocExtension rsAffixOverlaySwitch}"
-                          Tag="{x:Static iconPacks:PackIconMaterialKind.VectorSquare}" />
-                <ComboBox Width="125"
-                          HorizontalAlignment="Left"
-                          VerticalAlignment="Center"
-                          ItemsSource="{Binding Path=AffixLanguages}"
-                          SelectedItem="{Binding Path=SelectedAffixLanguage}">
-                    <ComboBox.ItemTemplate>
-                        <DataTemplate>
-                            <StackPanel Orientation="Horizontal">
-                                <Image Source="{Binding Path=Id, Converter={StaticResource FlagToImagePathConverter}}"/>
-                                <TextBlock Margin="5 0 0 0" Text="{Binding Name}"/>
-                            </StackPanel>
-                        </DataTemplate>
-                    </ComboBox.ItemTemplate>
-                </ComboBox>
-            </StackPanel>
-        </StackPanel>
-
-        <StackPanel Grid.Row="1" Grid.Column="0" VerticalAlignment="Top" HorizontalAlignment="Left" Margin="10 0 0 0">
-            <mah:MetroHeader Header="{loc:LocExtension rsCapGearAffixPresets}">
-                <StackPanel Orientation="Vertical">
-                                        
-                    <StackPanel Orientation="Horizontal">
-                        <ComboBox Width="157"
-                                  Margin="0 0 1 0"
-                                  HorizontalAlignment="Left"
-                                  DisplayMemberPath="Name"
-                                  ItemsSource="{Binding Path=AffixPresets}"
-                                  SelectedItem="{Binding Path=SelectedAffixPreset}"/>
-                        <Button Command="{Binding RenameAffixPresetCommand}" ToolTip="{loc:LocExtension rsTooltipRenamePreset}">
-                            <iconPacks:PackIconMaterial Kind="Pencil" />
-                        </Button>
-                        <Button Command="{Binding RemoveAffixPresetNameCommand}" ToolTip="{loc:LocExtension rsTooltipRemovePreset}">
-                            <iconPacks:PackIconMaterial Kind="DeleteOutline" />
-                        </Button>
-                    </StackPanel>
-
-                    <StackPanel Orientation="Horizontal" Margin="0 0 0 1">
-                        <Grid Margin="0 0 1 0">
-                            <TextBox Name="TextBoxPresetName" Grid.Row="0" Grid.Column="0" Width="157" Text="{Binding Path=AffixPresetName,UpdateSourceTrigger=PropertyChanged}" VerticalContentAlignment="Center" GotFocus="TextBoxPresetName_GotFocus" LostFocus="TextBoxPresetName_LostFocus" />
-                            <TextBlock Name="TextBoxPresetNameWatermark" Grid.Row="0" Grid.Column="0" Text="Enter name" Width="125" HorizontalAlignment="Stretch" VerticalAlignment="Center" Padding="5 0 0 0" IsHitTestVisible="False" Foreground="DimGray" FontStyle="Italic"/>
-                        </Grid>
-                        <Button Command="{Binding AddAffixPresetNameCommand}" ToolTip="{loc:LocExtension rsTooltipAddPreset}">
-                            <iconPacks:PackIconMaterial Kind="Plus" />
-                        </Button>
-                    </StackPanel>
-
-                    <StackPanel Orientation="Horizontal">
-                        <ComboBox Width="157" ItemsSource="{Binding BuildImportWebsites}" SelectedItem="{Binding SelectedBuildImportWebsite}" Padding="0">
+    <DockPanel>
+        <Border x:Name="WorkbenchHeader" DockPanel.Dock="Top" Height="78" Margin="0,0,0,10" BorderBrush="{StaticResource UiBorder}" BorderThickness="1" Background="{StaticResource UiCard}">
+            <Grid ClipToBounds="True">
+                <Border IsHitTestVisible="False" Background="{StaticResource UiWorkbenchArt}" />
+                <Border IsHitTestVisible="False" Background="{StaticResource UiWorkbenchVeil}" />
+                <DockPanel Margin="15,8" LastChildFill="True">
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                        <CheckBox Style="{StaticResource UiIconCheck}" Margin="0,0,8,0" ToolTip="{loc:LocExtension rsWorkspaceOverlayHelp}"
+                                  IsChecked="{Binding IsAffixOverlayEnabled, Mode=TwoWay}" Content="{loc:LocExtension rsAffixOverlaySwitch}"
+                                  Tag="{x:Static iconPacks:PackIconMaterialKind.VectorSquare}" />
+                        <ComboBox Width="140" VerticalAlignment="Center" MinHeight="32" ItemsSource="{Binding AffixLanguages}"
+                                  SelectedItem="{Binding SelectedAffixLanguage}" AutomationProperties.Name="{loc:LocExtension rsWorkspaceCatalogLanguage}"
+                                  ToolTip="{loc:LocExtension rsWorkspaceCatalogLanguageHelp}">
                             <ComboBox.ItemTemplate>
                                 <DataTemplate>
                                     <StackPanel Orientation="Horizontal">
-                                        <Image Height="20" Margin="2 2 0 2"  Source="{Binding Image}"/>
-                                        <TextBlock Text="{Binding Name}" VerticalAlignment="Center" Margin="5 0 0 0"/>
+                                        <Image Width="18" Height="12" Stretch="Uniform" Source="{Binding Id, Converter={StaticResource FlagToImagePathConverter}}" />
+                                        <TextBlock Margin="5,0,0,0" Text="{Binding Name}" />
                                     </StackPanel>
                                 </DataTemplate>
                             </ComboBox.ItemTemplate>
                         </ComboBox>
-                        <Button Command="{Binding ImportAffixPresetCommand}" ToolTip="{loc:LocExtension rsTooltipImportPreset}">
-                            <iconPacks:PackIconMaterial Kind="Import" />
-                        </Button>
                     </StackPanel>
-                </StackPanel>
-            </mah:MetroHeader>
-
-        </StackPanel>
-
-        <ScrollViewer Grid.Row="2"
-                      Grid.Column="0"
-                      Width="250"
-                      Margin="10 10 5 10"
-                      Padding="0 0 5 0"
-                      HorizontalContentAlignment="Stretch"
-                      HorizontalScrollBarVisibility="Disabled">
-
-            <StackPanel Margin="0 0 0 10" Orientation="Vertical">
-
-                <!-- Helm -->
-
-                <Border BorderThickness="0,0,0,1" BorderBrush="{DynamicResource UiBorder}" Visibility="{Binding Path=IsAffixesTabActive, Converter={x:Static converters:BooleanToVisibilityConverter.Instance}}">
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto"/>
-                            <ColumnDefinition Width="Auto"/>
-                            <ColumnDefinition Width="*"/>
-                        </Grid.ColumnDefinitions>
-                        <Label Grid.Column="0" Margin="0" Padding="0">
-                            <Path Height="20" Width="20" Margin="6,5,6,5" Stroke="{StaticResource UiBronze}" StrokeThickness="1.35"
-                                  StrokeLineJoin="Round" Stretch="Uniform"
-                                  Data="{Binding Source=/Images/head_icon.png, Converter={StaticResource EquipmentGlyphConverter}}" />
-                        </Label>
-                        <Label Grid.Column="1" Content="{loc:LocExtension rsCapHelm}" VerticalAlignment="Center"/>
-                    </Grid>
-                </Border>
-                <Border BorderThickness="0,0,0,1" BorderBrush="{DynamicResource UiBorder}" Visibility="{Binding Path=IsAffixesTabActive, Converter={x:Static converters:BooleanToVisibilityConverter.Instance}}">
-                    <ItemsControl ItemsSource="{Binding SelectedAffixesFilteredHelm}" >
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate>
-
-                                <Grid>
-                                    <Border CornerRadius="3" Margin="3" Background="{DynamicResource UiInset}">
-                                        <Border.Effect>
-                                            <DropShadowEffect ShadowDepth="1"/>
-                                        </Border.Effect>
-                                    </Border>
-                                    <Border CornerRadius="3" Margin="3" Background="{Binding Converter={StaticResource AffixTypeToBgSolidBrushConverter}}">
-                                        <Grid>
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="Auto" />
-                                                <ColumnDefinition Width="*" />
-                                                <ColumnDefinition Width="Auto" />
-                                            </Grid.ColumnDefinitions>
-
-                                            <Label Grid.Column="0" Width="13" Background="{Binding Color, Converter={StaticResource ColorToSolidBrushConverter}}">
-                                                <Label.InputBindings>
-                                                    <MouseBinding Command="{Binding Path=DataContext.SetAffixColorCommand, RelativeSource={RelativeSource AncestorType={x:Type local:AffixView}}}" CommandParameter="{Binding}" MouseAction="LeftClick" />
-                                                </Label.InputBindings>
-                                            </Label>
-
-                                            <DockPanel Grid.Column="1">
-                                                <iconPacks:PackIconMaterial DockPanel.Dock="Left" Width="14" Height="14"
-                                                                            Margin="4,0,3,0" Foreground="{StaticResource UiBronze}"
-                                                                            VerticalAlignment="Center" IsHitTestVisible="False"
-                                                                            Kind="{Binding Model, Converter={StaticResource TermIconConverter}, ConverterParameter=Affix}" />
-                                                <TextBlock Margin="2 2 2 2" TextTrimming="CharacterEllipsis" FontSize="15"
-                                                           Text="{Binding Path=Id, Converter={StaticResource AffixIdToDescriptionConverter}}"
-                                                           ToolTip="{Binding Path=Id, Converter={StaticResource AffixIdToDescriptionConverter}}"
-                                                           Foreground="{Binding Converter={StaticResource AffixTypeToFgSolidBrushConverter}}">
-                                                    <TextBlock.InputBindings>
-                                                        <MouseBinding Command="{Binding Path=DataContext.EditAffixCommand, RelativeSource={RelativeSource AncestorType={x:Type local:AffixView}}}" CommandParameter="{Binding}" MouseAction="LeftDoubleClick" />
-                                                    </TextBlock.InputBindings>
-                                                </TextBlock>
-                                            </DockPanel>
-
-                                            <Button Grid.Column="2" Width="20" BorderThickness="0" Padding="0 5 0 5"
-                                                    HorizontalAlignment="Right" VerticalAlignment="Center"
-                                                    Style="{StaticResource {x:Static ToolBar.ButtonStyleKey}}"
-                                                    Command="{Binding Path=DataContext.RemoveAffixCommand, RelativeSource={RelativeSource AncestorType={x:Type local:AffixView}}}" CommandParameter="{Binding}">
-                                                <iconPacks:PackIconMaterial Width="10" Height="10" Kind="CloseThick" />
-                                            </Button>
-                                        </Grid>
-                                    </Border>
-                                </Grid>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                        <ItemsControl.ItemsPanel>
-                            <ItemsPanelTemplate>
-                                <StackPanel />
-                            </ItemsPanelTemplate>
-                        </ItemsControl.ItemsPanel>
-                    </ItemsControl>
-
-                </Border>
-
-                <!-- Chest -->
-
-                <Border BorderThickness="0,0,0,1" BorderBrush="{DynamicResource UiBorder}" Visibility="{Binding Path=IsAffixesTabActive, Converter={x:Static converters:BooleanToVisibilityConverter.Instance}}">
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto"/>
-                            <ColumnDefinition Width="Auto"/>
-                            <ColumnDefinition Width="*"/>
-                        </Grid.ColumnDefinitions>
-                        <Label Grid.Column="0" Margin="0" Padding="0">
-                            <Path Height="20" Width="20" Margin="6,5,6,5" Stroke="{StaticResource UiBronze}" StrokeThickness="1.35"
-                                  StrokeLineJoin="Round" Stretch="Uniform"
-                                  Data="{Binding Source=/Images/torso_icon.png, Converter={StaticResource EquipmentGlyphConverter}}" />
-                        </Label>
-                        <Label Grid.Column="1" Content="{loc:LocExtension rsCapChest}" VerticalAlignment="Center"/>
-                    </Grid>
-                </Border>
-                <Border BorderThickness="0,0,0,1" BorderBrush="{DynamicResource UiBorder}" Visibility="{Binding Path=IsAffixesTabActive, Converter={x:Static converters:BooleanToVisibilityConverter.Instance}}">
-                    <ItemsControl ItemsSource="{Binding SelectedAffixesFilteredChest}" >
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate>
-
-                                <Grid>
-                                    <Border CornerRadius="3" Margin="3" Background="{DynamicResource UiInset}">
-                                        <Border.Effect>
-                                            <DropShadowEffect ShadowDepth="1"/>
-                                        </Border.Effect>
-                                    </Border>
-                                    <Border CornerRadius="3" Margin="3" Background="{Binding Converter={StaticResource AffixTypeToBgSolidBrushConverter}}">
-                                        <Grid>
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="Auto" />
-                                                <ColumnDefinition Width="*" />
-                                                <ColumnDefinition Width="Auto" />
-                                            </Grid.ColumnDefinitions>
-
-                                            <Label Grid.Column="0" Width="13" Background="{Binding Color, Converter={StaticResource ColorToSolidBrushConverter}}">
-                                                <Label.InputBindings>
-                                                    <MouseBinding Command="{Binding Path=DataContext.SetAffixColorCommand, RelativeSource={RelativeSource AncestorType={x:Type local:AffixView}}}" CommandParameter="{Binding}" MouseAction="LeftClick" />
-                                                </Label.InputBindings>
-                                            </Label>
-
-                                            <DockPanel Grid.Column="1">
-                                                <iconPacks:PackIconMaterial DockPanel.Dock="Left" Width="14" Height="14"
-                                                                            Margin="4,0,3,0" Foreground="{StaticResource UiBronze}"
-                                                                            VerticalAlignment="Center" IsHitTestVisible="False"
-                                                                            Kind="{Binding Model, Converter={StaticResource TermIconConverter}, ConverterParameter=Affix}" />
-                                                <TextBlock Margin="2 2 2 2" TextTrimming="CharacterEllipsis" FontSize="15"
-                                                           Text="{Binding Path=Id, Converter={StaticResource AffixIdToDescriptionConverter}}"
-                                                           ToolTip="{Binding Path=Id, Converter={StaticResource AffixIdToDescriptionConverter}}"
-                                                           Foreground="{Binding Converter={StaticResource AffixTypeToFgSolidBrushConverter}}">
-                                                    <TextBlock.InputBindings>
-                                                        <MouseBinding Command="{Binding Path=DataContext.EditAffixCommand, RelativeSource={RelativeSource AncestorType={x:Type local:AffixView}}}" CommandParameter="{Binding}" MouseAction="LeftDoubleClick" />
-                                                    </TextBlock.InputBindings>
-                                                </TextBlock>
-                                            </DockPanel>
-
-                                            <Button Grid.Column="2" Width="20" BorderThickness="0" Padding="0 5 0 5"
-                                                    HorizontalAlignment="Right" VerticalAlignment="Center"
-                                                    Style="{StaticResource {x:Static ToolBar.ButtonStyleKey}}"
-                                                    Command="{Binding Path=DataContext.RemoveAffixCommand, RelativeSource={RelativeSource AncestorType={x:Type local:AffixView}}}" CommandParameter="{Binding}">
-                                                <iconPacks:PackIconMaterial Width="10" Height="10" Kind="CloseThick" />
-                                            </Button>
-                                        </Grid>
-                                    </Border>
-                                </Grid>
-
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                        <ItemsControl.ItemsPanel>
-                            <ItemsPanelTemplate>
-                                <StackPanel />
-                            </ItemsPanelTemplate>
-                        </ItemsControl.ItemsPanel>
-                    </ItemsControl>
-                </Border>
-
-                <!-- Gloves -->
-
-                <Border BorderThickness="0,0,0,1" BorderBrush="{DynamicResource UiBorder}" Visibility="{Binding Path=IsAffixesTabActive, Converter={x:Static converters:BooleanToVisibilityConverter.Instance}}">
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto"/>
-                            <ColumnDefinition Width="Auto"/>
-                            <ColumnDefinition Width="*"/>
-                        </Grid.ColumnDefinitions>
-                        <Label Grid.Column="0" Margin="0" Padding="0">
-                            <Path Height="20" Width="20" Margin="6,5,6,5" Stroke="{StaticResource UiBronze}" StrokeThickness="1.35"
-                                  StrokeLineJoin="Round" Stretch="Uniform"
-                                  Data="{Binding Source=/Images/hands_icon.png, Converter={StaticResource EquipmentGlyphConverter}}" />
-                        </Label>
-                        <Label Grid.Column="1" Content="{loc:LocExtension rsCapGloves}" VerticalAlignment="Center"/>
-                    </Grid>
-                </Border>
-                <Border BorderThickness="0,0,0,1" BorderBrush="{DynamicResource UiBorder}" Visibility="{Binding Path=IsAffixesTabActive, Converter={x:Static converters:BooleanToVisibilityConverter.Instance}}">
-                    <ItemsControl ItemsSource="{Binding SelectedAffixesFilteredGloves}" >
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate>
-
-                                <Grid>
-                                    <Border CornerRadius="3" Margin="3" Background="{DynamicResource UiInset}">
-                                        <Border.Effect>
-                                            <DropShadowEffect ShadowDepth="1"/>
-                                        </Border.Effect>
-                                    </Border>
-                                    <Border CornerRadius="3" Margin="3" Background="{Binding Converter={StaticResource AffixTypeToBgSolidBrushConverter}}">
-                                        <Grid>
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="Auto" />
-                                                <ColumnDefinition Width="*" />
-                                                <ColumnDefinition Width="Auto" />
-                                            </Grid.ColumnDefinitions>
-
-                                            <Label Grid.Column="0" Width="13" Background="{Binding Color, Converter={StaticResource ColorToSolidBrushConverter}}">
-                                                <Label.InputBindings>
-                                                    <MouseBinding Command="{Binding Path=DataContext.SetAffixColorCommand, RelativeSource={RelativeSource AncestorType={x:Type local:AffixView}}}" CommandParameter="{Binding}" MouseAction="LeftClick" />
-                                                </Label.InputBindings>
-                                            </Label>
-
-                                            <DockPanel Grid.Column="1">
-                                                <iconPacks:PackIconMaterial DockPanel.Dock="Left" Width="14" Height="14"
-                                                                            Margin="4,0,3,0" Foreground="{StaticResource UiBronze}"
-                                                                            VerticalAlignment="Center" IsHitTestVisible="False"
-                                                                            Kind="{Binding Model, Converter={StaticResource TermIconConverter}, ConverterParameter=Affix}" />
-                                                <TextBlock Margin="2 2 2 2" TextTrimming="CharacterEllipsis" FontSize="15"
-                                                           Text="{Binding Path=Id, Converter={StaticResource AffixIdToDescriptionConverter}}"
-                                                           ToolTip="{Binding Path=Id, Converter={StaticResource AffixIdToDescriptionConverter}}"
-                                                           Foreground="{Binding Converter={StaticResource AffixTypeToFgSolidBrushConverter}}">
-                                                    <TextBlock.InputBindings>
-                                                        <MouseBinding Command="{Binding Path=DataContext.EditAffixCommand, RelativeSource={RelativeSource AncestorType={x:Type local:AffixView}}}" CommandParameter="{Binding}" MouseAction="LeftDoubleClick" />
-                                                    </TextBlock.InputBindings>
-                                                </TextBlock>
-                                            </DockPanel>
-
-                                            <Button Grid.Column="2" Width="20" BorderThickness="0" Padding="0 5 0 5"
-                                                    HorizontalAlignment="Right" VerticalAlignment="Center"
-                                                    Style="{StaticResource {x:Static ToolBar.ButtonStyleKey}}"
-                                                    Command="{Binding Path=DataContext.RemoveAffixCommand, RelativeSource={RelativeSource AncestorType={x:Type local:AffixView}}}" CommandParameter="{Binding}">
-                                                <iconPacks:PackIconMaterial Width="10" Height="10" Kind="CloseThick" />
-                                            </Button>
-                                        </Grid>
-                                    </Border>
-                                </Grid>
-
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                        <ItemsControl.ItemsPanel>
-                            <ItemsPanelTemplate>
-                                <StackPanel />
-                            </ItemsPanelTemplate>
-                        </ItemsControl.ItemsPanel>
-                    </ItemsControl>
-                </Border>
-
-                <!-- Pants -->
-
-                <Border BorderThickness="0,0,0,1" BorderBrush="{DynamicResource UiBorder}" Visibility="{Binding Path=IsAffixesTabActive, Converter={x:Static converters:BooleanToVisibilityConverter.Instance}}">
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto"/>
-                            <ColumnDefinition Width="Auto"/>
-                            <ColumnDefinition Width="*"/>
-                        </Grid.ColumnDefinitions>
-                        <Label Grid.Column="0" Margin="0" Padding="0">
-                            <Path Height="20" Width="20" Margin="6,5,6,5" Stroke="{StaticResource UiBronze}" StrokeThickness="1.35"
-                                  StrokeLineJoin="Round" Stretch="Uniform"
-                                  Data="{Binding Source=/Images/legs_icon.png, Converter={StaticResource EquipmentGlyphConverter}}" />
-                        </Label>
-                        <Label Grid.Column="1" Content="{loc:LocExtension rsCapPants}" VerticalAlignment="Center"/>
-                    </Grid>
-                </Border>
-                <Border BorderThickness="0,0,0,1" BorderBrush="{DynamicResource UiBorder}" Visibility="{Binding Path=IsAffixesTabActive, Converter={x:Static converters:BooleanToVisibilityConverter.Instance}}">
-                    <ItemsControl ItemsSource="{Binding SelectedAffixesFilteredPants}" >
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate>
-
-                                <Grid>
-                                    <Border CornerRadius="3" Margin="3" Background="{DynamicResource UiInset}">
-                                        <Border.Effect>
-                                            <DropShadowEffect ShadowDepth="1"/>
-                                        </Border.Effect>
-                                    </Border>
-                                    <Border CornerRadius="3" Margin="3" Background="{Binding Converter={StaticResource AffixTypeToBgSolidBrushConverter}}">
-                                        <Grid>
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="Auto" />
-                                                <ColumnDefinition Width="*" />
-                                                <ColumnDefinition Width="Auto" />
-                                            </Grid.ColumnDefinitions>
-
-                                            <Label Grid.Column="0" Width="13" Background="{Binding Color, Converter={StaticResource ColorToSolidBrushConverter}}">
-                                                <Label.InputBindings>
-                                                    <MouseBinding Command="{Binding Path=DataContext.SetAffixColorCommand, RelativeSource={RelativeSource AncestorType={x:Type local:AffixView}}}" CommandParameter="{Binding}" MouseAction="LeftClick" />
-                                                </Label.InputBindings>
-                                            </Label>
-
-                                            <DockPanel Grid.Column="1">
-                                                <iconPacks:PackIconMaterial DockPanel.Dock="Left" Width="14" Height="14"
-                                                                            Margin="4,0,3,0" Foreground="{StaticResource UiBronze}"
-                                                                            VerticalAlignment="Center" IsHitTestVisible="False"
-                                                                            Kind="{Binding Model, Converter={StaticResource TermIconConverter}, ConverterParameter=Affix}" />
-                                                <TextBlock Margin="2 2 2 2" TextTrimming="CharacterEllipsis" FontSize="15"
-                                                           Text="{Binding Path=Id, Converter={StaticResource AffixIdToDescriptionConverter}}"
-                                                           ToolTip="{Binding Path=Id, Converter={StaticResource AffixIdToDescriptionConverter}}"
-                                                           Foreground="{Binding Converter={StaticResource AffixTypeToFgSolidBrushConverter}}">
-                                                    <TextBlock.InputBindings>
-                                                        <MouseBinding Command="{Binding Path=DataContext.EditAffixCommand, RelativeSource={RelativeSource AncestorType={x:Type local:AffixView}}}" CommandParameter="{Binding}" MouseAction="LeftDoubleClick" />
-                                                    </TextBlock.InputBindings>
-                                                </TextBlock>
-                                            </DockPanel>
-
-                                            <Button Grid.Column="2" Width="20" BorderThickness="0" Padding="0 5 0 5"
-                                                    HorizontalAlignment="Right" VerticalAlignment="Center"
-                                                    Style="{StaticResource {x:Static ToolBar.ButtonStyleKey}}"
-                                                    Command="{Binding Path=DataContext.RemoveAffixCommand, RelativeSource={RelativeSource AncestorType={x:Type local:AffixView}}}" CommandParameter="{Binding}">
-                                                <iconPacks:PackIconMaterial Width="10" Height="10" Kind="CloseThick" />
-                                            </Button>
-                                        </Grid>
-                                    </Border>
-                                </Grid>
-
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                        <ItemsControl.ItemsPanel>
-                            <ItemsPanelTemplate>
-                                <StackPanel />
-                            </ItemsPanelTemplate>
-                        </ItemsControl.ItemsPanel>
-                    </ItemsControl>
-                </Border>
-
-                <!-- Boots -->
-
-                <Border BorderThickness="0,0,0,1" BorderBrush="{DynamicResource UiBorder}" Visibility="{Binding Path=IsAffixesTabActive, Converter={x:Static converters:BooleanToVisibilityConverter.Instance}}">
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto"/>
-                            <ColumnDefinition Width="Auto"/>
-                            <ColumnDefinition Width="*"/>
-                        </Grid.ColumnDefinitions>
-                        <Label Grid.Column="0" Margin="0" Padding="0">
-                            <Path Height="20" Width="20" Margin="6,5,6,5" Stroke="{StaticResource UiBronze}" StrokeThickness="1.35"
-                                  StrokeLineJoin="Round" Stretch="Uniform"
-                                  Data="{Binding Source=/Images/feet_icon.png, Converter={StaticResource EquipmentGlyphConverter}}" />
-                        </Label>
-                        <Label Grid.Column="1" Content="{loc:LocExtension rsCapBoots}" VerticalAlignment="Center"/>
-                    </Grid>
-                </Border>
-                <Border BorderThickness="0,0,0,1" BorderBrush="{DynamicResource UiBorder}" Visibility="{Binding Path=IsAffixesTabActive, Converter={x:Static converters:BooleanToVisibilityConverter.Instance}}">
-                    <ItemsControl ItemsSource="{Binding SelectedAffixesFilteredBoots}" >
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate>
-
-                                <Grid>
-                                    <Border CornerRadius="3" Margin="3" Background="{DynamicResource UiInset}">
-                                        <Border.Effect>
-                                            <DropShadowEffect ShadowDepth="1"/>
-                                        </Border.Effect>
-                                    </Border>
-                                    <Border CornerRadius="3" Margin="3" Background="{Binding Converter={StaticResource AffixTypeToBgSolidBrushConverter}}">
-                                        <Grid>
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="Auto" />
-                                                <ColumnDefinition Width="*" />
-                                                <ColumnDefinition Width="Auto" />
-                                            </Grid.ColumnDefinitions>
-
-                                            <Label Grid.Column="0" Width="13" Background="{Binding Color, Converter={StaticResource ColorToSolidBrushConverter}}">
-                                                <Label.InputBindings>
-                                                    <MouseBinding Command="{Binding Path=DataContext.SetAffixColorCommand, RelativeSource={RelativeSource AncestorType={x:Type local:AffixView}}}" CommandParameter="{Binding}" MouseAction="LeftClick" />
-                                                </Label.InputBindings>
-                                            </Label>
-
-                                            <DockPanel Grid.Column="1">
-                                                <iconPacks:PackIconMaterial DockPanel.Dock="Left" Width="14" Height="14"
-                                                                            Margin="4,0,3,0" Foreground="{StaticResource UiBronze}"
-                                                                            VerticalAlignment="Center" IsHitTestVisible="False"
-                                                                            Kind="{Binding Model, Converter={StaticResource TermIconConverter}, ConverterParameter=Affix}" />
-                                                <TextBlock Margin="2 2 2 2" TextTrimming="CharacterEllipsis" FontSize="15"
-                                                           Text="{Binding Path=Id, Converter={StaticResource AffixIdToDescriptionConverter}}"
-                                                           ToolTip="{Binding Path=Id, Converter={StaticResource AffixIdToDescriptionConverter}}"
-                                                           Foreground="{Binding Converter={StaticResource AffixTypeToFgSolidBrushConverter}}">
-                                                    <TextBlock.InputBindings>
-                                                        <MouseBinding Command="{Binding Path=DataContext.EditAffixCommand, RelativeSource={RelativeSource AncestorType={x:Type local:AffixView}}}" CommandParameter="{Binding}" MouseAction="LeftDoubleClick" />
-                                                    </TextBlock.InputBindings>
-                                                </TextBlock>
-                                            </DockPanel>
-
-                                            <Button Grid.Column="2" Width="20" BorderThickness="0" Padding="0 5 0 5"
-                                                    HorizontalAlignment="Right" VerticalAlignment="Center"
-                                                    Style="{StaticResource {x:Static ToolBar.ButtonStyleKey}}"
-                                                    Command="{Binding Path=DataContext.RemoveAffixCommand, RelativeSource={RelativeSource AncestorType={x:Type local:AffixView}}}" CommandParameter="{Binding}">
-                                                <iconPacks:PackIconMaterial Width="10" Height="10" Kind="CloseThick" />
-                                            </Button>
-                                        </Grid>
-                                    </Border>
-                                </Grid>
-
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                        <ItemsControl.ItemsPanel>
-                            <ItemsPanelTemplate>
-                                <StackPanel />
-                            </ItemsPanelTemplate>
-                        </ItemsControl.ItemsPanel>
-                    </ItemsControl>
-                </Border>
-
-                <!-- Amulet -->
-
-                <Border BorderThickness="0,0,0,1" BorderBrush="{DynamicResource UiBorder}" Visibility="{Binding Path=IsAffixesTabActive, Converter={x:Static converters:BooleanToVisibilityConverter.Instance}}">
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto"/>
-                            <ColumnDefinition Width="Auto"/>
-                            <ColumnDefinition Width="*"/>
-                        </Grid.ColumnDefinitions>
-                        <Label Grid.Column="0" Margin="0" Padding="0">
-                            <Path Height="20" Width="20" Margin="6,5,6,5" Stroke="{StaticResource UiBronze}" StrokeThickness="1.35"
-                                  StrokeLineJoin="Round" Stretch="Uniform"
-                                  Data="{Binding Source=/Images/neck_icon.png, Converter={StaticResource EquipmentGlyphConverter}}" />
-                        </Label>
-                        <Label Grid.Column="1" Content="{loc:LocExtension rsCapAmulet}" VerticalAlignment="Center"/>
-                    </Grid>
-                </Border>
-                <Border BorderThickness="0,0,0,1" BorderBrush="{DynamicResource UiBorder}" Visibility="{Binding Path=IsAffixesTabActive, Converter={x:Static converters:BooleanToVisibilityConverter.Instance}}">
-                    <ItemsControl ItemsSource="{Binding SelectedAffixesFilteredAmulet}" >
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate>
-
-                                <Grid>
-                                    <Border CornerRadius="3" Margin="3" Background="{DynamicResource UiInset}">
-                                        <Border.Effect>
-                                            <DropShadowEffect ShadowDepth="1"/>
-                                        </Border.Effect>
-                                    </Border>
-                                    <Border CornerRadius="3" Margin="3" Background="{Binding Converter={StaticResource AffixTypeToBgSolidBrushConverter}}">
-                                        <Grid>
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="Auto" />
-                                                <ColumnDefinition Width="*" />
-                                                <ColumnDefinition Width="Auto" />
-                                            </Grid.ColumnDefinitions>
-
-                                            <Label Grid.Column="0" Width="13" Background="{Binding Color, Converter={StaticResource ColorToSolidBrushConverter}}">
-                                                <Label.InputBindings>
-                                                    <MouseBinding Command="{Binding Path=DataContext.SetAffixColorCommand, RelativeSource={RelativeSource AncestorType={x:Type local:AffixView}}}" CommandParameter="{Binding}" MouseAction="LeftClick" />
-                                                </Label.InputBindings>
-                                            </Label>
-
-                                            <DockPanel Grid.Column="1">
-                                                <iconPacks:PackIconMaterial DockPanel.Dock="Left" Width="14" Height="14"
-                                                                            Margin="4,0,3,0" Foreground="{StaticResource UiBronze}"
-                                                                            VerticalAlignment="Center" IsHitTestVisible="False"
-                                                                            Kind="{Binding Model, Converter={StaticResource TermIconConverter}, ConverterParameter=Affix}" />
-                                                <TextBlock Margin="2 2 2 2" TextTrimming="CharacterEllipsis" FontSize="15"
-                                                           Text="{Binding Path=Id, Converter={StaticResource AffixIdToDescriptionConverter}}"
-                                                           ToolTip="{Binding Path=Id, Converter={StaticResource AffixIdToDescriptionConverter}}"
-                                                           Foreground="{Binding Converter={StaticResource AffixTypeToFgSolidBrushConverter}}">
-                                                    <TextBlock.InputBindings>
-                                                        <MouseBinding Command="{Binding Path=DataContext.EditAffixCommand, RelativeSource={RelativeSource AncestorType={x:Type local:AffixView}}}" CommandParameter="{Binding}" MouseAction="LeftDoubleClick" />
-                                                    </TextBlock.InputBindings>
-                                                </TextBlock>
-                                            </DockPanel>
-
-                                            <Button Grid.Column="2" Width="20" BorderThickness="0" Padding="0 5 0 5"
-                                                    HorizontalAlignment="Right" VerticalAlignment="Center"
-                                                    Style="{StaticResource {x:Static ToolBar.ButtonStyleKey}}"
-                                                    Command="{Binding Path=DataContext.RemoveAffixCommand, RelativeSource={RelativeSource AncestorType={x:Type local:AffixView}}}" CommandParameter="{Binding}">
-                                                <iconPacks:PackIconMaterial Width="10" Height="10" Kind="CloseThick" />
-                                            </Button>
-                                        </Grid>
-                                    </Border>
-                                </Grid>
-
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                        <ItemsControl.ItemsPanel>
-                            <ItemsPanelTemplate>
-                                <StackPanel />
-                            </ItemsPanelTemplate>
-                        </ItemsControl.ItemsPanel>
-                    </ItemsControl>
-                </Border>
-
-                <!-- Ring -->
-
-                <Border BorderThickness="0,0,0,1" BorderBrush="{DynamicResource UiBorder}" Visibility="{Binding Path=IsAffixesTabActive, Converter={x:Static converters:BooleanToVisibilityConverter.Instance}}">
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto"/>
-                            <ColumnDefinition Width="Auto"/>
-                            <ColumnDefinition Width="*"/>
-                        </Grid.ColumnDefinitions>
-                        <Label Grid.Column="0" Margin="0" Padding="0">
-                            <Path Height="20" Width="20" Margin="6,5,6,5" Stroke="{StaticResource UiBronze}" StrokeThickness="1.35"
-                                  StrokeLineJoin="Round" Stretch="Uniform"
-                                  Data="{Binding Source=/Images/ring_icon.png, Converter={StaticResource EquipmentGlyphConverter}}" />
-                        </Label>
-                        <Label Grid.Column="1" Content="{loc:LocExtension rsCapRing}" VerticalAlignment="Center"/>
-                    </Grid>
-                </Border>
-                <Border BorderThickness="0,0,0,1" BorderBrush="{DynamicResource UiBorder}" Visibility="{Binding Path=IsAffixesTabActive, Converter={x:Static converters:BooleanToVisibilityConverter.Instance}}">
-                    <ItemsControl ItemsSource="{Binding SelectedAffixesFilteredRing}" >
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate>
-
-                                <Grid>
-                                    <Border CornerRadius="3" Margin="3" Background="{DynamicResource UiInset}">
-                                        <Border.Effect>
-                                            <DropShadowEffect ShadowDepth="1"/>
-                                        </Border.Effect>
-                                    </Border>
-                                    <Border CornerRadius="3" Margin="3" Background="{Binding Converter={StaticResource AffixTypeToBgSolidBrushConverter}}">
-                                        <Grid>
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="Auto" />
-                                                <ColumnDefinition Width="*" />
-                                                <ColumnDefinition Width="Auto" />
-                                            </Grid.ColumnDefinitions>
-
-                                            <Label Grid.Column="0" Width="13" Background="{Binding Color, Converter={StaticResource ColorToSolidBrushConverter}}">
-                                                <Label.InputBindings>
-                                                    <MouseBinding Command="{Binding Path=DataContext.SetAffixColorCommand, RelativeSource={RelativeSource AncestorType={x:Type local:AffixView}}}" CommandParameter="{Binding}" MouseAction="LeftClick" />
-                                                </Label.InputBindings>
-                                            </Label>
-
-                                            <DockPanel Grid.Column="1">
-                                                <iconPacks:PackIconMaterial DockPanel.Dock="Left" Width="14" Height="14"
-                                                                            Margin="4,0,3,0" Foreground="{StaticResource UiBronze}"
-                                                                            VerticalAlignment="Center" IsHitTestVisible="False"
-                                                                            Kind="{Binding Model, Converter={StaticResource TermIconConverter}, ConverterParameter=Affix}" />
-                                                <TextBlock Margin="2 2 2 2" TextTrimming="CharacterEllipsis" FontSize="15"
-                                                           Text="{Binding Path=Id, Converter={StaticResource AffixIdToDescriptionConverter}}"
-                                                           ToolTip="{Binding Path=Id, Converter={StaticResource AffixIdToDescriptionConverter}}"
-                                                           Foreground="{Binding Converter={StaticResource AffixTypeToFgSolidBrushConverter}}">
-                                                    <TextBlock.InputBindings>
-                                                        <MouseBinding Command="{Binding Path=DataContext.EditAffixCommand, RelativeSource={RelativeSource AncestorType={x:Type local:AffixView}}}" CommandParameter="{Binding}" MouseAction="LeftDoubleClick" />
-                                                    </TextBlock.InputBindings>
-                                                </TextBlock>
-                                            </DockPanel>
-
-                                            <Button Grid.Column="2" Width="20" BorderThickness="0" Padding="0 5 0 5"
-                                                    HorizontalAlignment="Right" VerticalAlignment="Center"
-                                                    Style="{StaticResource {x:Static ToolBar.ButtonStyleKey}}"
-                                                    Command="{Binding Path=DataContext.RemoveAffixCommand, RelativeSource={RelativeSource AncestorType={x:Type local:AffixView}}}" CommandParameter="{Binding}">
-                                                <iconPacks:PackIconMaterial Width="10" Height="10" Kind="CloseThick" />
-                                            </Button>
-                                        </Grid>
-                                    </Border>
-                                </Grid>
-
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                        <ItemsControl.ItemsPanel>
-                            <ItemsPanelTemplate>
-                                <StackPanel />
-                            </ItemsPanelTemplate>
-                        </ItemsControl.ItemsPanel>
-                    </ItemsControl>
-                </Border>
-
-                <!-- Weapon -->
-
-                <Border BorderThickness="0,0,0,1" BorderBrush="{DynamicResource UiBorder}" Visibility="{Binding Path=IsAffixesTabActive, Converter={x:Static converters:BooleanToVisibilityConverter.Instance}}">
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto"/>
-                            <ColumnDefinition Width="Auto"/>
-                            <ColumnDefinition Width="*"/>
-                        </Grid.ColumnDefinitions>
-                        <Label Grid.Column="0" Margin="0" Padding="0">
-                            <Path Height="20" Width="20" Margin="6,5,6,5" Stroke="{StaticResource UiBronze}" StrokeThickness="1.35"
-                                  StrokeLineJoin="Round" Stretch="Uniform"
-                                  Data="{Binding Source=/Images/mainhand_icon.png, Converter={StaticResource EquipmentGlyphConverter}}" />
-                        </Label>
-                        <Label Grid.Column="1" Content="{loc:LocExtension rsCapWeapon}" VerticalAlignment="Center"/>
-                    </Grid>
-                </Border>
-                <Border BorderThickness="0,0,0,1" BorderBrush="{DynamicResource UiBorder}" Visibility="{Binding Path=IsAffixesTabActive, Converter={x:Static converters:BooleanToVisibilityConverter.Instance}}">
-                    <ItemsControl ItemsSource="{Binding SelectedAffixesFilteredWeapon}" >
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate>
-
-                                <Grid>
-                                    <Border CornerRadius="3" Margin="3" Background="{DynamicResource UiInset}">
-                                        <Border.Effect>
-                                            <DropShadowEffect ShadowDepth="1"/>
-                                        </Border.Effect>
-                                    </Border>
-                                    <Border CornerRadius="3" Margin="3" Background="{Binding Converter={StaticResource AffixTypeToBgSolidBrushConverter}}">
-                                        <Grid>
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="Auto" />
-                                                <ColumnDefinition Width="*" />
-                                                <ColumnDefinition Width="Auto" />
-                                            </Grid.ColumnDefinitions>
-
-                                            <Label Grid.Column="0" Width="13" Background="{Binding Color, Converter={StaticResource ColorToSolidBrushConverter}}">
-                                                <Label.InputBindings>
-                                                    <MouseBinding Command="{Binding Path=DataContext.SetAffixColorCommand, RelativeSource={RelativeSource AncestorType={x:Type local:AffixView}}}" CommandParameter="{Binding}" MouseAction="LeftClick" />
-                                                </Label.InputBindings>
-                                            </Label>
-
-                                            <DockPanel Grid.Column="1">
-                                                <iconPacks:PackIconMaterial DockPanel.Dock="Left" Width="14" Height="14"
-                                                                            Margin="4,0,3,0" Foreground="{StaticResource UiBronze}"
-                                                                            VerticalAlignment="Center" IsHitTestVisible="False"
-                                                                            Kind="{Binding Model, Converter={StaticResource TermIconConverter}, ConverterParameter=Affix}" />
-                                                <TextBlock Margin="2 2 2 2" TextTrimming="CharacterEllipsis" FontSize="15"
-                                                           Text="{Binding Path=Id, Converter={StaticResource AffixIdToDescriptionConverter}}"
-                                                           ToolTip="{Binding Path=Id, Converter={StaticResource AffixIdToDescriptionConverter}}"
-                                                           Foreground="{Binding Converter={StaticResource AffixTypeToFgSolidBrushConverter}}">
-                                                    <TextBlock.InputBindings>
-                                                        <MouseBinding Command="{Binding Path=DataContext.EditAffixCommand, RelativeSource={RelativeSource AncestorType={x:Type local:AffixView}}}" CommandParameter="{Binding}" MouseAction="LeftDoubleClick" />
-                                                    </TextBlock.InputBindings>
-                                                </TextBlock>
-                                            </DockPanel>
-
-                                            <Button Grid.Column="2" Width="20" BorderThickness="0" Padding="0 5 0 5"
-                                                    HorizontalAlignment="Right" VerticalAlignment="Center"
-                                                    Style="{StaticResource {x:Static ToolBar.ButtonStyleKey}}"
-                                                    Command="{Binding Path=DataContext.RemoveAffixCommand, RelativeSource={RelativeSource AncestorType={x:Type local:AffixView}}}" CommandParameter="{Binding}">
-                                                <iconPacks:PackIconMaterial Width="10" Height="10" Kind="CloseThick" />
-                                            </Button>
-                                        </Grid>
-                                    </Border>
-                                </Grid>
-
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                        <ItemsControl.ItemsPanel>
-                            <ItemsPanelTemplate>
-                                <StackPanel />
-                            </ItemsPanelTemplate>
-                        </ItemsControl.ItemsPanel>
-                    </ItemsControl>
-                </Border>
-
-                <!-- Ranged -->
-
-                <Border BorderThickness="0,0,0,1" BorderBrush="{DynamicResource UiBorder}" Visibility="{Binding Path=IsAffixesTabActive, Converter={x:Static converters:BooleanToVisibilityConverter.Instance}}">
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto"/>
-                            <ColumnDefinition Width="Auto"/>
-                            <ColumnDefinition Width="*"/>
-                        </Grid.ColumnDefinitions>
-                        <Label Grid.Column="0" Margin="0" Padding="0">
-                            <Path Height="20" Width="20" Margin="6,5,6,5" Stroke="{StaticResource UiBronze}" StrokeThickness="1.35"
-                                  StrokeLineJoin="Round" Stretch="Uniform"
-                                  Data="{Binding Source=/Images/ranged_icon.png, Converter={StaticResource EquipmentGlyphConverter}}" />
-                        </Label>
-                        <Label Grid.Column="1" Content="{loc:LocExtension rsCapRanged}" VerticalAlignment="Center"/>
-                    </Grid>
-                </Border>
-                <Border BorderThickness="0,0,0,1" BorderBrush="{DynamicResource UiBorder}" Visibility="{Binding Path=IsAffixesTabActive, Converter={x:Static converters:BooleanToVisibilityConverter.Instance}}">
-                    <ItemsControl ItemsSource="{Binding SelectedAffixesFilteredRanged}" >
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate>
-
-                                <Grid>
-                                    <Border CornerRadius="3" Margin="3" Background="{DynamicResource UiInset}">
-                                        <Border.Effect>
-                                            <DropShadowEffect ShadowDepth="1"/>
-                                        </Border.Effect>
-                                    </Border>
-                                    <Border CornerRadius="3" Margin="3" Background="{Binding Converter={StaticResource AffixTypeToBgSolidBrushConverter}}">
-                                        <Grid>
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="Auto" />
-                                                <ColumnDefinition Width="*" />
-                                                <ColumnDefinition Width="Auto" />
-                                            </Grid.ColumnDefinitions>
-
-                                            <Label Grid.Column="0" Width="13" Background="{Binding Color, Converter={StaticResource ColorToSolidBrushConverter}}">
-                                                <Label.InputBindings>
-                                                    <MouseBinding Command="{Binding Path=DataContext.SetAffixColorCommand, RelativeSource={RelativeSource AncestorType={x:Type local:AffixView}}}" CommandParameter="{Binding}" MouseAction="LeftClick" />
-                                                </Label.InputBindings>
-                                            </Label>
-
-                                            <DockPanel Grid.Column="1">
-                                                <iconPacks:PackIconMaterial DockPanel.Dock="Left" Width="14" Height="14"
-                                                                            Margin="4,0,3,0" Foreground="{StaticResource UiBronze}"
-                                                                            VerticalAlignment="Center" IsHitTestVisible="False"
-                                                                            Kind="{Binding Model, Converter={StaticResource TermIconConverter}, ConverterParameter=Affix}" />
-                                                <TextBlock Margin="2 2 2 2" TextTrimming="CharacterEllipsis" FontSize="15"
-                                                           Text="{Binding Path=Id, Converter={StaticResource AffixIdToDescriptionConverter}}"
-                                                           ToolTip="{Binding Path=Id, Converter={StaticResource AffixIdToDescriptionConverter}}"
-                                                           Foreground="{Binding Converter={StaticResource AffixTypeToFgSolidBrushConverter}}">
-                                                    <TextBlock.InputBindings>
-                                                        <MouseBinding Command="{Binding Path=DataContext.EditAffixCommand, RelativeSource={RelativeSource AncestorType={x:Type local:AffixView}}}" CommandParameter="{Binding}" MouseAction="LeftDoubleClick" />
-                                                    </TextBlock.InputBindings>
-                                                </TextBlock>
-                                            </DockPanel>
-
-                                            <Button Grid.Column="2" Width="20" BorderThickness="0" Padding="0 5 0 5"
-                                                    HorizontalAlignment="Right" VerticalAlignment="Center"
-                                                    Style="{StaticResource {x:Static ToolBar.ButtonStyleKey}}"
-                                                    Command="{Binding Path=DataContext.RemoveAffixCommand, RelativeSource={RelativeSource AncestorType={x:Type local:AffixView}}}" CommandParameter="{Binding}">
-                                                <iconPacks:PackIconMaterial Width="10" Height="10" Kind="CloseThick" />
-                                            </Button>
-                                        </Grid>
-                                    </Border>
-                                </Grid>
-
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                        <ItemsControl.ItemsPanel>
-                            <ItemsPanelTemplate>
-                                <StackPanel />
-                            </ItemsPanelTemplate>
-                        </ItemsControl.ItemsPanel>
-                    </ItemsControl>
-                </Border>
-
-                <!-- Offhand -->
-
-                <Border BorderThickness="0,0,0,1" BorderBrush="{DynamicResource UiBorder}" Visibility="{Binding Path=IsAffixesTabActive, Converter={x:Static converters:BooleanToVisibilityConverter.Instance}}">
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto"/>
-                            <ColumnDefinition Width="Auto"/>
-                            <ColumnDefinition Width="*"/>
-                        </Grid.ColumnDefinitions>
-                        <Label Grid.Column="0" Margin="0" Padding="0">
-                            <Path Height="20" Width="20" Margin="6,5,6,5" Stroke="{StaticResource UiBronze}" StrokeThickness="1.35"
-                                  StrokeLineJoin="Round" Stretch="Uniform"
-                                  Data="{Binding Source=/Images/offhand_icon.png, Converter={StaticResource EquipmentGlyphConverter}}" />
-                        </Label>
-                        <Label Grid.Column="1" Content="{loc:LocExtension rsCapOffhand}" VerticalAlignment="Center"/>
-                    </Grid>
-                </Border>
-                <Border BorderThickness="0,0,0,1" BorderBrush="{DynamicResource UiBorder}" Visibility="{Binding Path=IsAffixesTabActive, Converter={x:Static converters:BooleanToVisibilityConverter.Instance}}">
-                    <ItemsControl ItemsSource="{Binding SelectedAffixesFilteredOffhand}" >
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate>
-
-                                <Grid>
-                                    <Border CornerRadius="3" Margin="3" Background="{DynamicResource UiInset}">
-                                        <Border.Effect>
-                                            <DropShadowEffect ShadowDepth="1"/>
-                                        </Border.Effect>
-                                    </Border>
-                                    <Border CornerRadius="3" Margin="3" Background="{Binding Converter={StaticResource AffixTypeToBgSolidBrushConverter}}">
-                                        <Grid>
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="Auto" />
-                                                <ColumnDefinition Width="*" />
-                                                <ColumnDefinition Width="Auto" />
-                                            </Grid.ColumnDefinitions>
-
-                                            <Label Grid.Column="0" Width="13" Background="{Binding Color, Converter={StaticResource ColorToSolidBrushConverter}}">
-                                                <Label.InputBindings>
-                                                    <MouseBinding Command="{Binding Path=DataContext.SetAffixColorCommand, RelativeSource={RelativeSource AncestorType={x:Type local:AffixView}}}" CommandParameter="{Binding}" MouseAction="LeftClick" />
-                                                </Label.InputBindings>
-                                            </Label>
-
-                                            <DockPanel Grid.Column="1">
-                                                <iconPacks:PackIconMaterial DockPanel.Dock="Left" Width="14" Height="14"
-                                                                            Margin="4,0,3,0" Foreground="{StaticResource UiBronze}"
-                                                                            VerticalAlignment="Center" IsHitTestVisible="False"
-                                                                            Kind="{Binding Model, Converter={StaticResource TermIconConverter}, ConverterParameter=Affix}" />
-                                                <TextBlock Margin="2 2 2 2" TextTrimming="CharacterEllipsis" FontSize="15"
-                                                           Text="{Binding Path=Id, Converter={StaticResource AffixIdToDescriptionConverter}}"
-                                                           ToolTip="{Binding Path=Id, Converter={StaticResource AffixIdToDescriptionConverter}}"
-                                                           Foreground="{Binding Converter={StaticResource AffixTypeToFgSolidBrushConverter}}">
-                                                    <TextBlock.InputBindings>
-                                                        <MouseBinding Command="{Binding Path=DataContext.EditAffixCommand, RelativeSource={RelativeSource AncestorType={x:Type local:AffixView}}}" CommandParameter="{Binding}" MouseAction="LeftDoubleClick" />
-                                                    </TextBlock.InputBindings>
-                                                </TextBlock>
-                                            </DockPanel>
-
-                                            <Button Grid.Column="2" Width="20" BorderThickness="0" Padding="0 5 0 5"
-                                                    HorizontalAlignment="Right" VerticalAlignment="Center"
-                                                    Style="{StaticResource {x:Static ToolBar.ButtonStyleKey}}"
-                                                    Command="{Binding Path=DataContext.RemoveAffixCommand, RelativeSource={RelativeSource AncestorType={x:Type local:AffixView}}}" CommandParameter="{Binding}">
-                                                <iconPacks:PackIconMaterial Width="10" Height="10" Kind="CloseThick" />
-                                            </Button>
-                                        </Grid>
-                                    </Border>
-                                </Grid>
-
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                        <ItemsControl.ItemsPanel>
-                            <ItemsPanelTemplate>
-                                <StackPanel />
-                            </ItemsPanelTemplate>
-                        </ItemsControl.ItemsPanel>
-                    </ItemsControl>
-                </Border>
-
-                <!-- Aspects -->
-
-                <Border BorderThickness="1" BorderBrush="{DynamicResource UiBorder}" Visibility="{Binding Path=IsAspectsTabActive, Converter={x:Static converters:BooleanToVisibilityConverter.Instance}}">
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto"/>
-                            <ColumnDefinition Width="Auto"/>
-                            <ColumnDefinition Width="*"/>
-                        </Grid.ColumnDefinitions>
-                        <Label Grid.Column="0" Margin="0" Padding="0">
-                            <Path Height="20" Width="20" Margin="6,5,6,5" Stroke="{StaticResource UiBronze}" StrokeThickness="1.35"
-                                  StrokeLineJoin="Round" Stretch="Uniform"
-                                  Data="{Binding Source=/Images/aspect_icon.png, Converter={StaticResource EquipmentGlyphConverter}}" />
-                        </Label>
-                        <Label Grid.Column="1" Content="{loc:LocExtension rsCapAspects}" VerticalAlignment="Center"/>
-                    </Grid>
-                </Border>
-                <Border BorderThickness="1" BorderBrush="{DynamicResource UiBorder}" Visibility="{Binding Path=IsAspectsTabActive, Converter={x:Static converters:BooleanToVisibilityConverter.Instance}}">
-                    <ItemsControl ItemsSource="{Binding SelectedAspectsFiltered}" >
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate>
-
-                                <Grid>
-                                    <Border CornerRadius="3" Margin="3" Background="{DynamicResource UiInset}">
-                                        <Border.Effect>
-                                            <DropShadowEffect ShadowDepth="1"/>
-                                        </Border.Effect>
-                                    </Border>
-                                    <Border CornerRadius="3" Margin="3" Background="{DynamicResource UiInset}">
-                                        <Grid>
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="Auto" />
-                                                <ColumnDefinition Width="*" />
-                                                <ColumnDefinition Width="Auto" />
-                                            </Grid.ColumnDefinitions>
-
-                                            <Label Grid.Column="0" Width="13" Background="{Binding Color, Converter={StaticResource ColorToSolidBrushConverter}}">
-                                                <Label.InputBindings>
-                                                    <MouseBinding Command="{Binding Path=DataContext.SetAspectColorCommand, RelativeSource={RelativeSource AncestorType={x:Type local:AffixView}}}" CommandParameter="{Binding}" MouseAction="LeftClick" />
-                                                </Label.InputBindings>
-                                            </Label>
-
-                                            <DockPanel Grid.Column="1">
-                                                <iconPacks:PackIconMaterial DockPanel.Dock="Left" Width="14" Height="14"
-                                                                            Margin="4,0,3,0" Foreground="{StaticResource UiBronze}"
-                                                                            VerticalAlignment="Center" IsHitTestVisible="False"
-                                                                            Kind="{Binding Model, Converter={StaticResource TermIconConverter}, ConverterParameter=Aspect}" />
-                                                <TextBlock Margin="2 2 2 2" TextTrimming="CharacterEllipsis" FontSize="15"
-                                                           Text="{Binding Path=Id, Converter={StaticResource AspectIdToNameConverter}}"
-                                                           ToolTip="{Binding Path=Id, Converter={StaticResource AspectIdToDescriptionConverter}}" >
-                                                </TextBlock>
-                                            </DockPanel>
-
-                                            <Button Grid.Column="2" Width="20" BorderThickness="0" Padding="0 5 0 5"
-                                                    HorizontalAlignment="Right" VerticalAlignment="Center"
-                                                    Style="{StaticResource {x:Static ToolBar.ButtonStyleKey}}"
-                                                    Command="{Binding Path=DataContext.RemoveAspectCommand, RelativeSource={RelativeSource AncestorType={x:Type local:AffixView}}}" CommandParameter="{Binding}">
-                                                <iconPacks:PackIconMaterial Width="10" Height="10" Kind="CloseThick" />
-                                            </Button>
-                                        </Grid>
-                                    </Border>
-                                </Grid>
-
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                        <ItemsControl.ItemsPanel>
-                            <ItemsPanelTemplate>
-                                <StackPanel />
-                            </ItemsPanelTemplate>
-                        </ItemsControl.ItemsPanel>
-                    </ItemsControl>
-                </Border>
-
-                <!-- Sigils -->
-
-                <Border BorderThickness="1" BorderBrush="{DynamicResource UiBorder}" Visibility="{Binding Path=IsSigilsTabActive, Converter={x:Static converters:BooleanToVisibilityConverter.Instance}}">
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto"/>
-                            <ColumnDefinition Width="Auto"/>
-                            <ColumnDefinition Width="*"/>
-                        </Grid.ColumnDefinitions>
-                        <Label Grid.Column="0" Margin="0" Padding="0">
-                            <Path Height="20" Width="20" Margin="6,5,6,5" Stroke="{StaticResource UiBronze}" StrokeThickness="1.35"
-                                  StrokeLineJoin="Round" Stretch="Uniform"
-                                  Data="{Binding Source=/Images/sigil_icon.png, Converter={StaticResource EquipmentGlyphConverter}}" />
-                        </Label>
-                        <Label Grid.Column="1" Content="{loc:LocExtension rsCapSigils}" VerticalAlignment="Center"/>
-                    </Grid>
-                </Border>
-                <Border BorderThickness="1" BorderBrush="{DynamicResource UiBorder}" Visibility="{Binding Path=IsSigilsTabActive, Converter={x:Static converters:BooleanToVisibilityConverter.Instance}}">
-                    <ItemsControl ItemsSource="{Binding SelectedSigils}" >
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate>
-
-                                <Grid>
-                                    <Border CornerRadius="3" Margin="3" Background="{DynamicResource UiInset}">
-                                        <Border.Effect>
-                                            <DropShadowEffect ShadowDepth="1"/>
-                                        </Border.Effect>
-                                    </Border>
-                                    <Border CornerRadius="3" Margin="3" Background="{DynamicResource UiInset}">
-                                        <Grid>
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="Auto" />
-                                                <ColumnDefinition Width="*" />
-                                                <ColumnDefinition Width="Auto" />
-                                            </Grid.ColumnDefinitions>
-
-                                            <Label Grid.Column="0" Width="13" Background="{Binding Color, Converter={StaticResource ColorToSolidBrushConverter}}">
-                                                <Label.InputBindings>
-                                                    <MouseBinding Command="{Binding Path=DataContext.SetAffixColorCommand, RelativeSource={RelativeSource AncestorType={x:Type local:AffixView}}}" CommandParameter="{Binding}" MouseAction="LeftClick" />
-                                                </Label.InputBindings>
-                                            </Label>
-
-                                            <DockPanel Grid.Column="1">
-                                                <iconPacks:PackIconMaterial DockPanel.Dock="Left" Width="14" Height="14"
-                                                                            Margin="4,0,3,0" Foreground="{StaticResource UiBronze}"
-                                                                            VerticalAlignment="Center" IsHitTestVisible="False"
-                                                                            Kind="{Binding Model, Converter={StaticResource TermIconConverter}, ConverterParameter=Sigil}" />
-                                                <TextBlock Margin="2 2 2 2" TextTrimming="CharacterEllipsis" Foreground="LightGray" FontSize="15"
-                                                           Text="{Binding Path=Id, Converter={StaticResource SigilIdToNameConverter}}"
-                                                           ToolTip="{Binding Path=Id, Converter={StaticResource SigilIdToDescriptionConverter}}"
-                                                           MinWidth="150">
-                                                </TextBlock>
-                                            </DockPanel>
-
-                                            <Button Grid.Column="2" Width="20" BorderThickness="0" Padding="0 5 0 5"
-                                                    HorizontalAlignment="Right" VerticalAlignment="Center"
-                                                    Style="{StaticResource {x:Static ToolBar.ButtonStyleKey}}"
-                                                    Command="{Binding Path=DataContext.RemoveSigilCommand, RelativeSource={RelativeSource AncestorType={x:Type local:AffixView}}}" CommandParameter="{Binding}">
-                                                <iconPacks:PackIconMaterial Width="10" Height="10" Kind="CloseThick" />
-                                            </Button>
-
-                                        </Grid>
-                                    </Border>
-                                </Grid>
-
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                        <ItemsControl.ItemsPanel>
-                            <ItemsPanelTemplate>
-                                <StackPanel />
-                            </ItemsPanelTemplate>
-                        </ItemsControl.ItemsPanel>
-                    </ItemsControl>
-                </Border>
-
-                <!-- Uniques -->
-
-                <Border BorderThickness="1" BorderBrush="{DynamicResource UiBorder}" Visibility="{Binding Path=IsUniquesTabActive, Converter={x:Static converters:BooleanToVisibilityConverter.Instance}}">
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto"/>
-                            <ColumnDefinition Width="Auto"/>
-                            <ColumnDefinition Width="*"/>
-                        </Grid.ColumnDefinitions>
-                        <Label Grid.Column="0" Margin="0" Padding="0">
-                            <Path Height="20" Width="20" Margin="6,5,6,5" Stroke="{StaticResource UiBronze}" StrokeThickness="1.35"
-                                  StrokeLineJoin="Round" Stretch="Uniform"
-                                  Data="{Binding Source=/Images/unique_icon.png, Converter={StaticResource EquipmentGlyphConverter}}" />
-                        </Label>
-                        <Label Grid.Column="1" Content="{loc:LocExtension rsCapUniques}" VerticalAlignment="Center"/>
-                    </Grid>
-                </Border>
-                <Border BorderThickness="1" BorderBrush="{DynamicResource UiBorder}" Visibility="{Binding Path=IsUniquesTabActive, Converter={x:Static converters:BooleanToVisibilityConverter.Instance}}">
-                    <ItemsControl ItemsSource="{Binding SelectedUniques}" >
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate>
-
-                                <Grid>
-                                    <Border CornerRadius="3" Margin="3" Background="{DynamicResource UiInset}">
-                                        <Border.Effect>
-                                            <DropShadowEffect ShadowDepth="1"/>
-                                        </Border.Effect>
-                                    </Border>
-                                    <Border CornerRadius="3" Margin="3" Background="{DynamicResource UiInset}">
-                                        <Grid>
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="Auto" />
-                                                <ColumnDefinition Width="*" />
-                                                <ColumnDefinition Width="Auto" />
-                                            </Grid.ColumnDefinitions>
-
-                                            <Label Grid.Column="0" Width="13" Background="{Binding Color, Converter={StaticResource ColorToSolidBrushConverter}}">
-                                                <Label.InputBindings>
-                                                    <MouseBinding Command="{Binding Path=DataContext.SetAffixColorCommand, RelativeSource={RelativeSource AncestorType={x:Type local:AffixView}}}" CommandParameter="{Binding}" MouseAction="LeftClick" />
-                                                </Label.InputBindings>
-                                            </Label>
-
-                                            <DockPanel Grid.Column="1">
-                                                <iconPacks:PackIconMaterial DockPanel.Dock="Left" Width="14" Height="14"
-                                                                            Margin="4,0,3,0" Foreground="{StaticResource UiBronze}"
-                                                                            VerticalAlignment="Center" IsHitTestVisible="False"
-                                                                            Kind="{Binding Model, Converter={StaticResource TermIconConverter}, ConverterParameter=Unique}" />
-                                                <TextBlock Margin="2 2 2 2" TextTrimming="CharacterEllipsis" Foreground="LightGray" FontSize="15"
-                                                           Text="{Binding Path=Id, Converter={StaticResource UniqueIdToNameConverter}}"
-                                                           ToolTip="{Binding Path=Id, Converter={StaticResource UniqueIdToDescriptionConverter}}"
-                                                           MinWidth="150">
-                                                </TextBlock>
-                                            </DockPanel>
-
-                                            <Button Grid.Column="2" Width="20" BorderThickness="0" Padding="0 5 0 5"
-                                                    HorizontalAlignment="Right" VerticalAlignment="Center"
-                                                    Style="{StaticResource {x:Static ToolBar.ButtonStyleKey}}"
-                                                    Command="{Binding Path=DataContext.RemoveUniqueCommand, RelativeSource={RelativeSource AncestorType={x:Type local:AffixView}}}" CommandParameter="{Binding}">
-                                                <iconPacks:PackIconMaterial Width="10" Height="10" Kind="CloseThick" />
-                                            </Button>
-
-                                        </Grid>
-                                    </Border>
-                                </Grid>
-
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                        <ItemsControl.ItemsPanel>
-                            <ItemsPanelTemplate>
-                                <StackPanel />
-                            </ItemsPanelTemplate>
-                        </ItemsControl.ItemsPanel>
-                    </ItemsControl>
-                </Border>
-
-                <!-- Runes -->
-
-                <Border BorderThickness="1" BorderBrush="{DynamicResource UiBorder}" Visibility="{Binding Path=IsRunesTabActive, Converter={x:Static converters:BooleanToVisibilityConverter.Instance}}">
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto"/>
-                            <ColumnDefinition Width="Auto"/>
-                            <ColumnDefinition Width="*"/>
-                        </Grid.ColumnDefinitions>
-                        <Label Grid.Column="0" Margin="0" Padding="0">
-                            <Path Height="20" Width="20" Margin="6,5,6,5" Stroke="{StaticResource UiBronze}" StrokeThickness="1.35"
-                                  StrokeLineJoin="Round" Stretch="Uniform"
-                                  Data="{Binding Source=/Images/rune_icon.png, Converter={StaticResource EquipmentGlyphConverter}}" />
-                        </Label>
-                        <Label Grid.Column="1" Content="{loc:LocExtension rsCapRunes}" VerticalAlignment="Center"/>
-                    </Grid>
-                </Border>
-                <Border BorderThickness="1" BorderBrush="{DynamicResource UiBorder}" Visibility="{Binding Path=IsRunesTabActive, Converter={x:Static converters:BooleanToVisibilityConverter.Instance}}">
-                    <ItemsControl ItemsSource="{Binding SelectedRunes}" >
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate>
-
-                                <Grid>
-                                    <Border CornerRadius="3" Margin="3" Background="{DynamicResource UiInset}">
-                                        <Border.Effect>
-                                            <DropShadowEffect ShadowDepth="1"/>
-                                        </Border.Effect>
-                                    </Border>
-                                    <Border CornerRadius="3" Margin="3" Background="{DynamicResource UiInset}">
-                                        <Grid>
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="Auto" />
-                                                <ColumnDefinition Width="*" />
-                                                <ColumnDefinition Width="Auto" />
-                                            </Grid.ColumnDefinitions>
-
-                                            <Label Grid.Column="0" Width="13" Background="{Binding Color, Converter={StaticResource ColorToSolidBrushConverter}}">
-                                                <Label.InputBindings>
-                                                    <MouseBinding Command="{Binding Path=DataContext.SetAffixColorCommand, RelativeSource={RelativeSource AncestorType={x:Type local:AffixView}}}" CommandParameter="{Binding}" MouseAction="LeftClick" />
-                                                </Label.InputBindings>
-                                            </Label>
-
-                                            <DockPanel Grid.Column="1">
-                                                <iconPacks:PackIconMaterial DockPanel.Dock="Left" Width="14" Height="14"
-                                                                            Margin="4,0,3,0" Foreground="{StaticResource UiBronze}"
-                                                                            VerticalAlignment="Center" IsHitTestVisible="False"
-                                                                            Kind="{Binding Model, Converter={StaticResource TermIconConverter}, ConverterParameter=Rune}" />
-                                                <TextBlock Margin="2 2 2 2" TextTrimming="CharacterEllipsis" Foreground="LightGray" FontSize="15"
-                                                           Text="{Binding Path=Id, Converter={StaticResource RuneIdToNameConverter}}"
-                                                           ToolTip="{Binding Path=Id, Converter={StaticResource RuneIdToDescriptionConverter}}"
-                                                           MinWidth="150">
-                                                </TextBlock>
-                                            </DockPanel>
-
-                                            <Button Grid.Column="2" Width="20" BorderThickness="0" Padding="0 5 0 5"
-                                                    HorizontalAlignment="Right" VerticalAlignment="Center"
-                                                    Style="{StaticResource {x:Static ToolBar.ButtonStyleKey}}"
-                                                    Command="{Binding Path=DataContext.RemoveRuneCommand, RelativeSource={RelativeSource AncestorType={x:Type local:AffixView}}}" CommandParameter="{Binding}">
-                                                <iconPacks:PackIconMaterial Width="10" Height="10" Kind="CloseThick" />
-                                            </Button>
-
-                                        </Grid>
-                                    </Border>
-                                </Grid>
-
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                        <ItemsControl.ItemsPanel>
-                            <ItemsPanelTemplate>
-                                <StackPanel />
-                            </ItemsPanelTemplate>
-                        </ItemsControl.ItemsPanel>
-                    </ItemsControl>
-                </Border>
-
-            </StackPanel>
-
-        </ScrollViewer>
-
-        <DockPanel Grid.Row="0" Grid.Column="1" Grid.RowSpan="3" Visibility="{Binding Path=IsAffixPresetSelected, Converter={x:Static converters:BooleanToVisibilityConverter.Instance}}">
-
-            <Grid DockPanel.Dock="Top" Margin="0,0,0,7">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
-                <TextBox x:Name="TextBoxFilterAffix" MinHeight="32" Padding="31,4,6,4"
-                         Background="{StaticResource UiCard}" BorderBrush="{StaticResource UiBorder}"
-                         Text="{Binding AffixTextFilter, UpdateSourceTrigger=PropertyChanged}"
-                         mah:TextBoxHelper.Watermark="{loc:LocExtension rsAffixSearch}"
-                         mah:TextBoxHelper.ClearTextButton="True"
-                         AutomationProperties.Name="{loc:LocExtension rsAffixSearch}" />
-                <iconPacks:PackIconMaterial Kind="Magnify" Width="16" Height="16" Margin="9,0,0,0"
-                                            HorizontalAlignment="Left" VerticalAlignment="Center"
-                                            Foreground="{StaticResource UiMuted}" IsHitTestVisible="False" />
-                <Button Grid.Column="1" Margin="8,0,0,0" Content="{loc:LocExtension rsAffixEditTracking}"
-                        Tag="{x:Static iconPacks:PackIconMaterialKind.FormatListChecks}">
-                    <Button.Style>
-                        <Style TargetType="Button" BasedOn="{StaticResource UiIconButton}">
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding IsAffixesTabActive}" Value="True">
-                                    <Setter Property="Command" Value="{Binding AffixConfigCommand}" />
-                                </DataTrigger>
-                                <DataTrigger Binding="{Binding IsAspectsTabActive}" Value="True">
-                                    <Setter Property="Command" Value="{Binding AspectConfigCommand}" />
-                                </DataTrigger>
-                                <DataTrigger Binding="{Binding IsSigilsTabActive}" Value="True">
-                                    <Setter Property="Command" Value="{Binding SigilConfigCommand}" />
-                                </DataTrigger>
-                                <DataTrigger Binding="{Binding IsUniquesTabActive}" Value="True">
-                                    <Setter Property="Command" Value="{Binding UniqueConfigCommand}" />
-                                </DataTrigger>
-                                <DataTrigger Binding="{Binding IsRunesTabActive}" Value="True">
-                                    <Setter Property="Command" Value="{Binding RuneConfigCommand}" />
-                                </DataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </Button.Style>
-                </Button>
+                    <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
+                        <TextBlock Text="{loc:LocExtension rsWorkspaceWorkbench}" Style="{StaticResource UiHeading}" FontSize="27" />
+                        <Border Width="72" Height="1" Margin="0,6,0,0" HorizontalAlignment="Left" Background="{StaticResource UiRule}" />
+                    </StackPanel>
+                </DockPanel>
             </Grid>
+        </Border>
 
-            <Border DockPanel.Dock="Top" Margin="0,0,0,6" Padding="0,0,0,2"
-                    BorderBrush="{StaticResource UiBorder}" BorderThickness="0,0,0,1"
-                    Visibility="{Binding IsClassTabActive, Converter={x:Static converters:BooleanToVisibilityConverter.Instance}}">
-                <DockPanel>
-                    <DockPanel DockPanel.Dock="Top" Margin="0,0,0,6">
-                        <Button DockPanel.Dock="Right" Style="{StaticResource UiIconButton}" MinHeight="26" Padding="8,3"
-                                Command="{Binding ResetClassFiltersCommand}" Content="{loc:LocExtension rsAffixAllClasses}"
-                                Tag="{x:Static iconPacks:PackIconMaterialKind.FilterRemoveOutline}" />
-                        <TextBlock Text="{loc:LocExtension rsAffixClassFilters}" Foreground="{StaticResource UiMuted}"
-                                   VerticalAlignment="Center" Margin="1,0,0,0" FontWeight="SemiBold" />
-                    </DockPanel>
-                    <WrapPanel PreviewKeyUp="ClassFilterKeyUp" AutomationProperties.Name="{loc:LocExtension rsAffixClassFilters}">
-                        <ToggleButton x:Name="CoreFilter" Style="{StaticResource UiClassTile}" Margin="0,0,4,3"
-                                      IsChecked="{Binding ToggleCore, Mode=TwoWay}" Content="{loc:LocExtension rsCapCore}"
-                                      Tag="{x:Static iconPacks:PackIconMaterialKind.AllInclusive}" AutomationProperties.Name="{loc:LocExtension rsCapCore}" />
-                        <ToggleButton x:Name="BarbarianFilter" Style="{StaticResource UiClassTile}" Margin="0,0,4,3"
-                                      IsChecked="{Binding ToggleBarbarian, Mode=TwoWay}" Content="{loc:LocExtension rsCapBarbarian}"
-                                      Tag="{x:Static iconPacks:PackIconMaterialKind.AxeBattle}" AutomationProperties.Name="{loc:LocExtension rsCapBarbarian}" />
-                        <ToggleButton x:Name="DruidFilter" Style="{StaticResource UiClassTile}" Margin="0,0,4,3"
-                                      IsChecked="{Binding ToggleDruid, Mode=TwoWay}" Content="{loc:LocExtension rsCapDruid}"
-                                      Tag="{x:Static iconPacks:PackIconMaterialKind.PawOutline}" AutomationProperties.Name="{loc:LocExtension rsCapDruid}" />
-                        <ToggleButton x:Name="NecromancerFilter" Style="{StaticResource UiClassTile}" Margin="0,0,4,3"
-                                      IsChecked="{Binding ToggleNecromancer, Mode=TwoWay}" Content="{loc:LocExtension rsCapNecromancer}"
-                                      Tag="{x:Static iconPacks:PackIconMaterialKind.SkullCrossbonesOutline}" AutomationProperties.Name="{loc:LocExtension rsCapNecromancer}" />
-                        <ToggleButton x:Name="PaladinFilter" Style="{StaticResource UiClassTile}" Margin="0,0,4,3"
-                                      IsChecked="{Binding TogglePaladin, Mode=TwoWay}" Content="{loc:LocExtension rsCapPaladin}"
-                                      Tag="{x:Static iconPacks:PackIconMaterialKind.ShieldSunOutline}" AutomationProperties.Name="{loc:LocExtension rsCapPaladin}" />
-                        <ToggleButton x:Name="RogueFilter" Style="{StaticResource UiClassTile}" Margin="0,0,4,3"
-                                      IsChecked="{Binding ToggleRogue, Mode=TwoWay}" Content="{loc:LocExtension rsCapRogue}"
-                                      Tag="{x:Static iconPacks:PackIconMaterialKind.SwordCross}" AutomationProperties.Name="{loc:LocExtension rsCapRogue}" />
-                        <ToggleButton x:Name="SorcererFilter" Style="{StaticResource UiClassTile}" Margin="0,0,4,3"
-                                      IsChecked="{Binding ToggleSorcerer, Mode=TwoWay}" Content="{loc:LocExtension rsCapSorcerer}"
-                                      Tag="{x:Static iconPacks:PackIconMaterialKind.CreationOutline}" AutomationProperties.Name="{loc:LocExtension rsCapSorcerer}" />
-                        <ToggleButton x:Name="SpiritbornFilter" Style="{StaticResource UiClassTile}" Margin="0,0,4,3"
-                                      IsChecked="{Binding ToggleSpiritborn, Mode=TwoWay}" Content="{loc:LocExtension rsCapSpiritborn}"
-                                      Tag="{x:Static iconPacks:PackIconMaterialKind.Feather}" AutomationProperties.Name="{loc:LocExtension rsCapSpiritborn}" />
-                        <ToggleButton x:Name="WarlockFilter" Style="{StaticResource UiClassTile}" Margin="0,0,4,3"
-                                      IsChecked="{Binding ToggleWarlock, Mode=TwoWay}" Content="{loc:LocExtension rsCapWarlock}"
-                                      Tag="{x:Static iconPacks:PackIconMaterialKind.FireCircle}" AutomationProperties.Name="{loc:LocExtension rsCapWarlock}" />
-                    </WrapPanel>
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="266" />
+                <ColumnDefinition Width="10" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <Border Style="{StaticResource UiWorkspacePanel}">
+                <DockPanel LastChildFill="True">
+                    <StackPanel DockPanel.Dock="Top" Margin="10,9,10,7">
+                        <Label Target="{Binding ElementName=PresetPicker}" Content="{loc:LocExtension rsCapGearAffixPresets}" Padding="0,0,0,5" />
+                        <ComboBox x:Name="PresetPicker" MinHeight="32" DisplayMemberPath="Name" ItemsSource="{Binding AffixPresets}"
+                                  SelectedItem="{Binding SelectedAffixPreset}" AutomationProperties.Name="{loc:LocExtension rsCapGearAffixPresets}" />
+                        <Expander Header="{loc:LocExtension rsWorkspaceManagePresets}" Style="{StaticResource UiSectionExpander}" Margin="0,6,0,0">
+                            <StackPanel Margin="0,6,0,3">
+                                <DockPanel Margin="0,0,0,4">
+                                    <Button DockPanel.Dock="Right" Command="{Binding AddAffixPresetNameCommand}" Style="{StaticResource TermAction}"
+                                            ToolTip="{loc:LocExtension rsTooltipAddPreset}" AutomationProperties.Name="{loc:LocExtension rsTooltipAddPreset}">
+                                        <iconPacks:PackIconMaterial Kind="Plus" Width="14" Height="14" />
+                                    </Button>
+                                    <TextBox x:Name="TextBoxPresetName" Text="{Binding AffixPresetName, UpdateSourceTrigger=PropertyChanged}"
+                                             mah:TextBoxHelper.Watermark="{loc:LocExtension rsCapEnterName}"
+                                             AutomationProperties.Name="{loc:LocExtension rsCapEnterName}" Margin="0,0,5,0" />
+                                </DockPanel>
+                                <DockPanel Margin="0,0,0,4">
+                                    <Button DockPanel.Dock="Right" Command="{Binding ImportAffixPresetCommand}" Style="{StaticResource TermAction}"
+                                            ToolTip="{loc:LocExtension rsTooltipImportPreset}" AutomationProperties.Name="{loc:LocExtension rsTooltipImportPreset}">
+                                        <iconPacks:PackIconMaterial Kind="Import" Width="14" Height="14" />
+                                    </Button>
+                                    <ComboBox ItemsSource="{Binding BuildImportWebsites}" SelectedItem="{Binding SelectedBuildImportWebsite}" Margin="0,0,5,0"
+                                              AutomationProperties.Name="{loc:LocExtension rsTooltipImportPreset}">
+                                        <ComboBox.ItemTemplate>
+                                            <DataTemplate>
+                                                <StackPanel Orientation="Horizontal">
+                                                    <Image Height="18" Source="{Binding Image}" />
+                                                    <TextBlock Margin="5,0,0,0" Text="{Binding Name}" />
+                                                </StackPanel>
+                                            </DataTemplate>
+                                        </ComboBox.ItemTemplate>
+                                    </ComboBox>
+                                </DockPanel>
+                                <WrapPanel>
+                                    <Button Command="{Binding RenameAffixPresetCommand}" Style="{StaticResource UiIconButton}" Margin="0,0,5,0"
+                                            Content="{loc:LocExtension rsCapRenamePreset}" Tag="{x:Static iconPacks:PackIconMaterialKind.Pencil}" MinHeight="28" Padding="6,4" />
+                                    <Button Command="{Binding RemoveAffixPresetNameCommand}" Style="{StaticResource UiDangerButton}" Margin="0,0,5,0"
+                                            Content="{loc:LocExtension rsAffixDeletePreset}" MinHeight="28" Padding="6,4" />
+                                </WrapPanel>
+                            </StackPanel>
+                        </Expander>
+                    </StackPanel>
+                    <Border DockPanel.Dock="Top" Style="{StaticResource UiWorkspaceHeader}">
+                        <TextBlock Text="{loc:LocExtension rsWorkspaceTracked}" Style="{StaticResource UiHeading}" FontSize="15" />
+                    </Border>
+                    <Grid Margin="6,4" IsEnabled="{Binding IsAffixPresetSelected}">
+                        <TabControl SelectedIndex="0" Visibility="{Binding IsAffixesTabActive, Converter={StaticResource Visible}}"
+                                    local:UiMotion.AnimateTab="True" AutomationProperties.Name="{loc:LocExtension rsAffixTrackedSlots}">
+                            <TabControl.Template>
+                                <ControlTemplate TargetType="TabControl">
+                                    <DockPanel>
+                                        <UniformGrid DockPanel.Dock="Top" Columns="5" IsItemsHost="True" Margin="0,0,0,5" />
+                                        <ContentPresenter x:Name="PART_SelectedContentHost" ContentSource="SelectedContent" />
+                                    </DockPanel>
+                                </ControlTemplate>
+                            </TabControl.Template>
+                            <TabItem Style="{StaticResource EquipmentSlotTab}" Tag="/Images/head_icon.png" Header="{loc:LocExtension rsCapHelm}"
+                                     Content="{Binding SelectedAffixesFilteredHelm}" />
+                            <TabItem Style="{StaticResource EquipmentSlotTab}" Tag="/Images/torso_icon.png" Header="{loc:LocExtension rsCapChest}"
+                                     Content="{Binding SelectedAffixesFilteredChest}" />
+                            <TabItem Style="{StaticResource EquipmentSlotTab}" Tag="/Images/hands_icon.png" Header="{loc:LocExtension rsCapGloves}"
+                                     Content="{Binding SelectedAffixesFilteredGloves}" />
+                            <TabItem Style="{StaticResource EquipmentSlotTab}" Tag="/Images/legs_icon.png" Header="{loc:LocExtension rsCapPants}"
+                                     Content="{Binding SelectedAffixesFilteredPants}" />
+                            <TabItem Style="{StaticResource EquipmentSlotTab}" Tag="/Images/feet_icon.png" Header="{loc:LocExtension rsCapBoots}"
+                                     Content="{Binding SelectedAffixesFilteredBoots}" />
+                            <TabItem Style="{StaticResource EquipmentSlotTab}" Tag="/Images/neck_icon.png" Header="{loc:LocExtension rsCapAmulet}"
+                                     Content="{Binding SelectedAffixesFilteredAmulet}" />
+                            <TabItem Style="{StaticResource EquipmentSlotTab}" Tag="/Images/ring_icon.png" Header="{loc:LocExtension rsCapRing}"
+                                     Content="{Binding SelectedAffixesFilteredRing}" />
+                            <TabItem Style="{StaticResource EquipmentSlotTab}" Tag="/Images/mainhand_icon.png" Header="{loc:LocExtension rsCapWeapon}"
+                                     Content="{Binding SelectedAffixesFilteredWeapon}" />
+                            <TabItem Style="{StaticResource EquipmentSlotTab}" Tag="/Images/ranged_icon.png" Header="{loc:LocExtension rsWorkspaceRangedSlot}"
+                                     ToolTip="{loc:LocExtension rsCapRanged}" AutomationProperties.Name="{loc:LocExtension rsCapRanged}"
+                                     Content="{Binding SelectedAffixesFilteredRanged}" />
+                            <TabItem Style="{StaticResource EquipmentSlotTab}" Tag="/Images/offhand_icon.png" Header="{loc:LocExtension rsCapOffhand}"
+                                     Content="{Binding SelectedAffixesFilteredOffhand}" />
+                        </TabControl>
+                        <ContentControl ContentTemplate="{StaticResource TrackedItems}"
+                                        HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
+                            <ContentControl.Style>
+                                <Style TargetType="ContentControl">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsAspectsTabActive}" Value="True">
+                                            <Setter Property="Visibility" Value="Visible" />
+                                            <Setter Property="Content" Value="{Binding SelectedAspectsFiltered}" />
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding IsSigilsTabActive}" Value="True">
+                                            <Setter Property="Visibility" Value="Visible" />
+                                            <Setter Property="Content" Value="{Binding SelectedSigils}" />
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding IsUniquesTabActive}" Value="True">
+                                            <Setter Property="Visibility" Value="Visible" />
+                                            <Setter Property="Content" Value="{Binding SelectedUniques}" />
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding IsRunesTabActive}" Value="True">
+                                            <Setter Property="Visibility" Value="Visible" />
+                                            <Setter Property="Content" Value="{Binding SelectedRunes}" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </ContentControl.Style>
+                        </ContentControl>
+                    </Grid>
                 </DockPanel>
             </Border>
 
-            <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,4" AutomationProperties.Name="{loc:LocExtension rsCapSigils}"
-                       Visibility="{Binding IsSigilsTabActive, Converter={x:Static converters:BooleanToVisibilityConverter.Instance}}">
-                <ToggleButton x:Name="DungeonsFilter" Style="{StaticResource UiIconToggle}" Margin="0,0,5,5"
-                              IsChecked="{Binding ToggleDungeons, Mode=TwoWay}" Content="{loc:LocExtension rsCapDungeons}"
-                              Tag="{x:Static iconPacks:PackIconMaterialKind.MapMarkerOutline}" AutomationProperties.Name="{loc:LocExtension rsCapDungeons}" />
-                <ToggleButton x:Name="PositiveFilter" Style="{StaticResource UiIconToggle}" Margin="0,0,5,5"
-                              IsChecked="{Binding TogglePositive, Mode=TwoWay}" Content="{loc:LocExtension rsCapPositive}"
-                              Tag="{x:Static iconPacks:PackIconMaterialKind.ShieldPlusOutline}" AutomationProperties.Name="{loc:LocExtension rsCapPositive}" />
-                <ToggleButton x:Name="MinorFilter" Style="{StaticResource UiIconToggle}" Margin="0,0,5,5"
-                              IsChecked="{Binding ToggleMinor, Mode=TwoWay}" Content="{loc:LocExtension rsCapMinor}"
-                              Tag="{x:Static iconPacks:PackIconMaterialKind.ShieldOutline}" AutomationProperties.Name="{loc:LocExtension rsCapMinor}" />
-                <ToggleButton x:Name="MajorFilter" Style="{StaticResource UiIconToggle}" Margin="0,0,5,5"
-                              IsChecked="{Binding ToggleMajor, Mode=TwoWay}" Content="{loc:LocExtension rsCapMajor}"
-                              Tag="{x:Static iconPacks:PackIconMaterialKind.LightningBoltCircle}" AutomationProperties.Name="{loc:LocExtension rsCapMajor}" />
-            </WrapPanel>
+            <Border Grid.Column="2" Style="{StaticResource UiWorkspacePanel}">
+                <Grid>
+                    <DockPanel Visibility="{Binding IsAffixPresetSelected, Converter={StaticResource Visible}}">
+                        <Border DockPanel.Dock="Top" Style="{StaticResource UiWorkspaceHeader}">
+                            <DockPanel>
+                                <Button DockPanel.Dock="Right" Content="{loc:LocExtension rsWorkspaceTrackingSettings}" MinHeight="26" Padding="7,4"
+                                        ToolTip="{loc:LocExtension rsWorkspaceTrackingSettingsHelp}"
+                                        Tag="{x:Static iconPacks:PackIconMaterialKind.FormatListChecks}">
+                                    <Button.Style>
+                                        <Style TargetType="Button" BasedOn="{StaticResource UiIconButton}">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsAffixesTabActive}" Value="True">
+                                                    <Setter Property="Command" Value="{Binding AffixConfigCommand}" />
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding IsAspectsTabActive}" Value="True">
+                                                    <Setter Property="Command" Value="{Binding AspectConfigCommand}" />
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding IsSigilsTabActive}" Value="True">
+                                                    <Setter Property="Command" Value="{Binding SigilConfigCommand}" />
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding IsUniquesTabActive}" Value="True">
+                                                    <Setter Property="Command" Value="{Binding UniqueConfigCommand}" />
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding IsRunesTabActive}" Value="True">
+                                                    <Setter Property="Command" Value="{Binding RuneConfigCommand}" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Button.Style>
+                                </Button>
+                                <Button DockPanel.Dock="Right" Style="{StaticResource UiIconButton}" MinHeight="26" Padding="7,4" Margin="0,0,6,0"
+                                        Command="{Binding ResetClassFiltersCommand}" Content="{loc:LocExtension rsAffixAllClasses}"
+                                        Tag="{x:Static iconPacks:PackIconMaterialKind.FilterRemoveOutline}"
+                                        ToolTip="{loc:LocExtension rsWorkspaceClassesHelp}" ToolTipService.ShowOnDisabled="True"
+                                        Visibility="{Binding IsClassTabActive, Converter={StaticResource Visible}}" />
+                                <TextBlock Text="{loc:LocExtension rsWorkspaceCatalog}" Style="{StaticResource UiHeading}" FontSize="16" VerticalAlignment="Center" />
+                            </DockPanel>
+                        </Border>
+                        <Grid DockPanel.Dock="Top" Margin="9,8,9,6">
+                            <TextBox x:Name="TextBoxFilterAffix" MinHeight="32" Padding="30,4,6,4"
+                                     Background="{StaticResource UiPressed}" BorderBrush="{StaticResource UiInputEdge}"
+                                     Text="{Binding AffixTextFilter, UpdateSourceTrigger=PropertyChanged}"
+                                     mah:TextBoxHelper.Watermark="{loc:LocExtension rsAffixSearch}" mah:TextBoxHelper.ClearTextButton="True"
+                                     AutomationProperties.Name="{loc:LocExtension rsAffixSearch}" />
+                            <iconPacks:PackIconMaterial Kind="Magnify" Width="16" Height="16" Margin="8,0,0,0"
+                                                        HorizontalAlignment="Left" VerticalAlignment="Center" IsHitTestVisible="False"
+                                                        Foreground="{StaticResource UiBronze}" />
+                        </Grid>
+                        <Border DockPanel.Dock="Top" Margin="9,0,9,4" Padding="0,0,0,2"
+                                BorderBrush="{StaticResource UiBorder}" BorderThickness="0,0,0,1"
+                                Visibility="{Binding IsClassTabActive, Converter={x:Static converters:BooleanToVisibilityConverter.Instance}}">
+                            <DockPanel>
+                                <WrapPanel PreviewKeyUp="ClassFilterKeyUp" AutomationProperties.Name="{loc:LocExtension rsAffixClassFilters}">
+                                    <ToggleButton x:Name="CoreFilter" Style="{StaticResource UiClassTile}" Margin="0,0,4,3"
+                                                  IsChecked="{Binding ToggleCore, Mode=TwoWay}" Content="{loc:LocExtension rsCapCore}"
+                                                  Tag="{x:Static iconPacks:PackIconMaterialKind.AllInclusive}" AutomationProperties.Name="{loc:LocExtension rsCapCore}" />
+                                    <ToggleButton x:Name="BarbarianFilter" Style="{StaticResource UiClassTile}" Margin="0,0,4,3"
+                                                  IsChecked="{Binding ToggleBarbarian, Mode=TwoWay}" Content="{loc:LocExtension rsCapBarbarian}"
+                                                  Tag="{x:Static iconPacks:PackIconMaterialKind.AxeBattle}" AutomationProperties.Name="{loc:LocExtension rsCapBarbarian}" />
+                                    <ToggleButton x:Name="DruidFilter" Style="{StaticResource UiClassTile}" Margin="0,0,4,3"
+                                                  IsChecked="{Binding ToggleDruid, Mode=TwoWay}" Content="{loc:LocExtension rsCapDruid}"
+                                                  Tag="{x:Static iconPacks:PackIconMaterialKind.PawOutline}" AutomationProperties.Name="{loc:LocExtension rsCapDruid}" />
+                                    <ToggleButton x:Name="NecromancerFilter" Style="{StaticResource UiClassTile}" Margin="0,0,4,3"
+                                                  IsChecked="{Binding ToggleNecromancer, Mode=TwoWay}" Content="{loc:LocExtension rsCapNecromancer}"
+                                                  Tag="{x:Static iconPacks:PackIconMaterialKind.SkullCrossbonesOutline}" AutomationProperties.Name="{loc:LocExtension rsCapNecromancer}" />
+                                    <ToggleButton x:Name="PaladinFilter" Style="{StaticResource UiClassTile}" Margin="0,0,4,3"
+                                                  IsChecked="{Binding TogglePaladin, Mode=TwoWay}" Content="{loc:LocExtension rsCapPaladin}"
+                                                  Tag="{x:Static iconPacks:PackIconMaterialKind.ShieldSunOutline}" AutomationProperties.Name="{loc:LocExtension rsCapPaladin}" />
+                                    <ToggleButton x:Name="RogueFilter" Style="{StaticResource UiClassTile}" Margin="0,0,4,3"
+                                                  IsChecked="{Binding ToggleRogue, Mode=TwoWay}" Content="{loc:LocExtension rsCapRogue}"
+                                                  Tag="{x:Static iconPacks:PackIconMaterialKind.SwordCross}" AutomationProperties.Name="{loc:LocExtension rsCapRogue}" />
+                                    <ToggleButton x:Name="SorcererFilter" Style="{StaticResource UiClassTile}" Margin="0,0,4,3"
+                                                  IsChecked="{Binding ToggleSorcerer, Mode=TwoWay}" Content="{loc:LocExtension rsCapSorcerer}"
+                                                  Tag="{x:Static iconPacks:PackIconMaterialKind.CreationOutline}" AutomationProperties.Name="{loc:LocExtension rsCapSorcerer}" />
+                                    <ToggleButton x:Name="SpiritbornFilter" Style="{StaticResource UiClassTile}" Margin="0,0,4,3"
+                                                  IsChecked="{Binding ToggleSpiritborn, Mode=TwoWay}" Content="{loc:LocExtension rsCapSpiritborn}"
+                                                  Tag="{x:Static iconPacks:PackIconMaterialKind.Feather}" AutomationProperties.Name="{loc:LocExtension rsCapSpiritborn}" />
+                                    <ToggleButton x:Name="WarlockFilter" Style="{StaticResource UiClassTile}" Margin="0,0,4,3"
+                                                  IsChecked="{Binding ToggleWarlock, Mode=TwoWay}" Content="{loc:LocExtension rsCapWarlock}"
+                                                  Tag="{x:Static iconPacks:PackIconMaterialKind.FireCircle}" AutomationProperties.Name="{loc:LocExtension rsCapWarlock}" />
+                                </WrapPanel>
+                            </DockPanel>
+                        </Border>
 
-            <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,4" AutomationProperties.Name="{loc:LocExtension rsCapRunes}"
-                       Visibility="{Binding IsRunesTabActive, Converter={x:Static converters:BooleanToVisibilityConverter.Instance}}">
-                <ToggleButton x:Name="RuneConditionFilter" Style="{StaticResource UiIconToggle}" Margin="0,0,5,5"
-                              IsChecked="{Binding ToggleRuneCondition, Mode=TwoWay}" Content="{loc:LocExtension rsTooltipRuneCondition}"
-                              Tag="{x:Static iconPacks:PackIconMaterialKind.VectorSquare}" AutomationProperties.Name="{loc:LocExtension rsTooltipRuneCondition}" />
-                <ToggleButton x:Name="RuneEffectFilter" Style="{StaticResource UiIconToggle}" Margin="0,0,5,5"
-                              IsChecked="{Binding ToggleRuneEffect, Mode=TwoWay}" Content="{loc:LocExtension rsTooltipRuneEffect}"
-                              Tag="{x:Static iconPacks:PackIconMaterialKind.CreationOutline}" AutomationProperties.Name="{loc:LocExtension rsTooltipRuneEffect}" />
-            </WrapPanel>
+                        <WrapPanel DockPanel.Dock="Top" Margin="9,0,9,4" AutomationProperties.Name="{loc:LocExtension rsCapSigils}"
+                                   Visibility="{Binding IsSigilsTabActive, Converter={x:Static converters:BooleanToVisibilityConverter.Instance}}">
+                            <ToggleButton x:Name="DungeonsFilter" Style="{StaticResource UiIconToggle}" Margin="0,0,5,5"
+                                          IsChecked="{Binding ToggleDungeons, Mode=TwoWay}" Content="{loc:LocExtension rsCapDungeons}"
+                                          Tag="{x:Static iconPacks:PackIconMaterialKind.MapMarkerOutline}" AutomationProperties.Name="{loc:LocExtension rsCapDungeons}" />
+                            <ToggleButton x:Name="PositiveFilter" Style="{StaticResource UiIconToggle}" Margin="0,0,5,5"
+                                          IsChecked="{Binding TogglePositive, Mode=TwoWay}" Content="{loc:LocExtension rsCapPositive}"
+                                          Tag="{x:Static iconPacks:PackIconMaterialKind.ShieldPlusOutline}" AutomationProperties.Name="{loc:LocExtension rsCapPositive}" />
+                            <ToggleButton x:Name="MinorFilter" Style="{StaticResource UiIconToggle}" Margin="0,0,5,5"
+                                          IsChecked="{Binding ToggleMinor, Mode=TwoWay}" Content="{loc:LocExtension rsCapMinor}"
+                                          Tag="{x:Static iconPacks:PackIconMaterialKind.ShieldOutline}" AutomationProperties.Name="{loc:LocExtension rsCapMinor}" />
+                            <ToggleButton x:Name="MajorFilter" Style="{StaticResource UiIconToggle}" Margin="0,0,5,5"
+                                          IsChecked="{Binding ToggleMajor, Mode=TwoWay}" Content="{loc:LocExtension rsCapMajor}"
+                                          Tag="{x:Static iconPacks:PackIconMaterialKind.LightningBoltCircle}" AutomationProperties.Name="{loc:LocExtension rsCapMajor}" />
+                        </WrapPanel>
 
+                        <WrapPanel DockPanel.Dock="Top" Margin="9,0,9,4" AutomationProperties.Name="{loc:LocExtension rsCapRunes}"
+                                   Visibility="{Binding IsRunesTabActive, Converter={x:Static converters:BooleanToVisibilityConverter.Instance}}">
+                            <ToggleButton x:Name="RuneConditionFilter" Style="{StaticResource UiIconToggle}" Margin="0,0,5,5"
+                                          IsChecked="{Binding ToggleRuneCondition, Mode=TwoWay}" Content="{loc:LocExtension rsTooltipRuneCondition}"
+                                          Tag="{x:Static iconPacks:PackIconMaterialKind.VectorSquare}" AutomationProperties.Name="{loc:LocExtension rsTooltipRuneCondition}" />
+                            <ToggleButton x:Name="RuneEffectFilter" Style="{StaticResource UiIconToggle}" Margin="0,0,5,5"
+                                          IsChecked="{Binding ToggleRuneEffect, Mode=TwoWay}" Content="{loc:LocExtension rsTooltipRuneEffect}"
+                                          Tag="{x:Static iconPacks:PackIconMaterialKind.CreationOutline}" AutomationProperties.Name="{loc:LocExtension rsTooltipRuneEffect}" />
+                        </WrapPanel>
 
-            <TabControl SelectedIndex="{Binding SelectedTabIndex}" Background="{StaticResource UiPressed}" BorderBrush="{StaticResource UiBorder}">
-                <TabItem Header="{loc:LocExtension rsCapAffixes}" Style="{StaticResource AffixCategoryTab}"
-                         Tag="{x:Static iconPacks:PackIconMaterialKind.FormatListChecks}">
-                    <wpftoolkit:VirtualizingItemsControl ItemsSource="{Binding AffixesFiltered}" >
-                        <ItemsControl.Resources>
-                            <!-- Wanted -->
-                            <DataTemplate DataType="{x:Type vmentities:AffixInfoWanted}">
-                                <Border Style="{StaticResource TermCard}" Width="250" Height="62">
-                                    <Grid>
-                                        <Grid.RowDefinitions>
-                                            <RowDefinition Height="24" />
-                                            <RowDefinition Height="*" />
-                                        </Grid.RowDefinitions>
-
-                                        <StackPanel Grid.Row="0" Orientation="Horizontal" HorizontalAlignment="Left">
-                                            <Label ToolTip="{loc:LocExtension rsTooltipIsTemperingAvailable}" Padding="0"
-                                                       Visibility="{Binding Path=IsTemperingAvailable, Converter={x:Static converters:BooleanToVisibilityConverter.Instance}}">
-                                                <Image Height="20" Source="/Images/affix_tempered.png"/>
-                                            </Label>
-                                        </StackPanel>
-                                        <StackPanel Grid.Row="0" Orientation="Horizontal" HorizontalAlignment="Right">
-                                            <Label ToolTip="{loc:LocExtension rsTooltipSorc}" Margin="0 2 0 0" Padding="0"
-                                                       Visibility="{Binding Path=IsClassSorc, Converter={x:Static converters:BooleanToVisibilityConverter.Instance}}">
-                                                <Image Height="20" Source="/Images/class_icon_sorc.png"/>
-                                            </Label>
-                                            <Label ToolTip="{loc:LocExtension rsTooltipDruid}" Margin="0 2 0 0" Padding="0"
-                                                       Visibility="{Binding Path=IsClassDruid, Converter={x:Static converters:BooleanToVisibilityConverter.Instance}}">
-                                                <Image Height="20" Source="/Images/class_icon_druid.png"/>
-                                            </Label>
-                                            <Label ToolTip="{loc:LocExtension rsTooltipBarb}" Margin="0 2 0 0" Padding="0"
-                                                       Visibility="{Binding Path=IsClassBarb, Converter={x:Static converters:BooleanToVisibilityConverter.Instance}}">
-                                                <Image Height="20" Source="/Images/class_icon_barb.png"/>
-                                            </Label>
-                                            <Label ToolTip="{loc:LocExtension rsTooltipRogue}" Margin="0 2 0 0" Padding="0"
-                                                       Visibility="{Binding Path=IsClassRogue, Converter={x:Static converters:BooleanToVisibilityConverter.Instance}}">
-                                                <Image Height="20" Source="/Images/class_icon_rogue.png"/>
-                                            </Label>
-                                            <Label ToolTip="{loc:LocExtension rsTooltipNecro}" Margin="0 2 0 0" Padding="0"
-                                                       Visibility="{Binding Path=IsClassNecro, Converter={x:Static converters:BooleanToVisibilityConverter.Instance}}">
-                                                <Image Height="20" Source="/Images/class_icon_necro.png"/>
-                                            </Label>
-                                            <Label ToolTip="{loc:LocExtension rsTooltipSpiritborn}" Margin="0 2 0 0" Padding="0"
-                                                       Visibility="{Binding Path=IsClassSpiritborn, Converter={x:Static converters:BooleanToVisibilityConverter.Instance}}">
-                                                <Image Height="20" Source="/Images/class_icon_spiritborn.png"/>
-                                            </Label>
-                                            <Label ToolTip="{loc:LocExtension rsTooltipPaladin}" Margin="0 2 0 0" Padding="0"
-                                                   Visibility="{Binding Path=IsClassPaladin, Converter={x:Static converters:BooleanToVisibilityConverter.Instance}}">
-                                                <Image Height="20" Source="/Images/class_icon_paladin.png"/>
-                                            </Label>
-                                            <Label ToolTip="{loc:LocExtension rsTooltipWarlock}" Margin="0 2 0 0" Padding="0"
-                                                   Visibility="{Binding Path=IsClassWarlock, Converter={x:Static converters:BooleanToVisibilityConverter.Instance}}">
-                                                <Image Height="20" Source="/Images/class_icon_warlock.png"/>
-                                            </Label>
-                                            <Button Style="{StaticResource TermAction}" ToolTip="{loc:LocExtension rsTooltipSetAffix}"
-                                                        AutomationProperties.Name="{Binding Description}"
-                                                        Command="{Binding Path=DataContext.SetAffixCommand, RelativeSource={RelativeSource AncestorType={x:Type local:AffixView}}}" CommandParameter="{Binding}">
-                                                <iconPacks:PackIconMaterial Width="15" Height="15" Kind="ChevronRight" />
-                                            </Button>
-                                        </StackPanel>
-                                        <DockPanel Grid.Row="1">
-                                            <ContentPresenter DockPanel.Dock="Left" Content="{Binding Model}" ContentTemplate="{StaticResource TermGlyph}" />
-                                            <TextBlock VerticalAlignment="Center" Margin="0,0,0,2" TextWrapping="Wrap" Foreground="{StaticResource UiInk}" FontSize="14"
-                                                       Text="{Binding Description}" ToolTip="{Binding Description}" >
-                                            <TextBlock.InputBindings>
-                                                <MouseBinding Command="{Binding Path=DataContext.SetAffixCommand, RelativeSource={RelativeSource AncestorType={x:Type local:AffixView}}}" CommandParameter="{Binding}" MouseAction="LeftDoubleClick" />
-                                            </TextBlock.InputBindings>
-                                            </TextBlock>
-                                        </DockPanel>
-                                    </Grid>
-                                </Border>
-
-                            </DataTemplate>
-                        </ItemsControl.Resources>
-
-                        <ItemsControl.ItemsPanel>
-                            <ItemsPanelTemplate>
-                                <wpftoolkit:VirtualizingWrapPanel/>
-                            </ItemsPanelTemplate>
-                        </ItemsControl.ItemsPanel>
-                    </wpftoolkit:VirtualizingItemsControl>
-                </TabItem>
-
-                <TabItem Header="{loc:LocExtension rsCapAspects}" Style="{StaticResource AffixCategoryTab}"
-                         Tag="{x:Static iconPacks:PackIconMaterialKind.CreationOutline}">
-                    <wpftoolkit:VirtualizingItemsControl ItemsSource="{Binding AspectsFiltered}" >
-                        <ItemsControl.Resources>
-                            <!-- Wanted -->
-                            <DataTemplate DataType="{x:Type vmentities:AspectInfoWanted}">
-                                <Border Style="{StaticResource TermCard}" Width="300" Height="130">
-                                    <Grid>
-                                        <Grid.RowDefinitions>
-                                            <RowDefinition Height="Auto" />
-                                            <RowDefinition Height="Auto" />
-                                            <RowDefinition Height="*" />
-                                        </Grid.RowDefinitions>
-
-                                        <ContentPresenter Grid.Row="0" HorizontalAlignment="Left" Content="{Binding Model}" ContentTemplate="{StaticResource TermGlyph}" />
-                                        <StackPanel Grid.Row="0" Orientation="Horizontal" HorizontalAlignment="Right">
-                                            <Label ToolTip="{loc:LocExtension rsTooltipSorc}" Margin="0 2 0 0" Padding="0"
-                                                       Visibility="{Binding Path=IsClassSorc, Converter={x:Static converters:BooleanToVisibilityConverter.Instance}}">
-                                                <Image Height="20" Source="/Images/class_icon_sorc.png"/>
-                                            </Label>
-                                            <Label ToolTip="{loc:LocExtension rsTooltipDruid}" Margin="0 2 0 0" Padding="0"
-                                                       Visibility="{Binding Path=IsClassDruid, Converter={x:Static converters:BooleanToVisibilityConverter.Instance}}">
-                                                <Image Height="20" Source="/Images/class_icon_druid.png"/>
-                                            </Label>
-                                            <Label ToolTip="{loc:LocExtension rsTooltipBarb}" Margin="0 2 0 0" Padding="0"
-                                                       Visibility="{Binding Path=IsClassBarb, Converter={x:Static converters:BooleanToVisibilityConverter.Instance}}">
-                                                <Image Height="20" Source="/Images/class_icon_barb.png"/>
-                                            </Label>
-                                            <Label ToolTip="{loc:LocExtension rsTooltipRogue}" Margin="0 2 0 0" Padding="0"
-                                                       Visibility="{Binding Path=IsClassRogue, Converter={x:Static converters:BooleanToVisibilityConverter.Instance}}">
-                                                <Image Height="20" Source="/Images/class_icon_rogue.png"/>
-                                            </Label>
-                                            <Label ToolTip="{loc:LocExtension rsTooltipNecro}" Margin="0 2 0 0" Padding="0"
-                                                       Visibility="{Binding Path=IsClassNecro, Converter={x:Static converters:BooleanToVisibilityConverter.Instance}}">
-                                                <Image Height="20" Source="/Images/class_icon_necro.png"/>
-                                            </Label>
-                                            <Label ToolTip="{loc:LocExtension rsTooltipSpiritborn}" Margin="0 2 0 0" Padding="0"
-                                                       Visibility="{Binding Path=IsClassSpiritborn, Converter={x:Static converters:BooleanToVisibilityConverter.Instance}}">
-                                                <Image Height="20" Source="/Images/class_icon_spiritborn.png"/>
-                                            </Label>
-                                            <Label ToolTip="{loc:LocExtension rsTooltipPaladin}" Margin="0 2 0 0" Padding="0"
-                                                   Visibility="{Binding Path=IsClassPaladin, Converter={x:Static converters:BooleanToVisibilityConverter.Instance}}">
-                                                <Image Height="20" Source="/Images/class_icon_paladin.png"/>
-                                            </Label>
-                                            <Label ToolTip="{loc:LocExtension rsTooltipWarlock}" Margin="0 2 0 0" Padding="0"
-                                                   Visibility="{Binding Path=IsClassWarlock, Converter={x:Static converters:BooleanToVisibilityConverter.Instance}}">
-                                                <Image Height="20" Source="/Images/class_icon_warlock.png"/>
-                                            </Label>
-                                            <Button Style="{StaticResource TermAction}" ToolTip="{loc:LocExtension rsTooltipSetAspect}"
-                                                        AutomationProperties.Name="{Binding Name}"
-                                                        Command="{Binding Path=DataContext.SetAspectCommand, RelativeSource={RelativeSource AncestorType={x:Type local:AffixView}}}" CommandParameter="{Binding}">
-                                                <iconPacks:PackIconMaterial Width="15" Height="15" Kind="ChevronRight" />
-                                            </Button>
-                                        </StackPanel>
-                                        <StackPanel Grid.Row="1" Orientation="Vertical" Margin="0,4,0,3">
-                                            <TextBlock Text="{Binding Name}" FontWeight="Bold" Foreground="{StaticResource UiInk}" FontSize="14" >
-                                                <TextBlock.InputBindings>
-                                                    <MouseBinding Command="{Binding Path=DataContext.SetAspectCommand, RelativeSource={RelativeSource AncestorType={x:Type local:AffixView}}}" CommandParameter="{Binding}" MouseAction="LeftDoubleClick" />
-                                                </TextBlock.InputBindings>
-                                            </TextBlock>
-                                            <TextBlock Text="{Binding Description}" ToolTip="{Binding Description}" TextWrapping="Wrap" Foreground="{StaticResource UiInk}" FontSize="14">
-                                                <TextBlock.InputBindings>
-                                                    <MouseBinding Command="{Binding Path=DataContext.SetAspectCommand, RelativeSource={RelativeSource AncestorType={x:Type local:AffixView}}}" CommandParameter="{Binding}" MouseAction="LeftDoubleClick" />
-                                                </TextBlock.InputBindings>
-                                            </TextBlock>
-                                        </StackPanel>
-                                    </Grid>
-                                </Border>
-
-                            </DataTemplate>
-                        </ItemsControl.Resources>
-
-                        <ItemsControl.ItemsPanel>
-                            <ItemsPanelTemplate>
-                                <wpftoolkit:VirtualizingWrapPanel HorizontalAlignment="Left"/>
-                            </ItemsPanelTemplate>
-                        </ItemsControl.ItemsPanel>
-                    </wpftoolkit:VirtualizingItemsControl>
-                </TabItem>
-
-                <TabItem Header="{loc:LocExtension rsCapSigils}" Style="{StaticResource AffixCategoryTab}"
-                         Tag="{x:Static iconPacks:PackIconMaterialKind.MapMarkerOutline}">
-                    <wpftoolkit:VirtualizingItemsControl ItemsSource="{Binding SigilsFiltered}" >
-                        <ItemsControl.Resources>
-                            <!-- Wanted -->
-                            <DataTemplate DataType="{x:Type vmentities:SigilInfoWanted}">
-                                <Border Style="{StaticResource TermCard}" Width="250" Height="130">
-                                    <Grid>
-                                        <Grid.RowDefinitions>
-                                            <RowDefinition Height="Auto" />
-                                            <RowDefinition Height="Auto" />
-                                            <RowDefinition Height="*" />
-                                        </Grid.RowDefinitions>
-
-                                        <StackPanel Grid.Row="0" Orientation="Horizontal" HorizontalAlignment="Left">
-                                            <ContentPresenter Content="{Binding Model}" ContentTemplate="{StaticResource TermGlyph}" />
-                                            <Button BorderThickness="0" Content="{Binding Tier}" Foreground="{StaticResource UiBronze}" FontWeight="Bold"
-                                                        Style="{StaticResource {x:Static ToolBar.ButtonStyleKey}}"
-                                                        ToolTip="{loc:LocExtension rsTooltipSetSigil}"
-                                                        Visibility="{Binding Path=IsTierInfoEnabled, Converter={x:Static converters:BooleanToVisibilityConverter.Instance}}"
-                                                        Command="{Binding Path=SetSigilDungeonTierToNextCommand}" CommandParameter="{Binding}">
-                                                <Button.ContextMenu>
-                                                    <ContextMenu ItemsSource="{Binding Tiers}" >
-                                                        <ContextMenu.ItemContainerStyle>
-                                                            <Style TargetType="MenuItem">
-                                                                <Setter Property="Command" Value="{Binding Path=DataContext.SetSigilDungeonTierCommand, RelativeSource={RelativeSource AncestorType={x:Type ItemsControl}}}"/>
-                                                                <Setter Property="CommandParameter" Value="{Binding}"/>
-                                                            </Style>
-                                                        </ContextMenu.ItemContainerStyle>
-                                                    </ContextMenu>
-                                                </Button.ContextMenu>
-                                            </Button>
-                                            <Label ToolTip="{loc:LocExtension rsTooltipIsSeasonal}" Padding="0" VerticalAlignment="Center"
-                                                       Visibility="{Binding Path=IsSeasonal, Converter={x:Static converters:BooleanToVisibilityConverter.Instance}}">
-                                                <Image Height="20" Source="/Images/aspect_seasonal.png"/>
-                                            </Label>
-                                        </StackPanel>
-
-                                        <StackPanel Grid.Row="0" Orientation="Horizontal" HorizontalAlignment="Right">
-                                            <Button Style="{StaticResource TermAction}" ToolTip="{loc:LocExtension rsTooltipSetSigil}"
-                                                        AutomationProperties.Name="{Binding Name}"
-                                                        Command="{Binding Path=DataContext.SetSigilCommand, RelativeSource={RelativeSource AncestorType={x:Type local:AffixView}}}" CommandParameter="{Binding}">
-                                                <iconPacks:PackIconMaterial Width="15" Height="15" Kind="ChevronRight" />
-                                            </Button>
-                                        </StackPanel>
-                                        <StackPanel Grid.Row="1" Orientation="Vertical" Margin="0,4,0,3">
-                                            <TextBlock Text="{Binding Name}" FontWeight="Bold" Foreground="{StaticResource UiInk}" FontSize="14" >
-                                                <TextBlock.InputBindings>
-                                                    <MouseBinding Command="{Binding Path=DataContext.SetSigilCommand, RelativeSource={RelativeSource AncestorType={x:Type local:AffixView}}}" CommandParameter="{Binding}" MouseAction="LeftDoubleClick" />
-                                                </TextBlock.InputBindings>
-                                            </TextBlock>
-                                            <TextBlock Text="{Binding Description}" ToolTip="{Binding Description}" TextWrapping="Wrap" Foreground="{StaticResource UiInk}" FontSize="14">
-                                                <TextBlock.InputBindings>
-                                                    <MouseBinding Command="{Binding Path=DataContext.SetSigilCommand, RelativeSource={RelativeSource AncestorType={x:Type local:AffixView}}}" CommandParameter="{Binding}" MouseAction="LeftDoubleClick" />
-                                                </TextBlock.InputBindings>
-                                            </TextBlock>
-                                        </StackPanel>
-                                    </Grid>
-                                </Border>
-
-                            </DataTemplate>
-                        </ItemsControl.Resources>
-
-                        <ItemsControl.ItemsPanel>
-                            <ItemsPanelTemplate>
-                                <wpftoolkit:VirtualizingWrapPanel HorizontalAlignment="Left"/>
-                            </ItemsPanelTemplate>
-                        </ItemsControl.ItemsPanel>
-                    </wpftoolkit:VirtualizingItemsControl>
-                </TabItem>
-
-                <TabItem Header="{loc:LocExtension rsCapUniques}" Style="{StaticResource AffixCategoryTab}"
-                         Tag="{x:Static iconPacks:PackIconMaterialKind.ShieldSwordOutline}">
-                    <wpftoolkit:VirtualizingItemsControl ItemsSource="{Binding UniquesFiltered}" >
-                        <ItemsControl.Resources>
-                            <!-- Wanted -->
-                            <DataTemplate DataType="{x:Type vmentities:UniqueInfoWanted}">
-                                <Border Style="{StaticResource TermCard}" Width="300" Height="130">
-                                    <Grid>
-                                        <Grid.RowDefinitions>
-                                            <RowDefinition Height="Auto" />
-                                            <RowDefinition Height="Auto" />
-                                            <RowDefinition Height="*" />
-                                        </Grid.RowDefinitions>
-
-                                        <ContentPresenter Grid.Row="0" HorizontalAlignment="Left" Content="{Binding Model}" ContentTemplate="{StaticResource TermGlyph}" />
-                                        <StackPanel Grid.Row="0" Orientation="Horizontal" HorizontalAlignment="Right">
-                                            <Label ToolTip="{loc:LocExtension rsTooltipSorc}" Margin="0 2 0 0" Padding="0"
-                                                       Visibility="{Binding Path=IsClassSorc, Converter={x:Static converters:BooleanToVisibilityConverter.Instance}}">
-                                                <Image Height="20" Source="/Images/class_icon_sorc.png"/>
-                                            </Label>
-                                            <Label ToolTip="{loc:LocExtension rsTooltipDruid}" Margin="0 2 0 0" Padding="0"
-                                                       Visibility="{Binding Path=IsClassDruid, Converter={x:Static converters:BooleanToVisibilityConverter.Instance}}">
-                                                <Image Height="20" Source="/Images/class_icon_druid.png"/>
-                                            </Label>
-                                            <Label ToolTip="{loc:LocExtension rsTooltipBarb}" Margin="0 2 0 0" Padding="0"
-                                                       Visibility="{Binding Path=IsClassBarb, Converter={x:Static converters:BooleanToVisibilityConverter.Instance}}">
-                                                <Image Height="20" Source="/Images/class_icon_barb.png"/>
-                                            </Label>
-                                            <Label ToolTip="{loc:LocExtension rsTooltipRogue}" Margin="0 2 0 0" Padding="0"
-                                                       Visibility="{Binding Path=IsClassRogue, Converter={x:Static converters:BooleanToVisibilityConverter.Instance}}">
-                                                <Image Height="20" Source="/Images/class_icon_rogue.png"/>
-                                            </Label>
-                                            <Label ToolTip="{loc:LocExtension rsTooltipNecro}" Margin="0 2 0 0" Padding="0"
-                                                       Visibility="{Binding Path=IsClassNecro, Converter={x:Static converters:BooleanToVisibilityConverter.Instance}}">
-                                                <Image Height="20" Source="/Images/class_icon_necro.png"/>
-                                            </Label>
-                                            <Label ToolTip="{loc:LocExtension rsTooltipSpiritborn}" Margin="0 2 0 0" Padding="0"
-                                                       Visibility="{Binding Path=IsClassSpiritborn, Converter={x:Static converters:BooleanToVisibilityConverter.Instance}}">
-                                                <Image Height="20" Source="/Images/class_icon_spiritborn.png"/>
-                                            </Label>
-                                            <Label ToolTip="{loc:LocExtension rsTooltipPaladin}" Margin="0 2 0 0" Padding="0"
-                                                   Visibility="{Binding Path=IsClassPaladin, Converter={x:Static converters:BooleanToVisibilityConverter.Instance}}">
-                                                <Image Height="20" Source="/Images/class_icon_paladin.png"/>
-                                            </Label>
-                                            <Label ToolTip="{loc:LocExtension rsTooltipWarlock}" Margin="0 2 0 0" Padding="0"
-                                                   Visibility="{Binding Path=IsClassWarlock, Converter={x:Static converters:BooleanToVisibilityConverter.Instance}}">
-                                                <Image Height="20" Source="/Images/class_icon_warlock.png"/>
-                                            </Label>
-                                            <Button Style="{StaticResource TermAction}" ToolTip="{loc:LocExtension rsTooltipSetUnique}"
-                                                        AutomationProperties.Name="{Binding Name}"
-                                                        Command="{Binding Path=DataContext.SetUniqueCommand, RelativeSource={RelativeSource AncestorType={x:Type local:AffixView}}}" CommandParameter="{Binding}">
-                                                <iconPacks:PackIconMaterial Width="15" Height="15" Kind="ChevronRight" />
-                                            </Button>
-                                        </StackPanel>
-                                        <StackPanel Grid.Row="1" Orientation="Vertical" Margin="0,4,0,3">
-                                            <TextBlock Text="{Binding Name}" FontWeight="Bold" Foreground="{StaticResource UiInk}" FontSize="14" >
-                                                <TextBlock.InputBindings>
-                                                    <MouseBinding Command="{Binding Path=DataContext.SetUniqueCommand, RelativeSource={RelativeSource AncestorType={x:Type local:AffixView}}}" CommandParameter="{Binding}" MouseAction="LeftDoubleClick" />
-                                                </TextBlock.InputBindings>
-                                            </TextBlock>
-                                            <TextBlock Text="{Binding Description}" ToolTip="{Binding Description}" TextWrapping="Wrap" Foreground="{StaticResource UiInk}" FontSize="14">
-                                                <TextBlock.InputBindings>
-                                                    <MouseBinding Command="{Binding Path=DataContext.SetUniqueCommand, RelativeSource={RelativeSource AncestorType={x:Type local:AffixView}}}" CommandParameter="{Binding}" MouseAction="LeftDoubleClick" />
-                                                </TextBlock.InputBindings>
-                                            </TextBlock>
-                                        </StackPanel>
-                                    </Grid>
-                                </Border>
-
-                            </DataTemplate>
-                        </ItemsControl.Resources>
-
-                        <ItemsControl.ItemsPanel>
-                            <ItemsPanelTemplate>
-                                <wpftoolkit:VirtualizingWrapPanel HorizontalAlignment="Left"/>
-                            </ItemsPanelTemplate>
-                        </ItemsControl.ItemsPanel>
-                    </wpftoolkit:VirtualizingItemsControl>
-                </TabItem>
-
-                <TabItem Header="{loc:LocExtension rsCapRunes}" Style="{StaticResource AffixCategoryTab}"
-                         Tag="{x:Static iconPacks:PackIconMaterialKind.VectorSquare}">
-                    <wpftoolkit:VirtualizingItemsControl ItemsSource="{Binding RunesFiltered}" >
-                        <ItemsControl.Resources>
-                            <!-- Wanted -->
-                            <DataTemplate DataType="{x:Type vmentities:RuneInfoWanted}">
-                                <Border Style="{StaticResource TermCard}" Width="250" Height="90">
-                                    <Grid>
-                                        <Grid.RowDefinitions>
-                                            <RowDefinition Height="Auto" />
-                                            <RowDefinition Height="Auto" />
-                                            <RowDefinition Height="*" />
-                                        </Grid.RowDefinitions>
-
-                                        <StackPanel Grid.Row="0" Orientation="Horizontal" HorizontalAlignment="Left">
-                                            <ContentPresenter Content="{Binding Model}" ContentTemplate="{StaticResource TermGlyph}" />
-                                            <TextBlock Text="{Binding Name}" FontWeight="Bold" Foreground="{StaticResource UiInk}" FontSize="14" Margin="2,0,0,0" VerticalAlignment="Center" >
-                                                <TextBlock.InputBindings>
-                                                    <MouseBinding Command="{Binding Path=DataContext.SetRuneCommand, RelativeSource={RelativeSource AncestorType={x:Type local:AffixView}}}" CommandParameter="{Binding}" MouseAction="LeftDoubleClick" />
-                                                </TextBlock.InputBindings>
-                                            </TextBlock>
-                                        </StackPanel>
-                                        <StackPanel Grid.Row="0" Orientation="Horizontal" HorizontalAlignment="Right">
-                                            <Button Style="{StaticResource TermAction}" ToolTip="{loc:LocExtension rsTooltipSetRune}"
-                                                        AutomationProperties.Name="{Binding Name}"
-                                                        Command="{Binding Path=DataContext.SetRuneCommand, RelativeSource={RelativeSource AncestorType={x:Type local:AffixView}}}" CommandParameter="{Binding}">
-                                                <iconPacks:PackIconMaterial Width="15" Height="15" Kind="ChevronRight" />
-                                            </Button>
-                                        </StackPanel>
-                                        <StackPanel Grid.Row="1" Orientation="Vertical" Margin="0,4,0,3">
-                                            <TextBlock Text="{Binding Description}" ToolTip="{Binding Description}" TextWrapping="Wrap" Foreground="{StaticResource UiInk}" FontSize="14">
-                                                <TextBlock.InputBindings>
-                                                    <MouseBinding Command="{Binding Path=DataContext.SetRuneCommand, RelativeSource={RelativeSource AncestorType={x:Type local:AffixView}}}" CommandParameter="{Binding}" MouseAction="LeftDoubleClick" />
-                                                </TextBlock.InputBindings>
-                                            </TextBlock>
-                                        </StackPanel>
-                                    </Grid>
-                                </Border>
-
-                            </DataTemplate>
-                        </ItemsControl.Resources>
-
-                        <ItemsControl.ItemsPanel>
-                            <ItemsPanelTemplate>
-                                <wpftoolkit:VirtualizingWrapPanel/>
-                            </ItemsPanelTemplate>
-                        </ItemsControl.ItemsPanel>
-                    </wpftoolkit:VirtualizingItemsControl>
-                </TabItem>
-
-            </TabControl>
-
-        </DockPanel>
-    </Grid>
+                        <Border x:Name="WorkbenchShortcuts" DockPanel.Dock="Bottom" Padding="9,4"
+                                BorderBrush="{StaticResource UiBorder}" BorderThickness="0,1,0,0" Background="{StaticResource UiPressed}">
+                            <TextBlock Text="{loc:LocExtension rsWorkspaceCatalogShortcuts}" Foreground="{StaticResource UiMuted}" FontSize="11" />
+                        </Border>
+                        <TabControl x:Name="CatalogTabs" SelectedIndex="{Binding SelectedTabIndex}" Style="{StaticResource UiNavigationTabs}" Margin="8,0">
+                            <TabItem Header="{loc:LocExtension rsCapAffixes}" Style="{StaticResource UiNavigationTab}"
+                                     Tag="{x:Static iconPacks:PackIconMaterialKind.FormatListChecks}">
+                                <Grid>
+                                    <ListBox x:Name="AffixesCatalog" Style="{StaticResource CatalogList}" ItemsSource="{Binding AffixesFiltered}" />
+                                    <TextBlock Style="{StaticResource UiWorkspaceEmpty}" Text="{loc:LocExtension rsWorkspaceNoMatches}"
+                                               Tag="{Binding HasItems, ElementName=AffixesCatalog}" />
+                                </Grid>
+                            </TabItem>
+                            <TabItem Header="{loc:LocExtension rsCapAspects}" Style="{StaticResource UiNavigationTab}"
+                                     Tag="{x:Static iconPacks:PackIconMaterialKind.CreationOutline}">
+                                <Grid>
+                                    <ListBox x:Name="AspectsCatalog" Style="{StaticResource CatalogList}" ItemsSource="{Binding AspectsFiltered}" />
+                                    <TextBlock Style="{StaticResource UiWorkspaceEmpty}" Text="{loc:LocExtension rsWorkspaceNoMatches}"
+                                               Tag="{Binding HasItems, ElementName=AspectsCatalog}" />
+                                </Grid>
+                            </TabItem>
+                            <TabItem Header="{loc:LocExtension rsCapSigils}" Style="{StaticResource UiNavigationTab}"
+                                     Tag="{x:Static iconPacks:PackIconMaterialKind.MapMarkerOutline}">
+                                <Grid>
+                                    <ListBox x:Name="SigilsCatalog" Style="{StaticResource CatalogList}" ItemsSource="{Binding SigilsFiltered}" />
+                                    <TextBlock Style="{StaticResource UiWorkspaceEmpty}" Text="{loc:LocExtension rsWorkspaceNoMatches}"
+                                               Tag="{Binding HasItems, ElementName=SigilsCatalog}" />
+                                </Grid>
+                            </TabItem>
+                            <TabItem Header="{loc:LocExtension rsCapUniques}" Style="{StaticResource UiNavigationTab}"
+                                     Tag="{x:Static iconPacks:PackIconMaterialKind.ShieldOutline}">
+                                <Grid>
+                                    <ListBox x:Name="UniquesCatalog" Style="{StaticResource CatalogList}" ItemsSource="{Binding UniquesFiltered}" />
+                                    <TextBlock Style="{StaticResource UiWorkspaceEmpty}" Text="{loc:LocExtension rsWorkspaceNoMatches}"
+                                               Tag="{Binding HasItems, ElementName=UniquesCatalog}" />
+                                </Grid>
+                            </TabItem>
+                            <TabItem Header="{loc:LocExtension rsCapRunes}" Style="{StaticResource UiNavigationTab}"
+                                     Tag="{x:Static iconPacks:PackIconMaterialKind.VectorSquare}">
+                                <Grid>
+                                    <ListBox x:Name="RunesCatalog" Style="{StaticResource CatalogList}" ItemsSource="{Binding RunesFiltered}" />
+                                    <TextBlock Style="{StaticResource UiWorkspaceEmpty}" Text="{loc:LocExtension rsWorkspaceNoMatches}"
+                                               Tag="{Binding HasItems, ElementName=RunesCatalog}" />
+                                </Grid>
+                            </TabItem>
+                        </TabControl>
+                    </DockPanel>
+                    <TextBlock Style="{StaticResource UiWorkspaceEmpty}" Text="{loc:LocExtension rsLootChecklistNoPreset}"
+                               Tag="{Binding IsAffixPresetSelected}" />
+                </Grid>
+            </Border>
+        </Grid>
+    </DockPanel>
 </UserControl>

@@ -9,6 +9,7 @@ using System;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
+using System.Windows.Controls;
 
 namespace D4Companion
 {
@@ -23,6 +24,11 @@ namespace D4Companion
         // Start of Constructors region
 
         #region Constructors
+
+        static App()
+        {
+            ToolTipService.InitialShowDelayProperty.OverrideMetadata(typeof(FrameworkElement), new FrameworkPropertyMetadata(100));
+        }
 
         public App()
         {

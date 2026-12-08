@@ -9,6 +9,7 @@ using D4Companion.Localization;
 using D4Companion.Messages;
 using D4Companion.ViewModels.Dialogs;
 using D4Companion.ViewModels.Entities;
+using D4Companion.Views;
 using D4Companion.Views.Dialogs;
 using MahApps.Metro.Controls.Dialogs;
 using Microsoft.Extensions.Logging;
@@ -122,16 +123,16 @@ namespace D4Companion.ViewModels
             CreateItemSigilsFilteredView();
             CreateItemUniquesFilteredView();
             CreateItemRunesFilteredView();
-            CreateSelectedAffixesHelmFilteredView();
-            CreateSelectedAffixesChestFilteredView();
-            CreateSelectedAffixesGlovesFilteredView();
-            CreateSelectedAffixesPantsFilteredView();
-            CreateSelectedAffixesBootsFilteredView();
-            CreateSelectedAffixesAmuletFilteredView();
-            CreateSelectedAffixesRingFilteredView();
-            CreateSelectedAffixesWeaponFilteredView();
-            CreateSelectedAffixesRangedFilteredView();
-            CreateSelectedAffixesOffhandFilteredView();
+            SelectedAffixesFilteredHelm = CreateEquipmentSlotView(ItemTypeConstants.Helm);
+            SelectedAffixesFilteredChest = CreateEquipmentSlotView(ItemTypeConstants.Chest);
+            SelectedAffixesFilteredGloves = CreateEquipmentSlotView(ItemTypeConstants.Gloves);
+            SelectedAffixesFilteredPants = CreateEquipmentSlotView(ItemTypeConstants.Pants);
+            SelectedAffixesFilteredBoots = CreateEquipmentSlotView(ItemTypeConstants.Boots);
+            SelectedAffixesFilteredAmulet = CreateEquipmentSlotView(ItemTypeConstants.Amulet);
+            SelectedAffixesFilteredRing = CreateEquipmentSlotView(ItemTypeConstants.Ring);
+            SelectedAffixesFilteredWeapon = CreateEquipmentSlotView(ItemTypeConstants.Weapon);
+            SelectedAffixesFilteredRanged = CreateEquipmentSlotView(ItemTypeConstants.Ranged);
+            SelectedAffixesFilteredOffhand = CreateEquipmentSlotView(ItemTypeConstants.Offhand);
             CreateSelectedAspectsFilteredView();
 
             // Init affix languages
@@ -820,8 +821,7 @@ namespace D4Companion.ViewModels
 
         private static CustomDialog CreateAffixEditor()
         {
-            var dialog = new CustomDialog(Application.Current.MainWindow as MahApps.Metro.Controls.MetroWindow,
-                new MetroDialogSettings { AnimateShow = false, AnimateHide = false });
+            var dialog = UiMotion.CreateDialog(TranslationSource.Instance["rsTooltipSetAffix"]);
             dialog.SetResourceReference(System.Windows.Controls.Control.TemplateProperty, "UiPanelDialogTemplate");
             return dialog;
         }
@@ -849,7 +849,7 @@ namespace D4Companion.ViewModels
         {
             if (itemAffix != null)
             {
-                var setAffixColorDialog = new CustomDialog() { Title = "Set affix color" };
+                var setAffixColorDialog = UiMotion.CreateDialog("Set affix color");
                 var dataContext = new SetAffixColorViewModel(async instance =>
                 {
                     await setAffixColorDialog.WaitUntilUnloadedAsync();
@@ -881,7 +881,7 @@ namespace D4Companion.ViewModels
         {
             if (itemAffix != null)
             {
-                var setAffixColorDialog = new CustomDialog() { Title = "Set affix color" };
+                var setAffixColorDialog = UiMotion.CreateDialog("Set affix color");
                 var dataContext = new SetAffixColorViewModel(async instance =>
                 {
                     await setAffixColorDialog.WaitUntilUnloadedAsync();
@@ -948,7 +948,7 @@ namespace D4Companion.ViewModels
 
         private async void AffixConfigExecute()
         {
-            var affixConfigDialog = new CustomDialog() { Title = TranslationSource.Instance["rsAffixSettings"] };
+            var affixConfigDialog = UiMotion.CreateDialog(TranslationSource.Instance["rsAffixSettings"], closeOnEscape: true);
             var dataContext = new AffixConfigViewModel(async instance =>
             {
                 await affixConfigDialog.WaitUntilUnloadedAsync();
@@ -960,7 +960,7 @@ namespace D4Companion.ViewModels
 
         private async void AspectConfigExecute()
         {
-            var aspectConfigDialog = new CustomDialog() { Title = TranslationSource.Instance["rsAspectSettings"] };
+            var aspectConfigDialog = UiMotion.CreateDialog(TranslationSource.Instance["rsAspectSettings"], closeOnEscape: true);
             var dataContext = new AspectConfigViewModel(async instance =>
             {
                 await aspectConfigDialog.WaitUntilUnloadedAsync();
@@ -972,7 +972,7 @@ namespace D4Companion.ViewModels
 
         private async void SigilConfigExecute()
         {
-            var sigilConfigDialog = new CustomDialog() { Title = TranslationSource.Instance["rsSigilSettings"] };
+            var sigilConfigDialog = UiMotion.CreateDialog(TranslationSource.Instance["rsSigilSettings"], closeOnEscape: true);
             var dataContext = new SigilConfigViewModel(async instance =>
             {
                 await sigilConfigDialog.WaitUntilUnloadedAsync();
@@ -984,7 +984,7 @@ namespace D4Companion.ViewModels
 
         private async void UniqueConfigExecute()
         {
-            var uniqueConfigDialog = new CustomDialog() { Title = TranslationSource.Instance["rsUniqueSettings"] };
+            var uniqueConfigDialog = UiMotion.CreateDialog(TranslationSource.Instance["rsUniqueSettings"], closeOnEscape: true);
             var dataContext = new UniqueConfigViewModel(async instance =>
             {
                 await uniqueConfigDialog.WaitUntilUnloadedAsync();
@@ -996,7 +996,7 @@ namespace D4Companion.ViewModels
 
         private async void RuneConfigExecute()
         {
-            var runeConfigDialog = new CustomDialog() { Title = TranslationSource.Instance["rsRuneSettings"] };
+            var runeConfigDialog = UiMotion.CreateDialog(TranslationSource.Instance["rsRuneSettings"], closeOnEscape: true);
             var dataContext = new RuneConfigViewModel(async instance =>
             {
                 await runeConfigDialog.WaitUntilUnloadedAsync();
@@ -1344,204 +1344,12 @@ namespace D4Companion.ViewModels
             return allowed;
         }
 
-        private void CreateSelectedAffixesHelmFilteredView()
+        private ListCollectionView? CreateEquipmentSlotView(string itemType)
         {
-            Application.Current?.Dispatcher?.Invoke(() =>
+            return Application.Current?.Dispatcher.Invoke(() => new ListCollectionView(SelectedAffixes)
             {
-                SelectedAffixesFilteredHelm = new ListCollectionView(SelectedAffixes)
-                {
-                    Filter = FilterSelectedAffixesHelm
-                };
+                Filter = item => item is ItemAffix affix && affix.Type == itemType
             });
-        }
-
-        private bool FilterSelectedAffixesHelm(object selectedAffixObj)
-        {
-            if (selectedAffixObj == null) return false;
-
-            ItemAffix itemAffix = (ItemAffix)selectedAffixObj;
-
-            return itemAffix.Type.Equals(ItemTypeConstants.Helm);
-        }
-
-        private void CreateSelectedAffixesChestFilteredView()
-        {
-            Application.Current?.Dispatcher?.Invoke(() =>
-            {
-                SelectedAffixesFilteredChest = new ListCollectionView(SelectedAffixes)
-                {
-                    Filter = FilterSelectedAffixesChest
-                };
-            });
-        }
-
-        private bool FilterSelectedAffixesChest(object selectedAffixObj)
-        {
-            if (selectedAffixObj == null) return false;
-
-            ItemAffix itemAffix = (ItemAffix)selectedAffixObj;
-
-            return itemAffix.Type.Equals(ItemTypeConstants.Chest);
-        }
-
-        private void CreateSelectedAffixesGlovesFilteredView()
-        {
-            Application.Current?.Dispatcher?.Invoke(() =>
-            {
-                SelectedAffixesFilteredGloves = new ListCollectionView(SelectedAffixes)
-                {
-                    Filter = FilterSelectedAffixesGloves
-                };
-            });
-        }
-
-        private bool FilterSelectedAffixesGloves(object selectedAffixObj)
-        {
-            if (selectedAffixObj == null) return false;
-
-            ItemAffix itemAffix = (ItemAffix)selectedAffixObj;
-
-            return itemAffix.Type.Equals(ItemTypeConstants.Gloves);
-        }
-
-        private void CreateSelectedAffixesPantsFilteredView()
-        {
-            Application.Current?.Dispatcher?.Invoke(() =>
-            {
-                SelectedAffixesFilteredPants = new ListCollectionView(SelectedAffixes)
-                {
-                    Filter = FilterSelectedAffixesPants
-                };
-            });
-        }
-
-        private bool FilterSelectedAffixesPants(object selectedAffixObj)
-        {
-            if (selectedAffixObj == null) return false;
-
-            ItemAffix itemAffix = (ItemAffix)selectedAffixObj;
-
-            return itemAffix.Type.Equals(ItemTypeConstants.Pants);
-        }
-
-        private void CreateSelectedAffixesBootsFilteredView()
-        {
-            Application.Current?.Dispatcher?.Invoke(() =>
-            {
-                SelectedAffixesFilteredBoots = new ListCollectionView(SelectedAffixes)
-                {
-                    Filter = FilterSelectedAffixesBoots
-                };
-            });
-        }
-
-        private bool FilterSelectedAffixesBoots(object selectedAffixObj)
-        {
-            if (selectedAffixObj == null) return false;
-
-            ItemAffix itemAffix = (ItemAffix)selectedAffixObj;
-
-            return itemAffix.Type.Equals(ItemTypeConstants.Boots);
-        }
-
-        private void CreateSelectedAffixesAmuletFilteredView()
-        {
-            Application.Current?.Dispatcher?.Invoke(() =>
-            {
-                SelectedAffixesFilteredAmulet = new ListCollectionView(SelectedAffixes)
-                {
-                    Filter = FilterSelectedAffixesAmulet
-                };
-            });
-        }
-
-        private bool FilterSelectedAffixesAmulet(object selectedAffixObj)
-        {
-            if (selectedAffixObj == null) return false;
-
-            ItemAffix itemAffix = (ItemAffix)selectedAffixObj;
-
-            return itemAffix.Type.Equals(ItemTypeConstants.Amulet);
-        }
-
-        private void CreateSelectedAffixesRingFilteredView()
-        {
-            Application.Current?.Dispatcher?.Invoke(() =>
-            {
-                SelectedAffixesFilteredRing = new ListCollectionView(SelectedAffixes)
-                {
-                    Filter = FilterSelectedAffixesRing
-                };
-            });
-        }
-
-        private bool FilterSelectedAffixesRing(object selectedAffixObj)
-        {
-            if (selectedAffixObj == null) return false;
-
-            ItemAffix itemAffix = (ItemAffix)selectedAffixObj;
-
-            return itemAffix.Type.Equals(ItemTypeConstants.Ring);
-        }
-
-        private void CreateSelectedAffixesWeaponFilteredView()
-        {
-            Application.Current?.Dispatcher?.Invoke(() =>
-            {
-                SelectedAffixesFilteredWeapon = new ListCollectionView(SelectedAffixes)
-                {
-                    Filter = FilterSelectedAffixesWeapon
-                };
-            });
-        }
-
-        private bool FilterSelectedAffixesWeapon(object selectedAffixObj)
-        {
-            if (selectedAffixObj == null) return false;
-
-            ItemAffix itemAffix = (ItemAffix)selectedAffixObj;
-
-            return itemAffix.Type.Equals(ItemTypeConstants.Weapon);
-        }
-
-        private void CreateSelectedAffixesRangedFilteredView()
-        {
-            Application.Current?.Dispatcher?.Invoke(() =>
-            {
-                SelectedAffixesFilteredRanged = new ListCollectionView(SelectedAffixes)
-                {
-                    Filter = FilterSelectedAffixesRanged
-                };
-            });
-        }
-
-        private bool FilterSelectedAffixesRanged(object selectedAffixObj)
-        {
-            if (selectedAffixObj == null) return false;
-
-            ItemAffix itemAffix = (ItemAffix)selectedAffixObj;
-
-            return itemAffix.Type.Equals(ItemTypeConstants.Ranged);
-        }
-
-        private void CreateSelectedAffixesOffhandFilteredView()
-        {
-            Application.Current?.Dispatcher?.Invoke(() =>
-            {
-                SelectedAffixesFilteredOffhand = new ListCollectionView(SelectedAffixes)
-                {
-                    Filter = FilterSelectedAffixesOffhand
-                };
-            });
-        }
-
-        private bool FilterSelectedAffixesOffhand(object selectedAffixObj)
-        {
-            if (selectedAffixObj == null) return false;
-
-            ItemAffix itemAffix = (ItemAffix)selectedAffixObj;
-
-            return itemAffix.Type.Equals(ItemTypeConstants.Offhand);
         }
 
         private void CreateSelectedAspectsFilteredView()
@@ -1567,20 +1375,20 @@ namespace D4Companion.ViewModels
         private void InitAffixLanguages()
         {
             _affixLanguages.Clear();
-            _affixLanguages.Add(new AffixLanguage("deDE", "German"));
+            _affixLanguages.Add(new AffixLanguage("deDE", "Deutsch"));
             _affixLanguages.Add(new AffixLanguage("enUS", "English"));
-            _affixLanguages.Add(new AffixLanguage("esES", "Spanish (EU)"));
-            _affixLanguages.Add(new AffixLanguage("esMX", "Spanish (LA)"));
-            _affixLanguages.Add(new AffixLanguage("frFR", "French"));
-            _affixLanguages.Add(new AffixLanguage("itIT", "Italian"));
-            _affixLanguages.Add(new AffixLanguage("jaJP", "Japanese"));
-            _affixLanguages.Add(new AffixLanguage("koKR", "Korean"));
-            _affixLanguages.Add(new AffixLanguage("plPL", "Polish"));
-            _affixLanguages.Add(new AffixLanguage("ptBR", "Portuguese"));
-            _affixLanguages.Add(new AffixLanguage("ruRU", "Russian"));
-            _affixLanguages.Add(new AffixLanguage("trTR", "Turkish"));
-            _affixLanguages.Add(new AffixLanguage("zhCN", "Chinese (Simplified)"));
-            _affixLanguages.Add(new AffixLanguage("zhTW", "Chinese (Traditional)"));
+            _affixLanguages.Add(new AffixLanguage("esES", "Español (ES)"));
+            _affixLanguages.Add(new AffixLanguage("esMX", "Español (MX)"));
+            _affixLanguages.Add(new AffixLanguage("frFR", "Français"));
+            _affixLanguages.Add(new AffixLanguage("itIT", "Italiano"));
+            _affixLanguages.Add(new AffixLanguage("jaJP", "日本語"));
+            _affixLanguages.Add(new AffixLanguage("koKR", "한국어"));
+            _affixLanguages.Add(new AffixLanguage("plPL", "Polski"));
+            _affixLanguages.Add(new AffixLanguage("ptBR", "Português"));
+            _affixLanguages.Add(new AffixLanguage("ruRU", "Русский"));
+            _affixLanguages.Add(new AffixLanguage("trTR", "Türkçe"));
+            _affixLanguages.Add(new AffixLanguage("zhCN", "简体中文"));
+            _affixLanguages.Add(new AffixLanguage("zhTW", "繁體中文"));
 
             var language = _affixLanguages.FirstOrDefault(language => language.Id.Equals(_settingsManager.Settings.SelectedAffixLanguage));
             if (language != null)
@@ -1686,16 +1494,22 @@ namespace D4Companion.ViewModels
             return SelectedAffixPreset != null && !string.IsNullOrWhiteSpace(SelectedAffixPreset.Name);
         }
 
-        private void RemoveAffixPresetNameExecute()
+        private async void RemoveAffixPresetNameExecute()
         {
-            _dialogCoordinator.ShowMessageAsync(this, $"Delete", $"Are you sure you want to delete preset \"{SelectedAffixPreset.Name}\"", MessageDialogStyle.AffirmativeAndNegative).ContinueWith(t =>
+            var preset = SelectedAffixPreset;
+            if (preset == null || string.IsNullOrWhiteSpace(preset.Name))
+                return;
+
+            var translations = TranslationSource.Instance;
+            var settings = UiMotion.CreateDestructiveConfirmation(translations["rsAffixDeletePreset"], translations["rsCapCancel"]);
+            var result = await _dialogCoordinator.ShowMessageAsync(this, translations["rsAffixDeletePreset"],
+                string.Format(translations["rsAffixDeletePresetConfirm"], preset.Name),
+                MessageDialogStyle.AffirmativeAndNegative, settings);
+            if (result == MessageDialogResult.Affirmative)
             {
-                if (t.Result == MessageDialogResult.Affirmative)
-                {
-                    _logger.LogInformation($"Deleted preset \"{SelectedAffixPreset.Name}\"");
-                    _affixManager.RemoveAffixPreset(SelectedAffixPreset);
-                }
-            });
+                _logger.LogInformation("Deleted preset {PresetName}", preset.Name);
+                _affixManager.RemoveAffixPreset(preset);
+            }
         }
 
         private bool CanImportAffixPresetCommandExecute()
@@ -1705,7 +1519,7 @@ namespace D4Companion.ViewModels
 
         private async void ImportAffixPresetCommandExecute()
         {
-            var importAffixPresetDialog = new CustomDialog() { Title = TranslationSource.Instance["rsCapImportPreset"] };
+            var importAffixPresetDialog = UiMotion.CreateDialog(TranslationSource.Instance["rsCapImportPreset"]);
             var dataContext = new ImportAffixPresetViewModel(async instance =>
             {
                 await importAffixPresetDialog.WaitUntilUnloadedAsync();
@@ -1733,7 +1547,7 @@ namespace D4Companion.ViewModels
                 String = SelectedAffixPreset.Name
             };
 
-            var renamePresetNameDialog = new CustomDialog() { Title = TranslationSource.Instance["rsCapRenamePreset"] };
+            var renamePresetNameDialog = UiMotion.CreateDialog(TranslationSource.Instance["rsCapRenamePreset"]);
             var dataContext = new RenamePresetNameViewModel(async instance =>
             {
                 await renamePresetNameDialog.WaitUntilUnloadedAsync();

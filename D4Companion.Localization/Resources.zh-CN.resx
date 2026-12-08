@@ -150,6 +150,12 @@
   <data name="rsTooltipRemovePreset" xml:space="preserve">
     <value>移除预设</value>
   </data>
+  <data name="rsAffixDeletePreset" xml:space="preserve">
+    <value>删除预设</value>
+  </data>
+  <data name="rsAffixDeletePresetConfirm" xml:space="preserve">
+    <value>要删除预设「{0}」及其配装清单进度吗？</value>
+  </data>
   <data name="rsTooltipSetAffix" xml:space="preserve">
     <value>设置词缀</value>
   </data>
@@ -772,7 +778,7 @@
     <value>词缀数值筛选</value>
   </data>
   <data name="rsTooltipMinimalAffixValues" xml:space="preserve">
-    <value>为目标词缀设置最低数值。</value>
+    <value>开启后，低于已设最低数值的词缀无法通过数值筛选。</value>
   </data>
   <data name="rsTooltipResetMinimalAffixValues" xml:space="preserve">
     <value>重置所有词缀数值条件。</value>
@@ -1238,5 +1244,95 @@
   </data>
   <data name="rsRuneSettings" xml:space="preserve">
     <value>符文设置</value>
+  </data>
+  <data name="rsWorkspaceWorkbench" xml:space="preserve">
+    <value>配装工作台</value>
+  </data>
+  <data name="rsWorkspaceManagePresets" xml:space="preserve">
+    <value>管理预设</value>
+  </data>
+  <data name="rsWorkspaceTracked" xml:space="preserve">
+    <value>已追踪项</value>
+  </data>
+  <data name="rsWorkspaceNoTracked" xml:space="preserve">
+    <value>这里还没有追踪项。可从词条目录添加。</value>
+  </data>
+  <data name="rsWorkspaceTrackingColor" xml:space="preserve">
+    <value>编辑追踪颜色</value>
+  </data>
+  <data name="rsWorkspaceCatalog" xml:space="preserve">
+    <value>词条目录</value>
+  </data>
+  <data name="rsWorkspaceNoMatches" xml:space="preserve">
+    <value>没有匹配的词条。试试其他关键词或筛选条件。</value>
+  </data>
+  <data name="rsWorkspaceDashboardSources" xml:space="preserve">
+    <value>截图来源</value>
+  </data>
+  <data name="rsWorkspaceDashboardPosition" xml:space="preserve">
+    <value>截图与浮层位置</value>
+  </data>
+  <data name="rsWorkspaceNoTradeItems" xml:space="preserve">
+    <value>添加物品以开始追踪交易匹配。</value>
+  </data>
+  <data name="rsWorkspaceTrackingSettings" xml:space="preserve">
+    <value>追踪设置</value>
+  </data>
+  <data name="rsWorkspaceTrackingSettingsHelp" xml:space="preserve">
+    <value>打开当前类别的追踪设置，调整游戏浮层的识别和显示方式。</value>
+  </data>
+  <data name="rsWorkspaceClassesHelp" xml:space="preserve">
+    <value>恢复全部职业筛选，包含通用词条。</value>
+  </data>
+  <data name="rsWorkspaceOverlayHelp" xml:space="preserve">
+    <value>开启或关闭游戏内装备提示。匹配规则来自当前配装预设。</value>
+  </data>
+  <data name="rsWorkspaceCatalogLanguage" xml:space="preserve">
+    <value>装备与词条语言</value>
+  </data>
+  <data name="rsWorkspaceCatalogLanguageHelp" xml:space="preserve">
+    <value>选择装备与词条名称的语言。程序界面语言在设置中选择。</value>
+  </data>
+  <data name="rsWorkspaceRangedSlot" xml:space="preserve">
+    <value>远程</value>
+  </data>
+  <data name="rsTrackingSelectBuilds" xml:space="preserve">
+    <value>选择配装</value>
+  </data>
+  <data name="rsTrackingMultiBuildHelp" xml:space="preserve">
+    <value>同时比对所选配装预设的匹配结果。</value>
+  </data>
+  <data name="rsTrackingEditColors" xml:space="preserve">
+    <value>编辑颜色</value>
+  </data>
+  <data name="rsTrackingResetMinimums" xml:space="preserve">
+    <value>重置最低值</value>
+  </data>
+  <data name="rsTrackingResetMinimumsConfirm" xml:space="preserve">
+    <value>清除全部已保存的词缀最低数值？此操作影响所有配装，预设中的追踪词缀会保留。</value>
+  </data>
+  <data name="rsTrackingChangesSaved" xml:space="preserve">
+    <value>更改即时保存。</value>
+  </data>
+  <data name="rsTrackingSigilMode" xml:space="preserve">
+    <value>符印词缀模式</value>
+  </data>
+  <data name="rsTrackingSigilModeHelp" xml:space="preserve">
+    <value>选择将勾选的符印词缀标记为保留条件或避开条件。</value>
+  </data>
+  <data name="rsTrackingSigilAllowlist" xml:space="preserve">
+    <value>保留所选词缀</value>
+  </data>
+  <data name="rsTrackingSigilBlocklist" xml:space="preserve">
+    <value>避开所选词缀</value>
+  </data>
+  <data name="rsWorkspaceCatalogShortcuts" xml:space="preserve">
+    <value>↑ ↓ 浏览词条    Enter 或双击打开编辑</value>
+  </data>
+  <data name="rsWorkspaceChecklistHelp" xml:space="preserve">
+    <value>按配装预设查看缺件，可勾选已获得，也可打开对应的掉落来源。</value>
+  </data>
+  <data name="rsWorkspaceGuideHelp" xml:space="preserve">
+    <value>查找暗金与威能，核对掉落来源，也可收藏刷装目标。</value>
   </data>
 </root>

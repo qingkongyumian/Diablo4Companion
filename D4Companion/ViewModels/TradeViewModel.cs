@@ -7,6 +7,7 @@ using D4Companion.Localization;
 using D4Companion.Messages;
 using D4Companion.ViewModels.Dialogs;
 using D4Companion.ViewModels.Entities;
+using D4Companion.Views;
 using D4Companion.Views.Dialogs;
 using MahApps.Metro.Controls.Dialogs;
 using Microsoft.Extensions.Logging;
@@ -94,7 +95,7 @@ namespace D4Companion.ViewModels
             bool editMode = false;
             TradeItemWanted tradeItem = new TradeItemWanted();
 
-            var addTradeItemDialog = new CustomDialog() { Title = "Trade item" };
+            var addTradeItemDialog = UiMotion.CreateDialog("Trade item");
             var dataContext = new AddTradeItemViewModel(async instance =>
             {
                 await addTradeItemDialog.WaitUntilUnloadedAsync();
@@ -116,7 +117,7 @@ namespace D4Companion.ViewModels
             if (tradeItem == null) return;
 
             bool editMode = true;
-            var addTradeItemDialog = new CustomDialog() { Title = "Trade item" };
+            var addTradeItemDialog = UiMotion.CreateDialog("Trade item");
             var dataContext = new AddTradeItemViewModel(async instance =>
             {
                 await addTradeItemDialog.WaitUntilUnloadedAsync();
@@ -177,7 +178,7 @@ namespace D4Companion.ViewModels
 
         private async void TradeConfigExecute()
         {
-            var tradeConfigDialog = new CustomDialog() { Title = TranslationSource.Instance["rsTradeSettings"] };
+            var tradeConfigDialog = UiMotion.CreateDialog(TranslationSource.Instance["rsTradeSettings"]);
             var dataContext = new TradeConfigViewModel(async instance =>
             {
                 await tradeConfigDialog.WaitUntilUnloadedAsync();

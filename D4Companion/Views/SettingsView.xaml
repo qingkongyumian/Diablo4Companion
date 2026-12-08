@@ -52,6 +52,33 @@
             </Setter>
         </Style>
 
+        <Style x:Key="SettingsCategory" TargetType="TabItem" BasedOn="{StaticResource UiNavigationTab}">
+            <Setter Property="Margin" Value="0,0,0,4" />
+            <Setter Property="Padding" Value="8,8" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+        </Style>
+        <Style x:Key="SettingsNavigation" TargetType="TabControl">
+            <Setter Property="local:UiMotion.AnimateTab" Value="True" />
+            <Setter Property="TabStripPlacement" Value="Left" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TabControl">
+                        <DockPanel>
+                            <Border DockPanel.Dock="Left" Width="141" Style="{StaticResource UiWorkspacePanel}" Margin="0,0,10,0">
+                                <DockPanel>
+                                    <Border DockPanel.Dock="Top" Style="{StaticResource UiWorkspaceHeader}">
+                                        <TextBlock Text="{loc:LocExtension rsCapSettings}" Style="{StaticResource UiHeading}" FontSize="16" />
+                                    </Border>
+                                    <StackPanel IsItemsHost="True" Margin="4,6" KeyboardNavigation.TabIndex="0" />
+                                </DockPanel>
+                            </Border>
+                            <ContentPresenter x:Name="PART_SelectedContentHost" ContentSource="SelectedContent" />
+                        </DockPanel>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
         <Style x:Key="SettingsPane" TargetType="ScrollViewer">
             <Setter Property="Margin" Value="0,0,0,0" />
             <Setter Property="VerticalScrollBarVisibility" Value="Auto" />
@@ -65,16 +92,16 @@
 
     <Grid UseLayoutRounding="True">
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="2*" MinWidth="385" />
-            <ColumnDefinition Width="*" MinWidth="236" />
+            <ColumnDefinition Width="*" MinWidth="440" />
+            <ColumnDefinition Width="0.50*" MinWidth="206" MaxWidth="320" />
         </Grid.ColumnDefinitions>
 
-        <TabControl x:Name="SettingsCategories" Grid.Column="0" Style="{StaticResource UiNavigationTabs}"
+        <TabControl x:Name="SettingsCategories" Grid.Column="0" Style="{StaticResource SettingsNavigation}"
                     SelectedIndex="0" SelectionChanged="SettingsCategoryChanged"
                     AutomationProperties.Name="{loc:LocExtension rsCapSettings}">
-            <TabItem Header="{loc:LocExtension rsCapGeneral}" Style="{StaticResource UiNavigationTab}"
+            <TabItem Header="{loc:LocExtension rsCapGeneral}" Style="{StaticResource SettingsCategory}"
                      Tag="{x:Static iconPacks:PackIconMaterialKind.Cog}">
-                <ScrollViewer Style="{StaticResource SettingsPane}" Margin="0,8,0,0">
+                <ScrollViewer Style="{StaticResource SettingsPane}">
                     <StackPanel>
                         <HeaderedContentControl Style="{StaticResource SettingsRow}"
                                               Header="{loc:LocExtension rsSettingsAppLanguage}" Tag="{loc:LocExtension rsSettingsAppLanguageHelp}">
@@ -109,9 +136,9 @@
                 </ScrollViewer>
             </TabItem>
 
-            <TabItem Header="{loc:LocExtension rsSettingsOverlays}" Style="{StaticResource UiNavigationTab}"
+            <TabItem Header="{loc:LocExtension rsSettingsOverlays}" Style="{StaticResource SettingsCategory}"
                      Tag="{x:Static iconPacks:PackIconMaterialKind.VectorSquare}">
-                <ScrollViewer Style="{StaticResource SettingsPane}" Margin="0,8,0,0">
+                <ScrollViewer Style="{StaticResource SettingsPane}">
                     <StackPanel>
                         <HeaderedContentControl Style="{StaticResource SettingsRow}"
                                               Header="{loc:LocExtension rsCapParagonMode}" Tag="{loc:LocExtension rsTooltipParagonMode}">
@@ -139,9 +166,9 @@
                 </ScrollViewer>
             </TabItem>
 
-            <TabItem Header="{loc:LocExtension rsSettingsControls}" Style="{StaticResource UiNavigationTab}"
+            <TabItem Header="{loc:LocExtension rsSettingsControls}" Style="{StaticResource SettingsCategory}"
                      Tag="{x:Static iconPacks:PackIconMaterialKind.CursorDefaultClickOutline}">
-                <ScrollViewer Style="{StaticResource SettingsPane}" Margin="0,8,0,0">
+                <ScrollViewer Style="{StaticResource SettingsPane}">
                     <StackPanel>
                         <HeaderedContentControl Style="{StaticResource SettingsRow}"
                                               Header="{loc:LocExtension rsCapControllerMode}" Tag="{loc:LocExtension rsTooltipControllerMode}">
@@ -163,9 +190,9 @@
                 </ScrollViewer>
             </TabItem>
 
-            <TabItem x:Name="PresetsCategory" Header="{loc:LocExtension rsSettingsPresets}" Style="{StaticResource UiNavigationTab}"
+            <TabItem x:Name="PresetsCategory" Header="{loc:LocExtension rsSettingsPresets}" Style="{StaticResource SettingsCategory}"
                      Tag="{x:Static iconPacks:PackIconMaterialKind.SelectionMultiple}">
-                <ScrollViewer Style="{StaticResource SettingsPane}" Margin="0,8,0,0">
+                <ScrollViewer Style="{StaticResource SettingsPane}">
                     <StackPanel>
                         <HeaderedContentControl Style="{StaticResource SettingsRow}"
                                               Header="{loc:LocExtension rsCapSystempresets}" Tag="{loc:LocExtension rsSettingsCurrentPresetHelp}">
@@ -210,26 +237,24 @@
 
         </TabControl>
 
-        <Border Grid.Column="1" Margin="12,44,0,0" Background="{StaticResource UiCard}"
+        <Border Grid.Column="1" Margin="10,0,0,0" Background="{StaticResource UiDialogSurface}"
                 BorderBrush="{StaticResource UiBorder}" BorderThickness="1" Padding="15,13">
             <Grid>
                 <StackPanel x:Name="EmptyDescription">
-                    <TextBlock Text="{loc:LocExtension rsSettingsExplain}" Foreground="{StaticResource UiInk}"
-                               FontSize="19" FontFamily="Georgia, SimSun, Microsoft YaHei" />
-                    <Border Width="32" Height="1" Background="{StaticResource UiBronze}" HorizontalAlignment="Left" Margin="0,8,0,10" />
+                    <TextBlock Text="{loc:LocExtension rsSettingsExplain}" FontSize="19" Style="{StaticResource UiHeading}" />
+                    <Border Width="84" Height="1" Background="{StaticResource UiRule}" HorizontalAlignment="Left" Margin="0,8,0,10" />
                     <TextBlock Text="{loc:LocExtension rsSettingsInspect}" Foreground="{StaticResource UiMuted}" TextWrapping="Wrap" />
                 </StackPanel>
                 <StackPanel x:Name="SettingDescription" Visibility="Collapsed">
-                    <TextBlock Text="{Binding Header}" FontSize="19" FontFamily="Georgia, SimSun, Microsoft YaHei"
-                               Foreground="{StaticResource UiInk}" TextWrapping="Wrap" />
-                    <Border Width="32" Height="1" Background="{StaticResource UiBronze}" HorizontalAlignment="Left" Margin="0,8,0,10" />
+                    <TextBlock Text="{Binding Header}" FontSize="19" Style="{StaticResource UiHeading}" />
+                    <Border Width="84" Height="1" Background="{StaticResource UiRule}" HorizontalAlignment="Left" Margin="0,8,0,10" />
                     <TextBlock Text="{Binding Tag}" Foreground="{StaticResource UiMuted}" TextWrapping="Wrap" />
                 </StackPanel>
                 <ScrollViewer x:Name="PresetDetails" Visibility="Collapsed" VerticalScrollBarVisibility="Auto"
                               HorizontalScrollBarVisibility="Disabled">
                     <StackPanel>
-                        <TextBlock Text="{loc:LocExtension rsCapDescription}" FontSize="19" FontFamily="Georgia, SimSun, Microsoft YaHei" />
-                        <Border Width="32" Height="1" Background="{StaticResource UiBronze}" HorizontalAlignment="Left" Margin="0,8,0,10" />
+                        <TextBlock Text="{loc:LocExtension rsCapDescription}" FontSize="19" Style="{StaticResource UiHeading}" />
+                        <Border Width="84" Height="1" Background="{StaticResource UiRule}" HorizontalAlignment="Left" Margin="0,8,0,10" />
                         <Grid Margin="0,0,4,0">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
