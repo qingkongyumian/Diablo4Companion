@@ -82,14 +82,21 @@
                     Background="{StaticResource UiDialogSurface}" BorderBrush="{StaticResource UiBorder}" BorderThickness="1">
                 <StackPanel VerticalAlignment="Center">
                     <TextBlock x:Name="ProgressText" Foreground="{StaticResource UiInk}" FontWeight="SemiBold" />
-                    <ProgressBar x:Name="Progress" Height="4" Margin="0,7,0,0" Minimum="0" Maximum="1"
-                                 Foreground="{StaticResource UiAction}" Background="{StaticResource UiBorder}" BorderThickness="0"
+                    <ProgressBar x:Name="Progress" Height="6" Margin="0,8,0,0" Minimum="0" Maximum="1"
+                                 Background="{StaticResource UiReadOnlySurface}" BorderThickness="0"
                                  AutomationProperties.Name="{loc:LocExtension rsLootChecklistAcquired}">
+                        <ProgressBar.Foreground>
+                            <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                <GradientStop Color="#C99642" Offset="0" />
+                                <GradientStop Color="#F2D48E" Offset="1" />
+                            </LinearGradientBrush>
+                        </ProgressBar.Foreground>
                         <ProgressBar.Template>
                             <ControlTemplate TargetType="ProgressBar">
                                 <Grid ClipToBounds="True">
-                                    <Border x:Name="PART_Track" Background="{TemplateBinding Background}" CornerRadius="2" />
-                                    <Border x:Name="ProgressFill" Background="{TemplateBinding Foreground}" CornerRadius="2">
+                                    <Border x:Name="PART_Track" Background="{TemplateBinding Background}"
+                                            BorderBrush="{StaticResource UiBorder}" BorderThickness="1" CornerRadius="3" />
+                                    <Border x:Name="ProgressFill" Background="{TemplateBinding Foreground}" CornerRadius="3">
                                         <Border.RenderTransform>
                                             <ScaleTransform ScaleX="0" />
                                         </Border.RenderTransform>

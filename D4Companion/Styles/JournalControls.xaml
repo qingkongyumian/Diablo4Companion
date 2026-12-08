@@ -271,19 +271,38 @@
                     <Grid Margin="16" HorizontalAlignment="Center" VerticalAlignment="Center" UseLayoutRounding="True" SnapsToDevicePixels="True">
                         <Border Style="{StaticResource UiDialogShadowLayer}" />
                         <Border Style="{StaticResource UiDialogFrame}">
-                            <Border BorderBrush="{StaticResource UiInnerEdge}" BorderThickness="1" Padding="16,13">
-                                <DockPanel KeyboardNavigation.TabNavigation="Cycle">
-                                    <Border DockPanel.Dock="Top" BorderBrush="{StaticResource UiRule}" BorderThickness="0,0,0,1"
-                                            Padding="0,0,0,9" Margin="0,0,0,11">
-                                        <TextBlock Text="{TemplateBinding Title}" FontSize="20" Style="{StaticResource UiHeading}" />
-                                    </Border>
-                                    <ContentPresenter DockPanel.Dock="Top" ContentSource="DialogTop" />
-                                    <ContentPresenter DockPanel.Dock="Bottom" ContentSource="DialogBottom" />
-                                    <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
-                                        <ContentPresenter ContentSource="Content" />
-                                    </ScrollViewer>
-                                </DockPanel>
-                            </Border>
+                            <Grid>
+                                <!-- Subtle 1px Gothic Antique-Gold Corner Brackets -->
+                                <Path Data="M 0,10 V 0 H 10" Stroke="{StaticResource UiBronze}" StrokeThickness="1.2"
+                                      HorizontalAlignment="Left" VerticalAlignment="Top" Margin="4" IsHitTestVisible="False" Opacity="0.8" />
+                                <Path Data="M 0,0 H 10 V 10" Stroke="{StaticResource UiBronze}" StrokeThickness="1.2"
+                                      HorizontalAlignment="Right" VerticalAlignment="Top" Margin="4" IsHitTestVisible="False" Opacity="0.8" />
+                                <Path Data="M 0,0 V 10 H 10" Stroke="{StaticResource UiBronze}" StrokeThickness="1.2"
+                                      HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="4" IsHitTestVisible="False" Opacity="0.8" />
+                                <Path Data="M 0,10 H 10 V 0" Stroke="{StaticResource UiBronze}" StrokeThickness="1.2"
+                                      HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="4" IsHitTestVisible="False" Opacity="0.8" />
+                                <Border BorderBrush="{StaticResource UiInnerEdge}" BorderThickness="1" Padding="18,14">
+                                    <DockPanel KeyboardNavigation.TabNavigation="Cycle">
+                                        <StackPanel DockPanel.Dock="Top" Margin="0,0,0,12">
+                                            <TextBlock Text="{TemplateBinding Title}" FontSize="20" Style="{StaticResource UiHeading}" />
+                                            <Grid Margin="0,9,0,0">
+                                                <Border Height="1" Background="{StaticResource UiRule}" VerticalAlignment="Center" />
+                                                <Rectangle Width="5" Height="5" Fill="{StaticResource UiBronze}" HorizontalAlignment="Left" Margin="2,0,0,0"
+                                                           RenderTransformOrigin="0.5,0.5">
+                                                    <Rectangle.RenderTransform>
+                                                        <RotateTransform Angle="45" />
+                                                    </Rectangle.RenderTransform>
+                                                </Rectangle>
+                                            </Grid>
+                                        </StackPanel>
+                                        <ContentPresenter DockPanel.Dock="Top" ContentSource="DialogTop" />
+                                        <ContentPresenter DockPanel.Dock="Bottom" ContentSource="DialogBottom" />
+                                        <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
+                                            <ContentPresenter ContentSource="Content" />
+                                        </ScrollViewer>
+                                    </DockPanel>
+                                </Border>
+                            </Grid>
                         </Border>
                     </Grid>
                 </ControlTemplate>
@@ -898,13 +917,6 @@
         </Setter>
     </Style>
 
-    <Style x:Key="UiClassTile" TargetType="ToggleButton" BasedOn="{StaticResource UiIconToggle}">
-        <Setter Property="Padding" Value="6,4" />
-        <Setter Property="MinHeight" Value="31" />
-        <Setter Property="Background" Value="{StaticResource UiPressed}" />
-        <Setter Property="ToolTip" Value="{Binding Content, RelativeSource={RelativeSource Self}}" />
-    </Style>
-
     <DataTemplate x:Key="UiClassImageContent">
         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
             <Border Width="22" Height="22" Margin="0,0,7,0" CornerRadius="3" Background="#2B272D"
@@ -972,6 +984,41 @@
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="UiClassTile" TargetType="ToggleButton" BasedOn="{StaticResource UiClassImageTile}">
+        <Setter Property="ContentTemplate">
+            <Setter.Value>
+                <DataTemplate>
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <Border Width="22" Height="22" Margin="0,0,7,0" CornerRadius="3" Background="#2B272D"
+                                BorderBrush="{Binding BorderBrush, RelativeSource={RelativeSource AncestorType=ToggleButton}}" BorderThickness="1">
+                            <iconPacks:PackIconMaterial Kind="{Binding Tag, RelativeSource={RelativeSource AncestorType=ToggleButton}}"
+                                                        Width="14" Height="14" Foreground="{StaticResource UiFocus}"
+                                                        HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <TextBlock Text="{Binding}" VerticalAlignment="Center" FontSize="12.5" FontWeight="SemiBold" />
+                        <Rectangle Width="5" Height="5" Margin="6,0,1,0"
+                                   Fill="{Binding BorderBrush, RelativeSource={RelativeSource AncestorType=ToggleButton}}"
+                                   VerticalAlignment="Center" RenderTransformOrigin="0.5,0.5">
+                            <Rectangle.RenderTransform>
+                                <RotateTransform Angle="45" />
+                            </Rectangle.RenderTransform>
+                            <Rectangle.Style>
+                                <Style TargetType="Rectangle">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsChecked, RelativeSource={RelativeSource AncestorType=ToggleButton}}" Value="True">
+                                            <Setter Property="Visibility" Value="Visible" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Rectangle.Style>
+                        </Rectangle>
+                    </StackPanel>
+                </DataTemplate>
             </Setter.Value>
         </Setter>
     </Style>

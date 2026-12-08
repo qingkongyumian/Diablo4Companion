@@ -251,14 +251,30 @@
                 </StackPanel>
                 <StackPanel x:Name="SettingDescription" Visibility="Collapsed">
                     <TextBlock Text="{Binding Header}" FontSize="19" Style="{StaticResource UiHeading}" />
-                    <Border Width="84" Height="1" Background="{StaticResource UiRule}" HorizontalAlignment="Left" Margin="0,8,0,10" />
-                    <TextBlock Text="{Binding Tag}" Foreground="{StaticResource UiMuted}" TextWrapping="Wrap" />
+                    <Grid Width="110" HorizontalAlignment="Left" Margin="0,8,0,12">
+                        <Border Height="1" Background="{StaticResource UiRule}" VerticalAlignment="Center" />
+                        <Rectangle Width="5" Height="5" Fill="{StaticResource UiBronze}" HorizontalAlignment="Left" Margin="2,0,0,0"
+                                   RenderTransformOrigin="0.5,0.5">
+                            <Rectangle.RenderTransform>
+                                <RotateTransform Angle="45" />
+                            </Rectangle.RenderTransform>
+                        </Rectangle>
+                    </Grid>
+                    <TextBlock Text="{Binding Tag}" Foreground="{StaticResource UiMuted}" LineHeight="22" TextWrapping="Wrap" />
                 </StackPanel>
                 <ScrollViewer x:Name="PresetDetails" Visibility="Collapsed" VerticalScrollBarVisibility="Auto"
                               HorizontalScrollBarVisibility="Disabled">
                     <StackPanel>
                         <TextBlock Text="{loc:LocExtension rsCapDescription}" FontSize="19" Style="{StaticResource UiHeading}" />
-                        <Border Width="84" Height="1" Background="{StaticResource UiRule}" HorizontalAlignment="Left" Margin="0,8,0,10" />
+                        <Grid Width="110" HorizontalAlignment="Left" Margin="0,8,0,12">
+                            <Border Height="1" Background="{StaticResource UiRule}" VerticalAlignment="Center" />
+                            <Rectangle Width="5" Height="5" Fill="{StaticResource UiBronze}" HorizontalAlignment="Left" Margin="2,0,0,0"
+                                       RenderTransformOrigin="0.5,0.5">
+                                <Rectangle.RenderTransform>
+                                    <RotateTransform Angle="45" />
+                                </Rectangle.RenderTransform>
+                            </Rectangle>
+                        </Grid>
                         <Grid Margin="0,0,4,0">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />

@@ -372,13 +372,20 @@
                     <iconPacks:PackIconMaterial Kind="ChevronRight" Width="15" Height="15" />
                 </Button>
                 <ContentPresenter DockPanel.Dock="Right" Content="{Binding}" ContentTemplate="{StaticResource ClassMarkers}" />
-                <Border DockPanel.Dock="Left" Width="30" Height="30" Margin="0,1,11,0" CornerRadius="2"
-                        Background="#0F0D10" BorderBrush="#55E58D3B" BorderThickness="1" VerticalAlignment="Top">
-                    <Rectangle Width="20" Height="20" Fill="#F0A04B" HorizontalAlignment="Center" VerticalAlignment="Center">
-                        <Rectangle.OpacityMask>
-                            <ImageBrush ImageSource="{Binding Model, Converter={StaticResource DiabloAssetIconConverter}}" Stretch="Uniform" />
-                        </Rectangle.OpacityMask>
-                    </Rectangle>
+                <Border DockPanel.Dock="Left" Width="30" Height="30" Margin="0,1,11,0" CornerRadius="3"
+                        Background="#2B1C12" BorderBrush="#88F08C32" BorderThickness="1" VerticalAlignment="Top">
+                    <Grid Width="20" Height="20" HorizontalAlignment="Center" VerticalAlignment="Center">
+                        <Rectangle Fill="#F5A44C">
+                            <Rectangle.OpacityMask>
+                                <ImageBrush ImageSource="{Binding Model, Converter={StaticResource DiabloAssetIconConverter}}" Stretch="Uniform" />
+                            </Rectangle.OpacityMask>
+                        </Rectangle>
+                        <Rectangle Fill="#F5A44C">
+                            <Rectangle.OpacityMask>
+                                <ImageBrush ImageSource="{Binding Model, Converter={StaticResource DiabloAssetIconConverter}}" Stretch="Uniform" />
+                            </Rectangle.OpacityMask>
+                        </Rectangle>
+                    </Grid>
                 </Border>
                 <StackPanel VerticalAlignment="Center" Margin="0,0,6,0">
                     <TextBlock Text="{Binding Name}" Style="{StaticResource CatalogTitle}" Foreground="{StaticResource UiRarityLegendary}" />
@@ -431,13 +438,20 @@
                     <iconPacks:PackIconMaterial Kind="ChevronRight" Width="15" Height="15" />
                 </Button>
                 <ContentPresenter DockPanel.Dock="Right" Content="{Binding}" ContentTemplate="{StaticResource ClassMarkers}" />
-                <Border DockPanel.Dock="Left" Width="30" Height="30" Margin="0,1,11,0" CornerRadius="2"
-                        Background="#0F0D10" BorderBrush="{StaticResource UiGoldSubtle}" BorderThickness="1" VerticalAlignment="Top">
-                    <Rectangle Width="21" Height="21" Fill="{StaticResource UiFocus}" HorizontalAlignment="Center" VerticalAlignment="Center">
-                        <Rectangle.OpacityMask>
-                            <ImageBrush ImageSource="{Binding Model, Converter={StaticResource DiabloAssetIconConverter}}" Stretch="Uniform" />
-                        </Rectangle.OpacityMask>
-                    </Rectangle>
+                <Border DockPanel.Dock="Left" Width="30" Height="30" Margin="0,1,11,0" CornerRadius="3"
+                        Background="#282115" BorderBrush="#88E6C07B" BorderThickness="1" VerticalAlignment="Top">
+                    <Grid Width="21" Height="21" HorizontalAlignment="Center" VerticalAlignment="Center">
+                        <Rectangle Fill="#FFE09E">
+                            <Rectangle.OpacityMask>
+                                <ImageBrush ImageSource="{Binding Model, Converter={StaticResource DiabloAssetIconConverter}}" Stretch="Uniform" />
+                            </Rectangle.OpacityMask>
+                        </Rectangle>
+                        <Rectangle Fill="#FFE09E">
+                            <Rectangle.OpacityMask>
+                                <ImageBrush ImageSource="{Binding Model, Converter={StaticResource DiabloAssetIconConverter}}" Stretch="Uniform" />
+                            </Rectangle.OpacityMask>
+                        </Rectangle>
+                    </Grid>
                 </Border>
                 <StackPanel VerticalAlignment="Center" Margin="0,0,6,0">
                     <TextBlock Text="{Binding Name}" Style="{StaticResource CatalogTitle}" Foreground="{StaticResource UiRarityUnique}" />

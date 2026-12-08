@@ -14,6 +14,7 @@
     <UserControl.Resources>
         <converters:TermIconConverter x:Key="TermIconConverter" />
         <converters:EquipmentGlyphConverter x:Key="EquipmentGlyphConverter" />
+        <converters:AffixSemanticBrushConverter x:Key="AffixSemanticBrushConverter" />
         <Style x:Key="SlotButton" TargetType="Button" BasedOn="{StaticResource UiButton}">
             <Setter Property="Width" Value="68" />
             <Setter Property="Height" Value="43" />
@@ -89,25 +90,38 @@
         </Style>
     </UserControl.Resources>
 
-    <Border Width="654" MaxHeight="416" Style="{StaticResource UiDialogFrame}" SnapsToDevicePixels="True">
-        <Border BorderBrush="{StaticResource UiInnerEdge}" BorderThickness="1" Padding="16,12">
-            <DockPanel KeyboardNavigation.TabNavigation="Cycle">
-                <Grid DockPanel.Dock="Top" Margin="0,0,0,12">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="44" />
-                        <ColumnDefinition Width="*" />
-                    </Grid.ColumnDefinitions>
-                    <Border Width="34" Height="34" HorizontalAlignment="Left" Background="{StaticResource UiPressed}"
-                            BorderBrush="{StaticResource UiBronze}" BorderThickness="1" CornerRadius="2">
-                        <iconPacks:PackIconMaterial Kind="{Binding AffixInfo, Converter={StaticResource TermIconConverter}}"
-                                                    Width="19" Height="19" Foreground="{StaticResource UiBronze}"
-                                                    HorizontalAlignment="Center" VerticalAlignment="Center" />
-                    </Border>
-                    <StackPanel Grid.Column="1">
-                        <TextBlock Text="{loc:LocExtension rsTooltipSetAffix}" FontSize="12" Foreground="{StaticResource UiBronze}" />
-                        <TextBlock Text="{Binding AffixInfo.Description}" FontSize="18" Style="{StaticResource UiHeading}" />
-                    </StackPanel>
-                </Grid>
+    <Grid Width="668" MaxHeight="436" UseLayoutRounding="True" SnapsToDevicePixels="True">
+        <Border Style="{StaticResource UiDialogShadowLayer}" />
+        <Border Style="{StaticResource UiDialogFrame}">
+            <Grid>
+                <Path Data="M 0,10 V 0 H 10" Stroke="{StaticResource UiBronze}" StrokeThickness="1.2"
+                      HorizontalAlignment="Left" VerticalAlignment="Top" Margin="4" IsHitTestVisible="False" Opacity="0.8" />
+                <Path Data="M 0,0 H 10 V 10" Stroke="{StaticResource UiBronze}" StrokeThickness="1.2"
+                      HorizontalAlignment="Right" VerticalAlignment="Top" Margin="4" IsHitTestVisible="False" Opacity="0.8" />
+                <Path Data="M 0,0 V 10 H 10" Stroke="{StaticResource UiBronze}" StrokeThickness="1.2"
+                      HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="4" IsHitTestVisible="False" Opacity="0.8" />
+                <Path Data="M 0,10 H 10 V 0" Stroke="{StaticResource UiBronze}" StrokeThickness="1.2"
+                      HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="4" IsHitTestVisible="False" Opacity="0.8" />
+                <Border BorderBrush="{StaticResource UiInnerEdge}" BorderThickness="1" Padding="18,14">
+                    <DockPanel KeyboardNavigation.TabNavigation="Cycle">
+                        <Grid DockPanel.Dock="Top" Margin="0,0,0,12">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="46" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Border Width="36" Height="36" HorizontalAlignment="Left" CornerRadius="3" BorderThickness="1"
+                                    Background="{Binding AffixInfo, Converter={StaticResource AffixSemanticBrushConverter}, ConverterParameter=Background}"
+                                    BorderBrush="{Binding AffixInfo, Converter={StaticResource AffixSemanticBrushConverter}, ConverterParameter=Border}">
+                                <iconPacks:PackIconMaterial Kind="{Binding AffixInfo, Converter={StaticResource TermIconConverter}}"
+                                                            Width="20" Height="20"
+                                                            Foreground="{Binding AffixInfo, Converter={StaticResource AffixSemanticBrushConverter}, ConverterParameter=Foreground}"
+                                                            HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                <TextBlock Text="{loc:LocExtension rsTooltipSetAffix}" FontSize="12" Foreground="{StaticResource UiBronze}" FontWeight="SemiBold" />
+                                <TextBlock Text="{Binding AffixInfo.Description}" FontSize="18" Style="{StaticResource UiHeading}" />
+                            </StackPanel>
+                        </Grid>
 
                 <DockPanel DockPanel.Dock="Bottom" Margin="0,10,0,0">
                     <Button x:Name="ButtonDone" DockPanel.Dock="Right" Style="{StaticResource UiPrimaryButton}"
@@ -219,13 +233,13 @@
                                     <ColumnDefinition Width="58" />
                                     <ColumnDefinition Width="29" />
                                 </Grid.ColumnDefinitions>
-                                <TextBlock Text="{loc:LocExtension rsCapType}" Foreground="{StaticResource UiMuted}" />
+                                <TextBlock Text="{loc:LocExtension rsCapType}" Foreground="{StaticResource UiMuted}" FontWeight="SemiBold" />
                                 <TextBlock Grid.Column="1" Text="{loc:LocExtension rsCapImplicit}" TextAlignment="Center"
-                                           TextWrapping="Wrap" Foreground="{StaticResource UiMuted}" />
+                                           TextWrapping="Wrap" Foreground="{StaticResource UiInk}" FontSize="12" />
                                 <TextBlock Grid.Column="2" Text="{loc:LocExtension rsCapGreater}" TextAlignment="Center"
-                                           TextWrapping="Wrap" Foreground="{StaticResource UiMuted}" />
+                                           TextWrapping="Wrap" Foreground="{StaticResource UiAffixGreater}" FontWeight="SemiBold" FontSize="12" />
                                 <TextBlock Grid.Column="3" Text="{loc:LocExtension rsCapTempered}" TextAlignment="Center"
-                                           TextWrapping="Wrap" Foreground="{StaticResource UiMuted}" />
+                                           TextWrapping="Wrap" Foreground="{StaticResource UiAffixTempered}" FontWeight="SemiBold" FontSize="12" />
                             </Grid>
                             <Grid>
                                 <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
@@ -306,6 +320,8 @@
                     </Border>
                 </Grid>
             </DockPanel>
+                </Border>
+            </Grid>
         </Border>
-    </Border>
+    </Grid>
 </UserControl>
