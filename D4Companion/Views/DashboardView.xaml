@@ -41,89 +41,101 @@
             <Border Style="{StaticResource UiWorkspaceHeader}">
                 <TextBlock Text="{loc:LocExtension rsWorkspaceDashboardSources}" Style="{StaticResource UiHeading}" FontSize="16" />
             </Border>
-            <DockPanel Margin="9,8,9,4">
+            <DockPanel Margin="9,8,9,6">
                 <Grid DockPanel.Dock="Left" Width="199">
-                    <TextBox Name="TextBoxThumbnail" Grid.Row="0" Grid.Column="0" MinHeight="32" Background="{StaticResource UiCard}" BorderBrush="{StaticResource UiBorder}" Text="{Binding Path=ThumbnailName,UpdateSourceTrigger=PropertyChanged}" VerticalContentAlignment="Center" GotFocus="TextBoxThumbnail_GotFocus" LostFocus="TextBoxThumbnail_LostFocus" IsEnabled="{Binding IsDashboardOverlayEnabled, Converter={x:Static converters:InverseBooleanConverter.Instance}}" />
-                    <TextBlock Name="TextBoxThumbnailWatermark" Grid.Row="0" Grid.Column="0" Text="{loc:LocExtension rsCapEnterName}" Width="125" HorizontalAlignment="Stretch" VerticalAlignment="Center" Padding="5 0 0 0" IsHitTestVisible="False" Foreground="{StaticResource UiMuted}"/>
+                    <TextBox Name="TextBoxThumbnail" Grid.Row="0" Grid.Column="0" Style="{StaticResource UiTextBox}" MinHeight="32" Text="{Binding Path=ThumbnailName,UpdateSourceTrigger=PropertyChanged}" GotFocus="TextBoxThumbnail_GotFocus" LostFocus="TextBoxThumbnail_LostFocus" IsEnabled="{Binding IsDashboardOverlayEnabled, Converter={x:Static converters:InverseBooleanConverter.Instance}}" />
+                    <TextBlock Name="TextBoxThumbnailWatermark" Grid.Row="0" Grid.Column="0" Text="{loc:LocExtension rsCapEnterName}" HorizontalAlignment="Stretch" VerticalAlignment="Center" Padding="9,0,6,0" IsHitTestVisible="False" Foreground="{StaticResource UiMuted}"/>
                 </Grid>
-                <Button Style="{StaticResource UiButton}" Margin="5,0,0,0" Padding="8,4" Command="{Binding AddThumbnailCommand}"
+                <Button Style="{StaticResource UiButton}" Margin="6,0,0,0" Padding="8,4" Command="{Binding AddThumbnailCommand}"
                         AutomationProperties.Name="{loc:LocExtension rsTooltipAddThumbnail}" ToolTip="{loc:LocExtension rsTooltipAddThumbnail}">
-                    <iconPacks:PackIconMaterial Kind="Plus" />
+                    <iconPacks:PackIconMaterial Kind="Plus" Width="15" Height="15" />
                 </Button>
             </DockPanel>
         </StackPanel>
 
-        <ScrollViewer Grid.Column="0" Grid.Row="1" Margin="2,0,2,2" HorizontalScrollBarVisibility="Disabled" IsEnabled="{Binding IsDashboardOverlayEnabled, Converter={x:Static converters:InverseBooleanConverter.Instance}}">
-            <Border Margin="2,4,2,0" BorderThickness="0" BorderBrush="{DynamicResource UiBorder}" Background="{DynamicResource UiCard}">
-                <ItemsControl ItemsSource="{Binding Thumbnails}" MouseEnter="ItemsControl_MouseEnter">
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate>
-
+        <ScrollViewer Grid.Column="0" Grid.Row="1" Margin="6,2,6,6" HorizontalScrollBarVisibility="Disabled" IsEnabled="{Binding IsDashboardOverlayEnabled, Converter={x:Static converters:InverseBooleanConverter.Instance}}">
+            <ItemsControl ItemsSource="{Binding Thumbnails}" MouseEnter="ItemsControl_MouseEnter">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Border x:Name="SourceCard" CornerRadius="1" Margin="0,0,0,5" BorderThickness="2,1,1,1" Padding="8,6" Cursor="Hand">
+                            <Border.Style>
+                                <Style TargetType="Border">
+                                    <Setter Property="Background" Value="{StaticResource UiInset}" />
+                                    <Setter Property="BorderBrush" Value="{StaticResource UiBorder}" />
+                                    <Style.Triggers>
+                                        <DataTrigger Value="False" Binding="{Binding Path=IsEnabled}">
+                                            <Setter Property="Background" Value="{StaticResource UiCard}" />
+                                            <Setter Property="Opacity" Value="0.72" />
+                                        </DataTrigger>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter Property="Background" Value="{StaticResource UiHover}" />
+                                            <Setter Property="BorderBrush" Value="{StaticResource UiBronze}" />
+                                        </Trigger>
+                                        <DataTrigger Value="True">
+                                            <DataTrigger.Binding>
+                                                <MultiBinding Converter="{StaticResource ThumbnailRefEqualsMulti}">
+                                                    <Binding />
+                                                    <Binding Path="DataContext.SelectedThumbnailEdit"
+                                                             RelativeSource="{RelativeSource AncestorType={x:Type local:DashboardView}}" />
+                                                </MultiBinding>
+                                            </DataTrigger.Binding>
+                                            <Setter Property="Background" Value="{StaticResource UiSelected}" />
+                                            <Setter Property="BorderBrush" Value="{StaticResource UiBronze}" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Border.Style>
                             <Grid>
-                                <Border CornerRadius="2" Margin="3" Background="{DynamicResource UiInset}">
-                                    <Border.Effect>
-                                        <DropShadowEffect ShadowDepth="1"/>
-                                    </Border.Effect>
-                                </Border>
-                                <Border CornerRadius="2" Margin="3" Background="{DynamicResource UiInset}">
-                                    <Grid>
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="*" />
-                                            <ColumnDefinition Width="Auto" />
-                                        </Grid.ColumnDefinitions>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
 
-                                        <TextBlock Grid.Column="0" Margin="2 2 2 2" TextTrimming="CharacterEllipsis" FontSize="15"
-                                                   Text="{Binding Path=Name}">
-                                            <TextBlock.InputBindings>
-                                                <MouseBinding Command="{Binding Path=DataContext.SetSelectedThumbnailEditCommand, RelativeSource={RelativeSource AncestorType={x:Type local:DashboardView}}}" CommandParameter="{Binding}" MouseAction="LeftClick" />
-                                                <MouseBinding Command="{Binding Path=DataContext.SetSelectedThumbnailEditToggleCommand, RelativeSource={RelativeSource AncestorType={x:Type local:DashboardView}}}" CommandParameter="{Binding}" MouseAction="RightClick" />
-                                            </TextBlock.InputBindings>
+                                <TextBlock Grid.Column="0" Margin="0,0,6,0" TextTrimming="CharacterEllipsis" FontSize="13" FontWeight="SemiBold"
+                                           VerticalAlignment="Center" Text="{Binding Path=Name}" ToolTip="{Binding Path=Name}">
+                                    <TextBlock.InputBindings>
+                                        <MouseBinding Command="{Binding Path=DataContext.SetSelectedThumbnailEditCommand, RelativeSource={RelativeSource AncestorType={x:Type local:DashboardView}}}" CommandParameter="{Binding}" MouseAction="LeftClick" />
+                                        <MouseBinding Command="{Binding Path=DataContext.SetSelectedThumbnailEditToggleCommand, RelativeSource={RelativeSource AncestorType={x:Type local:DashboardView}}}" CommandParameter="{Binding}" MouseAction="RightClick" />
+                                    </TextBlock.InputBindings>
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Foreground" Value="{StaticResource UiInk}" />
+                                            <Style.Triggers>
+                                                <DataTrigger Value="False" Binding="{Binding Path=IsEnabled}">
+                                                    <Setter Property="Foreground" Value="{StaticResource UiMuted}" />
+                                                </DataTrigger>
+                                                <DataTrigger Value="True">
+                                                    <DataTrigger.Binding>
+                                                        <MultiBinding Converter="{StaticResource ThumbnailRefEqualsMulti}">
+                                                            <Binding />
+                                                            <Binding Path="DataContext.SelectedThumbnailEdit"
+                                                                     RelativeSource="{RelativeSource AncestorType={x:Type local:DashboardView}}" />
+                                                        </MultiBinding>
+                                                    </DataTrigger.Binding>
+                                                    <Setter Property="Foreground" Value="{StaticResource UiFocus}" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
 
-                                            <TextBlock.Style>
-                                                <Style TargetType="TextBlock">
-                                                    <Setter Property="Background" Value="{DynamicResource UiSelected}" />
-                                                    <Setter Property="Foreground" Value="White" />
-                                                    <Style.Triggers>
-
-                                                        <DataTrigger Value="True" Binding="{Binding Path=IsEnabled}">
-                                                            <Setter Property="Background" Value="{DynamicResource UiInset}" />
-                                                        </DataTrigger>
-
-                                                        <DataTrigger Value="True">
-                                                            <DataTrigger.Binding>
-                                                                <MultiBinding Converter="{StaticResource ThumbnailRefEqualsMulti}">
-                                                                    <Binding />
-                                                                    <Binding Path="DataContext.SelectedThumbnailEdit"
-                                                                             RelativeSource="{RelativeSource AncestorType={x:Type local:DashboardView}}" />
-                                                                </MultiBinding>
-                                                            </DataTrigger.Binding>
-
-                                                            <Setter Property="Foreground" Value="Orange" />
-                                                        </DataTrigger>
-
-                                                    </Style.Triggers>
-                                                </Style>
-                                            </TextBlock.Style>
-                                        </TextBlock>
-
-                                        <Button Grid.Column="1" Width="20" BorderThickness="0" Padding="0 5 0 5"
-                                                HorizontalAlignment="Right" VerticalAlignment="Center"
-                                                Style="{StaticResource {x:Static ToolBar.ButtonStyleKey}}"
-                                                Command="{Binding Path=DataContext.RemoveThumbnailCommand, RelativeSource={RelativeSource AncestorType={x:Type local:DashboardView}}}" CommandParameter="{Binding}">
-                                            <iconPacks:PackIconMaterial Width="10" Height="10" Kind="CloseThick" />
-                                        </Button>
-                                    </Grid>
-                                </Border>
+                                <Button Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center"
+                                        Style="{StaticResource UiCompactActionButton}"
+                                        ToolTip="{loc:LocExtension rsTooltipRemove}"
+                                        AutomationProperties.Name="{loc:LocExtension rsTooltipRemove}"
+                                        Command="{Binding Path=DataContext.RemoveThumbnailCommand, RelativeSource={RelativeSource AncestorType={x:Type local:DashboardView}}}" CommandParameter="{Binding}">
+                                    <iconPacks:PackIconMaterial Width="11" Height="11" Kind="CloseThick" />
+                                </Button>
                             </Grid>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                    <ItemsControl.ItemsPanel>
-                        <ItemsPanelTemplate>
-                            <StackPanel />
-                        </ItemsPanelTemplate>
-                    </ItemsControl.ItemsPanel>
-                </ItemsControl>
-            </Border>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <StackPanel />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+            </ItemsControl>
         </ScrollViewer>
 
         <StackPanel Grid.Column="2" Grid.Row="0">
@@ -330,7 +342,8 @@
         <!-- Shown when no screenshot has been created yet -->
         <TextBlock Grid.Column="2" Grid.Row="1"
                    HorizontalAlignment="Center" VerticalAlignment="Center"
-                   TextAlignment="Center" TextWrapping="Wrap" FontSize="16"
+                   TextAlignment="Center" TextWrapping="Wrap" FontSize="14"
+                   Foreground="{StaticResource UiMuted}" Margin="20"
                    IsHitTestVisible="False"
                    Text="{loc:LocExtension rsMsgDashboardNoScreenshot}">
             <TextBlock.Style>

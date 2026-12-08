@@ -32,8 +32,8 @@
                 </DockPanel>
             </Border>
             <Grid>
-                <ListBox x:Name="TradeItems" ItemsSource="{Binding TradeItemsFiltered}" Background="Transparent" BorderThickness="0"
-                         ItemContainerStyle="{StaticResource UiJournalListItem}" VirtualizingPanel.VirtualizationMode="Recycling"
+                <ListBox x:Name="TradeItems" ItemsSource="{Binding TradeItemsFiltered}" Background="Transparent" BorderThickness="0" Padding="0,4"
+                         ItemContainerStyle="{StaticResource UiCatalogCardItem}" VirtualizingPanel.VirtualizationMode="Recycling"
                          ScrollViewer.HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="{loc:LocExtension rsCapTrading}">
                     <ListBox.Resources>
                         <DataTemplate DataType="{x:Type vmentities:TradeItemCurrent}">

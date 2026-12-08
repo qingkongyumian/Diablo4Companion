@@ -15,8 +15,9 @@
         <converters:ColorToSolidBrushConverter x:Key="ColorToSolidBrushConverter"/>
     </UserControl.Resources>
     <Grid>
-        <mah:MetroAnimatedSingleRowTabControl SelectedIndex="{Binding SelectedTabIndex}">
-            <TabItem Header="{loc:LocExtension rsCapLocal}">
+        <TabControl Style="{StaticResource UiNavigationTabs}" SelectedIndex="{Binding SelectedTabIndex}">
+            <TabItem Header="{loc:LocExtension rsCapLocal}" Style="{StaticResource UiNavigationTab}"
+                     Tag="{x:Static iconPacks:PackIconMaterialKind.Import}">
                 <StackPanel Orientation="Vertical" Margin="0 10 0 5" >
                     <StackPanel Orientation="Horizontal">
                         <ComboBox Width="125" Margin="0 0 1 0" HorizontalAlignment="Left" DisplayMemberPath="Name"
@@ -32,14 +33,15 @@
                             <iconPacks:PackIconMaterial Kind="DeleteOutline" />
                         </Button>
                     </StackPanel>
-                    <Button Grid.Row="1" Content="Done" Name="ButtonDone" HorizontalAlignment="Right" Margin="5"
+                    <Button Grid.Row="1" Content="{loc:LocExtension rsCapDone}" Name="ButtonDone" HorizontalAlignment="Right" Margin="5"
                             Command="{Binding ImportAffixPresetDoneCommand}" 
                             Click="ButtonDone_Click" 
-                            Style="{DynamicResource MahApps.Styles.Button.Dialogs}" />
+                            Style="{StaticResource UiPrimaryButton}" Tag="{x:Static iconPacks:PackIconMaterialKind.Check}" />
                 </StackPanel>
             </TabItem>
 
-            <TabItem Header="{loc:LocExtension rsCapMerge}">
+            <TabItem Header="{loc:LocExtension rsCapMerge}" Style="{StaticResource UiNavigationTab}"
+                     Tag="{x:Static iconPacks:PackIconMaterialKind.SelectionMultiple}">
                 <StackPanel Orientation="Vertical" Margin="0 10 0 5" >
                     <StackPanel Orientation="Horizontal">
                         <Label Content="{loc:LocExtension rsCapBuild1}" Width="60" />
@@ -90,21 +92,22 @@
 
                     </StackPanel>
                     <Button 
-                        Grid.Row="1" Content="Done" Name="ButtonDoneMerge" HorizontalAlignment="Right" Margin="5"              
+                        Grid.Row="1" Content="{loc:LocExtension rsCapDone}" Name="ButtonDoneMerge" HorizontalAlignment="Right" Margin="5"              
                         Command="{Binding ImportAffixPresetDoneCommand}" 
                         Click="ButtonDone_Click" 
-                        Style="{DynamicResource MahApps.Styles.Button.Dialogs}" />
+                        Style="{StaticResource UiPrimaryButton}" Tag="{x:Static iconPacks:PackIconMaterialKind.Check}" />
                 </StackPanel>
             </TabItem>
 
-            <TabItem Header="{loc:LocExtension rsCapD2Core}">
+            <TabItem Header="{loc:LocExtension rsCapD2Core}" Style="{StaticResource UiNavigationTab}"
+                     Tag="{x:Static iconPacks:PackIconMaterialKind.Web}">
                 <StackPanel Orientation="Vertical" Margin="0 10 0 5" >
                     <StackPanel Orientation="Horizontal">
                         <Grid>
                             <TextBox Name="TextBoxBuildIdD2Core" Grid.Row="0" Grid.Column="0" Text="{Binding BuildIdorUrlD2Core, UpdateSourceTrigger=PropertyChanged}" Width="250" HorizontalAlignment="Stretch" Margin="0 0 1 0" GotFocus="TextBoxBuildIdD2Core_GotFocus" LostFocus="TextBoxBuildIdD2Core_LostFocus"/>
-                            <TextBlock Name="TextBoxBuildIdD2CoreWatermark" Grid.Row="0" Grid.Column="0" Text="https://www.d2core.com/d4/builds" Width="250" HorizontalAlignment="Stretch" VerticalAlignment="Center" Margin="0 0 1 0" Padding="5 0 0 0" IsHitTestVisible="False" Foreground="DimGray" FontStyle="Italic"/>
+                            <TextBlock Name="TextBoxBuildIdD2CoreWatermark" Grid.Row="0" Grid.Column="0" Text="https://www.d2core.com/d4/builds" Width="250" HorizontalAlignment="Stretch" VerticalAlignment="Center" Margin="0 0 1 0" Padding="5 0 0 0" IsHitTestVisible="False" Foreground="{StaticResource UiMuted}"/>
                         </Grid>
-                        <Button Command="{Binding VisitD2CoreCommand}" BorderThickness="0" Margin="2 0 0 0" Padding="2 0 2 0" Style="{StaticResource {x:Static ToolBar.ButtonStyleKey}}" ToolTip="{loc:LocExtension rsTooltipD2CoreWeb}">
+                        <Button Command="{Binding VisitD2CoreCommand}" Margin="4,0,0,0" Style="{StaticResource UiCompactActionButton}" ToolTip="{loc:LocExtension rsTooltipD2CoreWeb}">
                             <iconPacks:PackIconMaterial Width="15" Height="15" Kind="Web" />
                         </Button>
                         <Label Margin="0 0 5 0" HorizontalAlignment="Right" VerticalAlignment="Center" ToolTip="{loc:LocExtension rsTooltipD2CoreImportHelp}">
@@ -114,7 +117,7 @@
 
                     <StackPanel Orientation="Horizontal">
                         <TextBox  Text="{Binding BuildIdD2Core, UpdateSourceTrigger=PropertyChanged}" Focusable="False"
-                                  Width="125" HorizontalAlignment="Stretch" VerticalAlignment="Center" Margin="0 0 1 0" IsReadOnly="True" Background="#666666"/>
+                                  Width="125" HorizontalAlignment="Stretch" VerticalAlignment="Center" Margin="0 0 1 0" IsReadOnly="True" Style="{StaticResource UiTextBox}"/>
                         <Button Command="{Binding AddD2CoreBuildCommand}" ToolTip="{loc:LocExtension rsTooltipAddD2CoreBuild}" Margin="0" Padding="4 0 4 0">
                             <iconPacks:PackIconMaterial Kind="Plus" />
                         </Button>
@@ -155,12 +158,7 @@
                                         <DataTemplate>
 
                                             <Grid>
-                                                <Border CornerRadius="2" Margin="3" Background="{DynamicResource UiInset}">
-                                                    <Border.Effect>
-                                                        <DropShadowEffect ShadowDepth="1"/>
-                                                    </Border.Effect>
-                                                </Border>
-                                                <Border CornerRadius="2" Margin="3" Background="{DynamicResource UiInset}">
+                                                <Border CornerRadius="1" Margin="0,0,0,4" Padding="4,2" Background="{StaticResource UiInset}" BorderBrush="{StaticResource UiBorder}" BorderThickness="1">
                                                     <Grid>
                                                         <Grid.ColumnDefinitions>
                                                             <ColumnDefinition Width="*" />
@@ -186,17 +184,17 @@
                                                              </TextBlock.InputBindings>
                                                         </TextBlock>    
 
-                                                        <Button Grid.Column="1" BorderThickness="0" Padding="2 0 2 0" Style="{StaticResource {x:Static ToolBar.ButtonStyleKey}}" ToolTip="{loc:LocExtension rsTooltipUpdate}"
+                                                        <Button Grid.Column="1" Margin="2,0,0,0" Style="{StaticResource UiCompactActionButton}" ToolTip="{loc:LocExtension rsTooltipUpdate}"
                                                                 Command="{Binding Path=DataContext.UpdateD2CoreBuildCommand, RelativeSource={RelativeSource AncestorType={x:Type local:ImportAffixPresetView}}}" CommandParameter="{Binding}">
                                                             <iconPacks:PackIconMaterial Width="15" Height="15" Kind="Refresh" />
                                                         </Button>
 
-                                                        <Button Grid.Column="2" BorderThickness="0" Padding="2 0 2 0" Style="{StaticResource {x:Static ToolBar.ButtonStyleKey}}" ToolTip="{loc:LocExtension rsTooltipD2CoreWeb}"
+                                                        <Button Grid.Column="2" Margin="2,0,0,0" Style="{StaticResource UiCompactActionButton}" ToolTip="{loc:LocExtension rsTooltipD2CoreWeb}"
                                                                 Command="{Binding Path=DataContext.WebD2CoreBuildCommand, RelativeSource={RelativeSource AncestorType={x:Type local:ImportAffixPresetView}}}" CommandParameter="{Binding}">
                                                             <iconPacks:PackIconMaterial Width="15" Height="15" Kind="Web" />
                                                         </Button>
 
-                                                        <Button Grid.Column="3" BorderThickness="0" Padding="2 0 2 0" Style="{StaticResource {x:Static ToolBar.ButtonStyleKey}}" ToolTip="{loc:LocExtension rsTooltipRemove}"
+                                                        <Button Grid.Column="3" Margin="2,0,0,0" Style="{StaticResource UiCompactActionButton}" ToolTip="{loc:LocExtension rsTooltipRemove}"
                                                                 Command="{Binding Path=DataContext.RemoveD2CoreBuildCommand, RelativeSource={RelativeSource AncestorType={x:Type local:ImportAffixPresetView}}}" CommandParameter="{Binding}">
                                                             <iconPacks:PackIconMaterial Width="15" Height="15" Kind="CloseThick" />
                                                         </Button>
@@ -222,12 +220,7 @@
                                         <DataTemplate>
 
                                             <Grid>
-                                                <Border CornerRadius="2" Margin="3" Background="{DynamicResource UiInset}">
-                                                    <Border.Effect>
-                                                        <DropShadowEffect ShadowDepth="1"/>
-                                                    </Border.Effect>
-                                                </Border>
-                                                <Border CornerRadius="2" Margin="3" Background="{DynamicResource UiInset}">
+                                                <Border CornerRadius="1" Margin="0,0,0,4" Padding="4,2" Background="{StaticResource UiInset}" BorderBrush="{StaticResource UiBorder}" BorderThickness="1">
                                                     <Grid>
                                                         <Grid.ColumnDefinitions>
                                                             <ColumnDefinition Width="*" />
@@ -239,7 +232,7 @@
                                                                    ToolTip="{Binding Path=Name}" >
                                                         </TextBlock>
 
-                                                        <Button Grid.Column="1" BorderThickness="0" Style="{StaticResource {x:Static ToolBar.ButtonStyleKey}}" ToolTip="{loc:LocExtension rsTooltipAdd}"
+                                                        <Button Grid.Column="1" Margin="2,0,0,0" Style="{StaticResource UiCompactActionButton}" ToolTip="{loc:LocExtension rsTooltipAdd}"
                                                                 Command="{Binding Path=DataContext.AddD2CoreBuildAsPresetCommand, RelativeSource={RelativeSource AncestorType={x:Type local:ImportAffixPresetView}}}" CommandParameter="{Binding}">
                                                             <iconPacks:PackIconMaterial Width="15" Height="15" Kind="PlusThick" />
                                                         </Button>
@@ -261,18 +254,19 @@
                     <Button Content="{loc:LocExtension rsCapDone}" Name="ButtonDoneD2Core" HorizontalAlignment="Right" Margin="5"    
                             Command="{Binding ImportAffixPresetDoneCommand}" 
                             Click="ButtonDone_Click" 
-                            Style="{DynamicResource MahApps.Styles.Button.Dialogs}" />
+                            Style="{StaticResource UiPrimaryButton}" Tag="{x:Static iconPacks:PackIconMaterialKind.Check}" />
                 </StackPanel>
             </TabItem>
             
-            <TabItem Header="{loc:LocExtension rsCapD4Builds}">
+            <TabItem Header="{loc:LocExtension rsCapD4Builds}" Style="{StaticResource UiNavigationTab}"
+                     Tag="{x:Static iconPacks:PackIconMaterialKind.Web}">
                 <StackPanel Orientation="Vertical" Margin="0 10 0 5" >
                     <StackPanel Orientation="Horizontal">
                         <Grid>
                             <TextBox Name="TextBoxBuildIdD4Builds" Grid.Row="0" Grid.Column="0" Text="{Binding BuildIdorUrlD4Builds, UpdateSourceTrigger=PropertyChanged}" Width="250" HorizontalAlignment="Stretch" Margin="0 0 1 0" GotFocus="TextBoxBuildIdD4Builds_GotFocus" LostFocus="TextBoxBuildIdD4Builds_LostFocus"/>
-                            <TextBlock Name="TextBoxBuildIdD4BuildsWatermark" Grid.Row="0" Grid.Column="0" Text="e.g. 660881f7-cb6a-4162-be62-29f0afeb37bf" Width="250" HorizontalAlignment="Stretch" VerticalAlignment="Center" Margin="0 0 1 0" Padding="5 0 0 0" IsHitTestVisible="False" Foreground="DimGray" FontStyle="Italic"/>
+                            <TextBlock Name="TextBoxBuildIdD4BuildsWatermark" Grid.Row="0" Grid.Column="0" Text="e.g. 660881f7-cb6a-4162-be62-29f0afeb37bf" Width="250" HorizontalAlignment="Stretch" VerticalAlignment="Center" Margin="0 0 1 0" Padding="5 0 0 0" IsHitTestVisible="False" Foreground="{StaticResource UiMuted}"/>
                         </Grid>
-                        <Button Command="{Binding VisitD4BuildsCommand}" BorderThickness="0" Margin="2 0 0 0" Padding="2 0 2 0" Style="{StaticResource {x:Static ToolBar.ButtonStyleKey}}" ToolTip="{loc:LocExtension rsTooltipD4BuildsWeb}">
+                        <Button Command="{Binding VisitD4BuildsCommand}" Margin="4,0,0,0" Style="{StaticResource UiCompactActionButton}" ToolTip="{loc:LocExtension rsTooltipD4BuildsWeb}">
                             <iconPacks:PackIconMaterial Width="15" Height="15" Kind="Web" />
                         </Button>
                         <Label Margin="0 0 5 0" HorizontalAlignment="Right" VerticalAlignment="Center" ToolTip="{loc:LocExtension rsTooltipD4BuildsImportHelp}">
@@ -282,7 +276,7 @@
 
                     <StackPanel Orientation="Horizontal">
                         <TextBox Text="{Binding BuildIdD4Builds, UpdateSourceTrigger=PropertyChanged}" Focusable="False"
-                                 Width="250" HorizontalAlignment="Stretch" VerticalAlignment="Center" Margin="0 0 1 0" IsReadOnly="True" Background="#666666"/>
+                                 Width="250" HorizontalAlignment="Stretch" VerticalAlignment="Center" Margin="0 0 1 0" IsReadOnly="True" Style="{StaticResource UiTextBox}"/>
                         <Button Command="{Binding AddD4BuildsBuildCommand}" ToolTip="{loc:LocExtension rsTooltipAddD4BuildsBuild}" Margin="0" Padding="4 0 4 0" >
                             <iconPacks:PackIconMaterial Kind="Plus" Margin="0" Padding="0" />
                         </Button>
@@ -323,12 +317,7 @@
                                         <DataTemplate>
 
                                             <Grid>
-                                                <Border CornerRadius="2" Margin="3" Background="{DynamicResource UiInset}">
-                                                    <Border.Effect>
-                                                        <DropShadowEffect ShadowDepth="1"/>
-                                                    </Border.Effect>
-                                                </Border>
-                                                <Border CornerRadius="2" Margin="3" Background="{DynamicResource UiInset}">
+                                                <Border CornerRadius="1" Margin="0,0,0,4" Padding="4,2" Background="{StaticResource UiInset}" BorderBrush="{StaticResource UiBorder}" BorderThickness="1">
                                                     <Grid>
                                                         <Grid.ColumnDefinitions>
                                                             <ColumnDefinition Width="*" />
@@ -354,17 +343,17 @@
                                                             </TextBlock.InputBindings>
                                                         </TextBlock>
 
-                                                        <Button Grid.Column="1" BorderThickness="0" Padding="2 0 2 0" Style="{StaticResource {x:Static ToolBar.ButtonStyleKey}}" ToolTip="{loc:LocExtension rsTooltipUpdate}"
+                                                        <Button Grid.Column="1" Margin="2,0,0,0" Style="{StaticResource UiCompactActionButton}" ToolTip="{loc:LocExtension rsTooltipUpdate}"
                                                                 Command="{Binding Path=DataContext.UpdateD4BuildsBuildCommand, RelativeSource={RelativeSource AncestorType={x:Type local:ImportAffixPresetView}}}" CommandParameter="{Binding}">
                                                             <iconPacks:PackIconMaterial Width="15" Height="15" Kind="Refresh" />
                                                         </Button>
 
-                                                        <Button Grid.Column="2" BorderThickness="0" Padding="2 0 2 0" Style="{StaticResource {x:Static ToolBar.ButtonStyleKey}}" ToolTip="{loc:LocExtension rsTooltipD4BuildsWeb}"
+                                                        <Button Grid.Column="2" Margin="2,0,0,0" Style="{StaticResource UiCompactActionButton}" ToolTip="{loc:LocExtension rsTooltipD4BuildsWeb}"
                                                                 Command="{Binding Path=DataContext.WebD4BuildsBuildCommand, RelativeSource={RelativeSource AncestorType={x:Type local:ImportAffixPresetView}}}" CommandParameter="{Binding}">
                                                             <iconPacks:PackIconMaterial Width="15" Height="15" Kind="Web" />
                                                         </Button>
 
-                                                        <Button Grid.Column="3" BorderThickness="0" Padding="2 0 2 0" Style="{StaticResource {x:Static ToolBar.ButtonStyleKey}}" ToolTip="{loc:LocExtension rsTooltipRemove}"
+                                                        <Button Grid.Column="3" Margin="2,0,0,0" Style="{StaticResource UiCompactActionButton}" ToolTip="{loc:LocExtension rsTooltipRemove}"
                                                                 Command="{Binding Path=DataContext.RemoveD4BuildsBuildCommand, RelativeSource={RelativeSource AncestorType={x:Type local:ImportAffixPresetView}}}" CommandParameter="{Binding}">
                                                             <iconPacks:PackIconMaterial Width="15" Height="15" Kind="CloseThick" />
                                                         </Button>
@@ -390,12 +379,7 @@
                                         <DataTemplate>
 
                                             <Grid>
-                                                <Border CornerRadius="2" Margin="3" Background="{DynamicResource UiInset}">
-                                                    <Border.Effect>
-                                                        <DropShadowEffect ShadowDepth="1"/>
-                                                    </Border.Effect>
-                                                </Border>
-                                                <Border CornerRadius="2" Margin="3" Background="{DynamicResource UiInset}">
+                                                <Border CornerRadius="1" Margin="0,0,0,4" Padding="4,2" Background="{StaticResource UiInset}" BorderBrush="{StaticResource UiBorder}" BorderThickness="1">
                                                     <Grid>
                                                         <Grid.ColumnDefinitions>
                                                             <ColumnDefinition Width="*" />
@@ -407,7 +391,7 @@
                                                                    ToolTip="{Binding Path=Name}" >
                                                         </TextBlock>
 
-                                                        <Button Grid.Column="1" BorderThickness="0" Style="{StaticResource {x:Static ToolBar.ButtonStyleKey}}" ToolTip="{loc:LocExtension rsTooltipAdd}"
+                                                        <Button Grid.Column="1" Margin="2,0,0,0" Style="{StaticResource UiCompactActionButton}" ToolTip="{loc:LocExtension rsTooltipAdd}"
                                                                 Command="{Binding Path=DataContext.AddD4BuildsBuildAsPresetCommand, RelativeSource={RelativeSource AncestorType={x:Type local:ImportAffixPresetView}}}" CommandParameter="{Binding}">
                                                             <iconPacks:PackIconMaterial Width="15" Height="15" Kind="PlusThick" />
                                                         </Button>
@@ -430,21 +414,22 @@
                     <Button Content="{loc:LocExtension rsCapDone}" Name="ButtonDoneD4Builds" HorizontalAlignment="Right" Margin="5"    
                             Command="{Binding ImportAffixPresetDoneCommand}" 
                             Click="ButtonDone_Click" 
-                            Style="{DynamicResource MahApps.Styles.Button.Dialogs}" />
+                            Style="{StaticResource UiPrimaryButton}" Tag="{x:Static iconPacks:PackIconMaterialKind.Check}" />
                 </StackPanel>
             </TabItem>
 
-            <TabItem Header="{loc:LocExtension rsCapInfinityBuilds}">
+            <TabItem Header="{loc:LocExtension rsCapInfinityBuilds}" Style="{StaticResource UiNavigationTab}"
+                     Tag="{x:Static iconPacks:PackIconMaterialKind.Web}">
                 <StackPanel Orientation="Vertical" Margin="0 10 0 5" >
                     <StackPanel Orientation="Horizontal">
                         <Grid>
                             <TextBox Name="TextBoxBuildIdInfinityBuilds" Grid.Row="0" Grid.Column="0" Text="{Binding BuildUrlInfinityBuilds, UpdateSourceTrigger=PropertyChanged}" Width="250" HorizontalAlignment="Stretch" Margin="0 0 1 0" GotFocus="TextBoxBuildIdInfinityBuilds_GotFocus" LostFocus="TextBoxBuildIdInfinityBuilds_LostFocus"/>
-                            <TextBlock Name="TextBoxBuildIdInfinityBuildsWatermark" Grid.Row="0" Grid.Column="0" Text="e.g. https://infinitybuilds.gg/en/builds/pestilent-swarmskuna-spiritborn-vAB2c3aMt2" Width="250" HorizontalAlignment="Stretch" VerticalAlignment="Center" Margin="0 0 1 0" Padding="5 0 0 0" IsHitTestVisible="False" Foreground="DimGray" FontStyle="Italic"/>
+                            <TextBlock Name="TextBoxBuildIdInfinityBuildsWatermark" Grid.Row="0" Grid.Column="0" Text="e.g. https://infinitybuilds.gg/en/builds/pestilent-swarmskuna-spiritborn-vAB2c3aMt2" Width="250" HorizontalAlignment="Stretch" VerticalAlignment="Center" Margin="0 0 1 0" Padding="5 0 0 0" IsHitTestVisible="False" Foreground="{StaticResource UiMuted}"/>
                         </Grid>
                         <Button Command="{Binding AddInfinityBuildsBuildCommand}" ToolTip="{loc:LocExtension rsTooltipAddInfinityBuildsBuild}" Margin="0" Padding="4 0 4 0">
                             <iconPacks:PackIconMaterial Kind="Plus" />
                         </Button>
-                        <Button Command="{Binding VisitInfinityBuildsCommand}" BorderThickness="0" Margin="2 0 0 0" Padding="2 0 2 0" Style="{StaticResource {x:Static ToolBar.ButtonStyleKey}}" ToolTip="{loc:LocExtension rsTooltipInfinityBuildsWeb}">
+                        <Button Command="{Binding VisitInfinityBuildsCommand}" Margin="4,0,0,0" Style="{StaticResource UiCompactActionButton}" ToolTip="{loc:LocExtension rsTooltipInfinityBuildsWeb}">
                             <iconPacks:PackIconMaterial Width="15" Height="15" Kind="Web" />
                         </Button>
                         <Label Margin="0 0 5 0" HorizontalAlignment="Right" VerticalAlignment="Center" ToolTip="{loc:LocExtension rsTooltipInfinityBuildsImportHelp}">
@@ -497,12 +482,7 @@
                                         <DataTemplate>
 
                                             <Grid>
-                                                <Border CornerRadius="2" Margin="3" Background="{DynamicResource UiInset}">
-                                                    <Border.Effect>
-                                                        <DropShadowEffect ShadowDepth="1"/>
-                                                    </Border.Effect>
-                                                </Border>
-                                                <Border CornerRadius="2" Margin="3" Background="{DynamicResource UiInset}">
+                                                <Border CornerRadius="1" Margin="0,0,0,4" Padding="4,2" Background="{StaticResource UiInset}" BorderBrush="{StaticResource UiBorder}" BorderThickness="1">
                                                     <Grid>
                                                         <Grid.ColumnDefinitions>
                                                             <ColumnDefinition Width="*" />
@@ -527,17 +507,17 @@
                                                                 <MouseBinding Command="{Binding Path=DataContext.SelectInfinityBuildsBuildCommand, RelativeSource={RelativeSource AncestorType={x:Type local:ImportAffixPresetView}}}" CommandParameter="{Binding}" MouseAction="LeftClick" />
                                                             </TextBlock.InputBindings>
                                                         </TextBlock>
-                                                        <Button Grid.Column="1" BorderThickness="0" Padding="2 0 2 0" Style="{StaticResource {x:Static ToolBar.ButtonStyleKey}}" ToolTip="{loc:LocExtension rsTooltipUpdate}"
+                                                        <Button Grid.Column="1" Margin="2,0,0,0" Style="{StaticResource UiCompactActionButton}" ToolTip="{loc:LocExtension rsTooltipUpdate}"
                                                                 Command="{Binding Path=DataContext.UpdateInfinityBuildsBuildCommand, RelativeSource={RelativeSource AncestorType={x:Type local:ImportAffixPresetView}}}" CommandParameter="{Binding}">
                                                             <iconPacks:PackIconMaterial Width="15" Height="15" Kind="Refresh" />
                                                         </Button>
 
-                                                        <Button Grid.Column="2" BorderThickness="0" Padding="2 0 2 0" Style="{StaticResource {x:Static ToolBar.ButtonStyleKey}}" ToolTip="{loc:LocExtension rsTooltipInfinityBuildsWeb}"
+                                                        <Button Grid.Column="2" Margin="2,0,0,0" Style="{StaticResource UiCompactActionButton}" ToolTip="{loc:LocExtension rsTooltipInfinityBuildsWeb}"
                                                                 Command="{Binding Path=DataContext.WebInfinityBuildsBuildCommand, RelativeSource={RelativeSource AncestorType={x:Type local:ImportAffixPresetView}}}" CommandParameter="{Binding}">
                                                             <iconPacks:PackIconMaterial Width="15" Height="15" Kind="Web" />
                                                         </Button>
 
-                                                        <Button Grid.Column="3" BorderThickness="0" Padding="2 0 2 0" Style="{StaticResource {x:Static ToolBar.ButtonStyleKey}}" ToolTip="{loc:LocExtension rsTooltipRemove}"
+                                                        <Button Grid.Column="3" Margin="2,0,0,0" Style="{StaticResource UiCompactActionButton}" ToolTip="{loc:LocExtension rsTooltipRemove}"
                                                                 Command="{Binding Path=DataContext.RemoveInfinityBuildsBuildCommand, RelativeSource={RelativeSource AncestorType={x:Type local:ImportAffixPresetView}}}" CommandParameter="{Binding}">
                                                             <iconPacks:PackIconMaterial Width="15" Height="15" Kind="CloseThick" />
                                                         </Button>
@@ -563,12 +543,7 @@
                                         <DataTemplate>
 
                                             <Grid>
-                                                <Border CornerRadius="2" Margin="3" Background="{DynamicResource UiInset}">
-                                                    <Border.Effect>
-                                                        <DropShadowEffect ShadowDepth="1"/>
-                                                    </Border.Effect>
-                                                </Border>
-                                                <Border CornerRadius="2" Margin="3" Background="{DynamicResource UiInset}">
+                                                <Border CornerRadius="1" Margin="0,0,0,4" Padding="4,2" Background="{StaticResource UiInset}" BorderBrush="{StaticResource UiBorder}" BorderThickness="1">
                                                     <Grid>
                                                         <Grid.ColumnDefinitions>
                                                             <ColumnDefinition Width="*" />
@@ -580,7 +555,7 @@
                                                                    ToolTip="{Binding Path=Name}" >
                                                         </TextBlock>
 
-                                                        <Button Grid.Column="1" BorderThickness="0" Style="{StaticResource {x:Static ToolBar.ButtonStyleKey}}" ToolTip="{loc:LocExtension rsTooltipAdd}"
+                                                        <Button Grid.Column="1" Margin="2,0,0,0" Style="{StaticResource UiCompactActionButton}" ToolTip="{loc:LocExtension rsTooltipAdd}"
                                                                 Command="{Binding Path=DataContext.AddInfinityBuildsBuildAsPresetCommand, RelativeSource={RelativeSource AncestorType={x:Type local:ImportAffixPresetView}}}" CommandParameter="{Binding}">
                                                             <iconPacks:PackIconMaterial Width="15" Height="15" Kind="PlusThick" />
                                                         </Button>
@@ -602,18 +577,19 @@
                     <Button Content="{loc:LocExtension rsCapDone}" Name="ButtonDoneInfinityBuilds" HorizontalAlignment="Right" Margin="5"    
                             Command="{Binding ImportAffixPresetDoneCommand}" 
                             Click="ButtonDone_Click" 
-                            Style="{DynamicResource MahApps.Styles.Button.Dialogs}" />
+                            Style="{StaticResource UiPrimaryButton}" Tag="{x:Static iconPacks:PackIconMaterialKind.Check}" />
                 </StackPanel>
             </TabItem>
 
-            <TabItem Header="{loc:LocExtension rsCapMaxroll}">
+            <TabItem Header="{loc:LocExtension rsCapMaxroll}" Style="{StaticResource UiNavigationTab}"
+                     Tag="{x:Static iconPacks:PackIconMaterialKind.Web}">
                 <StackPanel Orientation="Vertical" Margin="0 10 0 5" >
                     <StackPanel Orientation="Horizontal">
                         <Grid>
                             <TextBox Name="TextBoxBuildIdMaxroll" Grid.Row="0" Grid.Column="0" Text="{Binding BuildIdorUrlMaxroll, UpdateSourceTrigger=PropertyChanged}" Width="250" HorizontalAlignment="Stretch" Margin="0 0 1 0" GotFocus="TextBoxBuildIdMaxroll_GotFocus" LostFocus="TextBoxBuildIdMaxroll_LostFocus"/>
-                            <TextBlock Name="TextBoxBuildIdMaxrollWatermark" Grid.Row="0" Grid.Column="0" Text="e.g. t3jx0916" Width="250" HorizontalAlignment="Stretch" VerticalAlignment="Center" Margin="0 0 1 0" Padding="5 0 0 0" IsHitTestVisible="False" Foreground="DimGray" FontStyle="Italic"/>
+                            <TextBlock Name="TextBoxBuildIdMaxrollWatermark" Grid.Row="0" Grid.Column="0" Text="e.g. t3jx0916" Width="250" HorizontalAlignment="Stretch" VerticalAlignment="Center" Margin="0 0 1 0" Padding="5 0 0 0" IsHitTestVisible="False" Foreground="{StaticResource UiMuted}"/>
                         </Grid>
-                        <Button Command="{Binding VisitMaxrollCommand}" BorderThickness="0" Margin="2 0 0 0" Padding="2 0 2 0" Style="{StaticResource {x:Static ToolBar.ButtonStyleKey}}" ToolTip="{loc:LocExtension rsTooltipMaxrollWeb}">
+                        <Button Command="{Binding VisitMaxrollCommand}" Margin="4,0,0,0" Style="{StaticResource UiCompactActionButton}" ToolTip="{loc:LocExtension rsTooltipMaxrollWeb}">
                             <iconPacks:PackIconMaterial Width="15" Height="15" Kind="Web" />
                         </Button>
                         <Label Margin="0 0 5 0" HorizontalAlignment="Right" VerticalAlignment="Center" ToolTip="{loc:LocExtension rsTooltipMaxrollImportHelp}">
@@ -623,7 +599,7 @@
 
                     <StackPanel Orientation="Horizontal">
                         <TextBox  Text="{Binding BuildIdMaxroll, UpdateSourceTrigger=PropertyChanged}" Focusable="False"
-                                  Width="125" HorizontalAlignment="Stretch" VerticalAlignment="Center" Margin="0 0 1 0" IsReadOnly="True" Background="#666666"/>
+                                  Width="125" HorizontalAlignment="Stretch" VerticalAlignment="Center" Margin="0 0 1 0" IsReadOnly="True" Style="{StaticResource UiTextBox}"/>
                         <Button Command="{Binding AddMaxrollBuildCommand}" ToolTip="{loc:LocExtension rsTooltipAddMaxrollBuild}" Margin="0" Padding="4 0 4 0">
                             <iconPacks:PackIconMaterial Kind="Plus" />
                         </Button>
@@ -664,12 +640,7 @@
                                         <DataTemplate>
 
                                             <Grid>
-                                                <Border CornerRadius="2" Margin="3" Background="{DynamicResource UiInset}">
-                                                    <Border.Effect>
-                                                        <DropShadowEffect ShadowDepth="1"/>
-                                                    </Border.Effect>
-                                                </Border>
-                                                <Border CornerRadius="2" Margin="3" Background="{DynamicResource UiInset}">
+                                                <Border CornerRadius="1" Margin="0,0,0,4" Padding="4,2" Background="{StaticResource UiInset}" BorderBrush="{StaticResource UiBorder}" BorderThickness="1">
                                                     <Grid>
                                                         <Grid.ColumnDefinitions>
                                                             <ColumnDefinition Width="*" />
@@ -695,17 +666,17 @@
                                                             </TextBlock.InputBindings>
                                                         </TextBlock>
 
-                                                        <Button Grid.Column="1" BorderThickness="0" Padding="2 0 2 0" Style="{StaticResource {x:Static ToolBar.ButtonStyleKey}}" ToolTip="{loc:LocExtension rsTooltipUpdate}"
+                                                        <Button Grid.Column="1" Margin="2,0,0,0" Style="{StaticResource UiCompactActionButton}" ToolTip="{loc:LocExtension rsTooltipUpdate}"
                                                                 Command="{Binding Path=DataContext.UpdateMaxrollBuildCommand, RelativeSource={RelativeSource AncestorType={x:Type local:ImportAffixPresetView}}}" CommandParameter="{Binding}">
                                                             <iconPacks:PackIconMaterial Width="15" Height="15" Kind="Refresh" />
                                                         </Button>
 
-                                                        <Button Grid.Column="2" BorderThickness="0" Padding="2 0 2 0" Style="{StaticResource {x:Static ToolBar.ButtonStyleKey}}" ToolTip="{loc:LocExtension rsTooltipMaxrollWeb}"
+                                                        <Button Grid.Column="2" Margin="2,0,0,0" Style="{StaticResource UiCompactActionButton}" ToolTip="{loc:LocExtension rsTooltipMaxrollWeb}"
                                                                 Command="{Binding Path=DataContext.WebMaxrollBuildCommand, RelativeSource={RelativeSource AncestorType={x:Type local:ImportAffixPresetView}}}" CommandParameter="{Binding}">
                                                             <iconPacks:PackIconMaterial Width="15" Height="15" Kind="Web" />
                                                         </Button>
 
-                                                        <Button Grid.Column="3" BorderThickness="0" Padding="2 0 2 0" Style="{StaticResource {x:Static ToolBar.ButtonStyleKey}}" ToolTip="{loc:LocExtension rsTooltipRemove}"
+                                                        <Button Grid.Column="3" Margin="2,0,0,0" Style="{StaticResource UiCompactActionButton}" ToolTip="{loc:LocExtension rsTooltipRemove}"
                                                                 Command="{Binding Path=DataContext.RemoveMaxrollBuildCommand, RelativeSource={RelativeSource AncestorType={x:Type local:ImportAffixPresetView}}}" CommandParameter="{Binding}">
                                                             <iconPacks:PackIconMaterial Width="15" Height="15" Kind="CloseThick" />
                                                         </Button>
@@ -731,12 +702,7 @@
                                         <DataTemplate>
 
                                             <Grid>
-                                                <Border CornerRadius="2" Margin="3" Background="{DynamicResource UiInset}">
-                                                    <Border.Effect>
-                                                        <DropShadowEffect ShadowDepth="1"/>
-                                                    </Border.Effect>
-                                                </Border>
-                                                <Border CornerRadius="2" Margin="3" Background="{DynamicResource UiInset}">
+                                                <Border CornerRadius="1" Margin="0,0,0,4" Padding="4,2" Background="{StaticResource UiInset}" BorderBrush="{StaticResource UiBorder}" BorderThickness="1">
                                                     <Grid>
                                                         <Grid.ColumnDefinitions>
                                                             <ColumnDefinition Width="*" />
@@ -748,7 +714,7 @@
                                                                    ToolTip="{Binding Path=Name}" >
                                                         </TextBlock>
 
-                                                        <Button Grid.Column="1" BorderThickness="0" Style="{StaticResource {x:Static ToolBar.ButtonStyleKey}}" ToolTip="{loc:LocExtension rsTooltipAdd}"
+                                                        <Button Grid.Column="1" Margin="2,0,0,0" Style="{StaticResource UiCompactActionButton}" ToolTip="{loc:LocExtension rsTooltipAdd}"
                                                                 Command="{Binding Path=DataContext.AddMaxrollBuildAsPresetCommand, RelativeSource={RelativeSource AncestorType={x:Type local:ImportAffixPresetView}}}" CommandParameter="{Binding}">
                                                             <iconPacks:PackIconMaterial Width="15" Height="15" Kind="PlusThick" />
                                                         </Button>
@@ -770,21 +736,22 @@
                     <Button Content="{loc:LocExtension rsCapDone}" Name="ButtonDoneMaxroll" HorizontalAlignment="Right" Margin="5"    
                             Command="{Binding ImportAffixPresetDoneCommand}" 
                             Click="ButtonDone_Click" 
-                            Style="{DynamicResource MahApps.Styles.Button.Dialogs}" />
+                            Style="{StaticResource UiPrimaryButton}" Tag="{x:Static iconPacks:PackIconMaterialKind.Check}" />
                 </StackPanel>
             </TabItem>
 
-            <TabItem Header="{loc:LocExtension rsCapMobalytics}" Visibility="Visible">
+            <TabItem Header="{loc:LocExtension rsCapMobalytics}" Style="{StaticResource UiNavigationTab}"
+                     Tag="{x:Static iconPacks:PackIconMaterialKind.Web}" Visibility="Visible">
                 <StackPanel Orientation="Vertical" Margin="0 10 0 5" >
                     <StackPanel Orientation="Horizontal">
                         <Grid>
                             <TextBox Name="TextBoxBuildIdMobalytics" Grid.Row="0" Grid.Column="0" Text="{Binding BuildIdMobalytics, UpdateSourceTrigger=PropertyChanged}" Width="250" HorizontalAlignment="Stretch" Margin="0 0 1 0" GotFocus="TextBoxBuildIdMobalytics_GotFocus" LostFocus="TextBoxBuildIdMobalytics_LostFocus" TextChanged="TextBoxBuildIdMobalytics_TextChanged" />
-                            <TextBlock Name="TextBoxBuildIdMobalyticsWatermark" Grid.Row="0" Grid.Column="0" Text="https://mobalytics.gg/" Width="250" HorizontalAlignment="Stretch" VerticalAlignment="Center" Margin="0 0 1 0" Padding="5 0 0 0" IsHitTestVisible="False" Foreground="DimGray" FontStyle="Italic"/>
+                            <TextBlock Name="TextBoxBuildIdMobalyticsWatermark" Grid.Row="0" Grid.Column="0" Text="https://mobalytics.gg/" Width="250" HorizontalAlignment="Stretch" VerticalAlignment="Center" Margin="0 0 1 0" Padding="5 0 0 0" IsHitTestVisible="False" Foreground="{StaticResource UiMuted}"/>
                         </Grid>
                         <Button Command="{Binding AddMobalyticsBuildCommand}" ToolTip="{loc:LocExtension rsTooltipAddMobalyticsBuild}" Margin="0" Padding="4 0 4 0">
                             <iconPacks:PackIconMaterial Kind="Plus" />
                         </Button>
-                        <Button Command="{Binding VisitMobalyticsCommand}" BorderThickness="0" Margin="2 0 0 0" Padding="2 0 2 0" Style="{StaticResource {x:Static ToolBar.ButtonStyleKey}}" ToolTip="{loc:LocExtension rsTooltipMobalyticsWeb}">
+                        <Button Command="{Binding VisitMobalyticsCommand}" Margin="4,0,0,0" Style="{StaticResource UiCompactActionButton}" ToolTip="{loc:LocExtension rsTooltipMobalyticsWeb}">
                             <iconPacks:PackIconMaterial Width="15" Height="15" Kind="Web" />
                         </Button>
                         <Label Margin="0 0 5 0" HorizontalAlignment="Right" VerticalAlignment="Center" ToolTip="{loc:LocExtension rsTooltipMobalyticsImportHelp}">
@@ -823,8 +790,8 @@
                             <iconPacks:PackIconMaterial Kind="InformationOutline" Width="16" Height="16"/>
                         </Label>
                     </StackPanel>
-                    <mah:MetroAnimatedSingleRowTabControl SelectedIndex="{Binding SelectedTabIndexMobalytics}">
-                        <TabItem Header="Builds">
+                    <TabControl Style="{StaticResource UiNavigationTabs}" SelectedIndex="{Binding SelectedTabIndexMobalytics}">
+                        <TabItem Header="{loc:LocExtension rsLootChecklistPreset}" Style="{StaticResource UiNavigationTab}">
                             <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="250" />
@@ -837,12 +804,7 @@
                                                 <DataTemplate>
 
                                                     <Grid>
-                                                        <Border CornerRadius="2" Margin="3" Background="{DynamicResource UiInset}">
-                                                            <Border.Effect>
-                                                                <DropShadowEffect ShadowDepth="1"/>
-                                                            </Border.Effect>
-                                                        </Border>
-                                                        <Border CornerRadius="2" Margin="3" Background="{DynamicResource UiInset}">
+                                                        <Border CornerRadius="1" Margin="0,0,0,4" Padding="4,2" Background="{StaticResource UiInset}" BorderBrush="{StaticResource UiBorder}" BorderThickness="1">
                                                             <Grid>
                                                                 <Grid.ColumnDefinitions>
                                                                     <ColumnDefinition Width="*" />
@@ -868,17 +830,17 @@
                                                                     </TextBlock.InputBindings>
                                                                 </TextBlock>
 
-                                                                <Button Grid.Column="1" BorderThickness="0" Padding="2 0 2 0" Style="{StaticResource {x:Static ToolBar.ButtonStyleKey}}" ToolTip="{loc:LocExtension rsTooltipUpdate}"
+                                                                <Button Grid.Column="1" Margin="2,0,0,0" Style="{StaticResource UiCompactActionButton}" ToolTip="{loc:LocExtension rsTooltipUpdate}"
                                                                         Command="{Binding Path=DataContext.UpdateMobalyticsBuildCommand, RelativeSource={RelativeSource AncestorType={x:Type local:ImportAffixPresetView}}}" CommandParameter="{Binding}">
                                                                     <iconPacks:PackIconMaterial Width="15" Height="15" Kind="Refresh" />
                                                                 </Button>
 
-                                                                <Button Grid.Column="2" BorderThickness="0" Padding="2 0 2 0" Style="{StaticResource {x:Static ToolBar.ButtonStyleKey}}" ToolTip="{loc:LocExtension rsTooltipMobalyticsWeb}"
+                                                                <Button Grid.Column="2" Margin="2,0,0,0" Style="{StaticResource UiCompactActionButton}" ToolTip="{loc:LocExtension rsTooltipMobalyticsWeb}"
                                                                         Command="{Binding Path=DataContext.WebMobalyticsBuildCommand, RelativeSource={RelativeSource AncestorType={x:Type local:ImportAffixPresetView}}}" CommandParameter="{Binding}">
                                                                     <iconPacks:PackIconMaterial Width="15" Height="15" Kind="Web" />
                                                                 </Button>
 
-                                                                <Button Grid.Column="3" BorderThickness="0" Padding="2 0 2 0" Style="{StaticResource {x:Static ToolBar.ButtonStyleKey}}" ToolTip="{loc:LocExtension rsTooltipRemove}"
+                                                                <Button Grid.Column="3" Margin="2,0,0,0" Style="{StaticResource UiCompactActionButton}" ToolTip="{loc:LocExtension rsTooltipRemove}"
                                                                         Command="{Binding Path=DataContext.RemoveMobalyticsBuildCommand, RelativeSource={RelativeSource AncestorType={x:Type local:ImportAffixPresetView}}}" CommandParameter="{Binding}">
                                                                     <iconPacks:PackIconMaterial Width="15" Height="15" Kind="CloseThick" />
                                                                 </Button>
@@ -904,12 +866,7 @@
                                                 <DataTemplate>
 
                                                     <Grid>
-                                                        <Border CornerRadius="2" Margin="3" Background="{DynamicResource UiInset}">
-                                                            <Border.Effect>
-                                                                <DropShadowEffect ShadowDepth="1"/>
-                                                            </Border.Effect>
-                                                        </Border>
-                                                        <Border CornerRadius="2" Margin="3" Background="{DynamicResource UiInset}">
+                                                        <Border CornerRadius="1" Margin="0,0,0,4" Padding="4,2" Background="{StaticResource UiInset}" BorderBrush="{StaticResource UiBorder}" BorderThickness="1">
                                                             <Grid>
                                                                 <Grid.ColumnDefinitions>
                                                                     <ColumnDefinition Width="*" />
@@ -920,7 +877,7 @@
                                                                            Text="{Binding Path=Name}" ToolTip="{Binding Path=Name}" >
                                                                 </TextBlock>
 
-                                                                <Button Grid.Column="1" BorderThickness="0" Style="{StaticResource {x:Static ToolBar.ButtonStyleKey}}" ToolTip="{loc:LocExtension rsTooltipAdd}"
+                                                                <Button Grid.Column="1" Margin="2,0,0,0" Style="{StaticResource UiCompactActionButton}" ToolTip="{loc:LocExtension rsTooltipAdd}"
                                                                         Command="{Binding Path=DataContext.AddMobalyticsBuildAsPresetCommand, RelativeSource={RelativeSource AncestorType={x:Type local:ImportAffixPresetView}}}" CommandParameter="{Binding}">
                                                                     <iconPacks:PackIconMaterial Width="15" Height="15" Kind="PlusThick" />
                                                                 </Button>
@@ -940,7 +897,7 @@
                                 </Border>
                             </Grid>
                         </TabItem>
-                        <TabItem Header="Profiles">
+                        <TabItem Header="{loc:LocExtension rsSettingsPresets}" Style="{StaticResource UiNavigationTab}">
                             <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="250" />
@@ -953,12 +910,7 @@
                                                 <DataTemplate>
 
                                                     <Grid>
-                                                        <Border CornerRadius="2" Margin="3" Background="{DynamicResource UiInset}">
-                                                            <Border.Effect>
-                                                                <DropShadowEffect ShadowDepth="1"/>
-                                                            </Border.Effect>
-                                                        </Border>
-                                                        <Border CornerRadius="2" Margin="3" Background="{DynamicResource UiInset}">
+                                                        <Border CornerRadius="1" Margin="0,0,0,4" Padding="4,2" Background="{StaticResource UiInset}" BorderBrush="{StaticResource UiBorder}" BorderThickness="1">
                                                             <Grid>
                                                                 <Grid.ColumnDefinitions>
                                                                     <ColumnDefinition Width="*" />
@@ -974,17 +926,17 @@
                                                                     </TextBlock.InputBindings>
                                                                 </TextBlock>
 
-                                                                <Button Grid.Column="1" BorderThickness="0" Padding="2 0 2 0" Style="{StaticResource {x:Static ToolBar.ButtonStyleKey}}" ToolTip="{loc:LocExtension rsTooltipUpdate}"
+                                                                <Button Grid.Column="1" Margin="2,0,0,0" Style="{StaticResource UiCompactActionButton}" ToolTip="{loc:LocExtension rsTooltipUpdate}"
                                                                         Command="{Binding Path=DataContext.UpdateMobalyticsProfileCommand, RelativeSource={RelativeSource AncestorType={x:Type local:ImportAffixPresetView}}}" CommandParameter="{Binding}">
                                                                     <iconPacks:PackIconMaterial Width="15" Height="15" Kind="Refresh" />
                                                                 </Button>
 
-                                                                <Button Grid.Column="2" BorderThickness="0" Padding="2 0 2 0" Style="{StaticResource {x:Static ToolBar.ButtonStyleKey}}" ToolTip="{loc:LocExtension rsTooltipMobalyticsWeb}"
+                                                                <Button Grid.Column="2" Margin="2,0,0,0" Style="{StaticResource UiCompactActionButton}" ToolTip="{loc:LocExtension rsTooltipMobalyticsWeb}"
                                                                         Command="{Binding Path=DataContext.WebMobalyticsProfileCommand, RelativeSource={RelativeSource AncestorType={x:Type local:ImportAffixPresetView}}}" CommandParameter="{Binding}">
                                                                     <iconPacks:PackIconMaterial Width="15" Height="15" Kind="Web" />
                                                                 </Button>
 
-                                                                <Button Grid.Column="3" BorderThickness="0" Padding="2 0 2 0" Style="{StaticResource {x:Static ToolBar.ButtonStyleKey}}" ToolTip="{loc:LocExtension rsTooltipRemove}"
+                                                                <Button Grid.Column="3" Margin="2,0,0,0" Style="{StaticResource UiCompactActionButton}" ToolTip="{loc:LocExtension rsTooltipRemove}"
                                                                         Command="{Binding Path=DataContext.RemoveMobalyticsProfileCommand, RelativeSource={RelativeSource AncestorType={x:Type local:ImportAffixPresetView}}}" CommandParameter="{Binding}">
                                                                     <iconPacks:PackIconMaterial Width="15" Height="15" Kind="CloseThick" />
                                                                 </Button>
@@ -1010,12 +962,7 @@
                                                 <DataTemplate>
 
                                                     <Grid>
-                                                        <Border CornerRadius="2" Margin="3" Background="{DynamicResource UiInset}">
-                                                            <Border.Effect>
-                                                                <DropShadowEffect ShadowDepth="1"/>
-                                                            </Border.Effect>
-                                                        </Border>
-                                                        <Border CornerRadius="2" Margin="3" Background="{DynamicResource UiInset}">
+                                                        <Border CornerRadius="1" Margin="0,0,0,4" Padding="4,2" Background="{StaticResource UiInset}" BorderBrush="{StaticResource UiBorder}" BorderThickness="1">
                                                             <Grid>
                                                                 <Grid.ColumnDefinitions>
                                                                     <ColumnDefinition Width="*" />
@@ -1036,7 +983,7 @@
                                                                     </TextBlock.ToolTip>
                                                                 </TextBlock>
 
-                                                                <Button Grid.Column="1" BorderThickness="0" Style="{StaticResource {x:Static ToolBar.ButtonStyleKey}}" ToolTip="{loc:LocExtension rsTooltipAdd}"
+                                                                <Button Grid.Column="1" Margin="2,0,0,0" Style="{StaticResource UiCompactActionButton}" ToolTip="{loc:LocExtension rsTooltipAdd}"
                                                                         Command="{Binding Path=DataContext.AddMobalyticsProfileBuildVariantCommand, RelativeSource={RelativeSource AncestorType={x:Type local:ImportAffixPresetView}}}" CommandParameter="{Binding}">
                                                                     <iconPacks:PackIconMaterial Width="15" Height="15" Kind="PlusThick" />
                                                                 </Button>
@@ -1056,14 +1003,14 @@
                                 </Border>
                             </Grid>
                         </TabItem>
-                    </mah:MetroAnimatedSingleRowTabControl>
+                    </TabControl>
                     
                     <Button Content="{loc:LocExtension rsCapDone}" Name="ButtonDoneMobalytics" HorizontalAlignment="Right" Margin="5"    
                             Command="{Binding ImportAffixPresetDoneCommand}" 
                             Click="ButtonDone_Click" 
-                            Style="{DynamicResource MahApps.Styles.Button.Dialogs}" />
+                            Style="{StaticResource UiPrimaryButton}" Tag="{x:Static iconPacks:PackIconMaterialKind.Check}" />
                 </StackPanel>
             </TabItem>
-        </mah:MetroAnimatedSingleRowTabControl>
+        </TabControl>
     </Grid>
 </UserControl>

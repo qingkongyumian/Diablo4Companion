@@ -22,9 +22,18 @@
                 <Setter.Value>
                     <DataTemplate>
                         <StackPanel>
-                            <Path Height="19" Width="19" HorizontalAlignment="Center" Stroke="{StaticResource UiBronze}"
-                                  StrokeThickness="1.35" StrokeLineJoin="Round" Stretch="Uniform"
-                                  Data="{Binding CommandParameter, RelativeSource={RelativeSource AncestorType=Button}, Converter={StaticResource EquipmentGlyphConverter}}" />
+                            <Grid Height="22" Width="22" HorizontalAlignment="Center">
+                                <Rectangle Fill="#F0D496">
+                                    <Rectangle.OpacityMask>
+                                        <ImageBrush ImageSource="{Binding CommandParameter, RelativeSource={RelativeSource AncestorType=Button}}" Stretch="Uniform" />
+                                    </Rectangle.OpacityMask>
+                                </Rectangle>
+                                <Rectangle Fill="#F0D496">
+                                    <Rectangle.OpacityMask>
+                                        <ImageBrush ImageSource="{Binding CommandParameter, RelativeSource={RelativeSource AncestorType=Button}}" Stretch="Uniform" />
+                                    </Rectangle.OpacityMask>
+                                </Rectangle>
+                            </Grid>
                             <TextBlock Text="{Binding}" FontSize="12" TextAlignment="Center" TextTrimming="CharacterEllipsis" />
                         </StackPanel>
                     </DataTemplate>
@@ -244,9 +253,18 @@
                                                             <ColumnDefinition Width="29" />
                                                         </Grid.ColumnDefinitions>
                                                         <DockPanel>
-                                                            <Path DockPanel.Dock="Left" Width="17" Height="17" Margin="0,0,5,0"
-                                                                  Stroke="{StaticResource UiBronze}" StrokeThickness="1.2" StrokeLineJoin="Round" Stretch="Uniform"
-                                                                  Data="{Binding TypeIcon, Converter={StaticResource EquipmentGlyphConverter}}" />
+                                                            <Grid DockPanel.Dock="Left" Width="20" Height="20" Margin="0,0,6,0">
+                                                                <Rectangle Fill="#F0D496">
+                                                                    <Rectangle.OpacityMask>
+                                                                        <ImageBrush ImageSource="{Binding TypeIcon}" Stretch="Uniform" />
+                                                                    </Rectangle.OpacityMask>
+                                                                </Rectangle>
+                                                                <Rectangle Fill="#F0D496">
+                                                                    <Rectangle.OpacityMask>
+                                                                        <ImageBrush ImageSource="{Binding TypeIcon}" Stretch="Uniform" />
+                                                                    </Rectangle.OpacityMask>
+                                                                </Rectangle>
+                                                            </Grid>
                                                             <TextBlock Style="{StaticResource SlotName}" />
                                                         </DockPanel>
                                                         <CheckBox Grid.Column="1" Style="{StaticResource AffixStateCheck}"

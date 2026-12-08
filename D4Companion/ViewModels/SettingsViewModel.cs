@@ -468,7 +468,7 @@ namespace D4Companion.ViewModels
 
         private async void SetControllerConfigExecute()
         {
-            var controllerConfigDialog = UiMotion.CreateDialog("Controller config");
+            var controllerConfigDialog = UiMotion.CreateDialog(TranslationSource.Instance["rsCapControllerMode"], closeOnEscape: true);
             var dataContext = new ControllerConfigViewModel(async instance =>
             {
                 await controllerConfigDialog.WaitUntilUnloadedAsync();
@@ -518,7 +518,7 @@ namespace D4Companion.ViewModels
 
         private async void SetParagonConfigExecute()
         {
-            var paragonConfigDialog = UiMotion.CreateDialog("Paragon config");
+            var paragonConfigDialog = UiMotion.CreateDialog(TranslationSource.Instance["rsCapParagonMode"], closeOnEscape: true);
             var dataContext = new ParagonConfigViewModel(async instance =>
             {
                 await paragonConfigDialog.WaitUntilUnloadedAsync();

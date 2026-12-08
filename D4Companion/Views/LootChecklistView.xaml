@@ -50,9 +50,9 @@
                 </StackPanel>
                 <TextBlock x:Name="Status" DockPanel.Dock="Bottom" Margin="9,6,9,7" TextWrapping="Wrap"
                            Foreground="{StaticResource UiMuted}" Visibility="Collapsed" />
-                <ListBox x:Name="Targets" Background="Transparent" BorderThickness="0" Padding="0"
+                <ListBox x:Name="Targets" Background="Transparent" BorderThickness="0" Padding="0,4"
                          AutomationProperties.Name="{loc:LocExtension rsLootChecklist}"
-                         ItemContainerStyle="{StaticResource UiJournalListItem}"
+                         ItemContainerStyle="{StaticResource UiCatalogCardItem}"
                          VirtualizingPanel.VirtualizationMode="Recycling" ScrollViewer.CanContentScroll="True"
                          ScrollViewer.HorizontalScrollBarVisibility="Disabled" SelectionChanged="TargetChanged"
                          PreviewKeyDown="TargetKeyDown">
@@ -65,8 +65,8 @@
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Margin="0,8,6,8" VerticalAlignment="Center">
                                     <TextBlock Text="{Binding Name}" Foreground="{StaticResource UiInk}"
-                                               FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap" />
-                                    <TextBlock Text="{Binding Summary}" Foreground="{StaticResource UiMuted}" FontSize="11" Margin="0,3,0,0" />
+                                               FontSize="14.5" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                    <TextBlock Text="{Binding Summary}" Foreground="{StaticResource UiMuted}" FontSize="12.5" Margin="0,3,0,0" />
                                 </StackPanel>
                                 <CheckBox Grid.Column="1" Style="{StaticResource AcquiredCheck}"
                                           IsChecked="{Binding IsAcquired, Mode=OneWay}" Click="AcquiredChanged"

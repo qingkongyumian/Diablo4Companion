@@ -56,6 +56,8 @@ namespace D4Companion.Views
 
         private static readonly Point EntryControlPoint1 = new(0.16, 1);
         private static readonly Point EntryControlPoint2 = new(0.3, 1);
+        private static readonly Point StandardControlPoint1 = new(0.25, 0.1);
+        private static readonly Point StandardControlPoint2 = new(0.25, 1);
 
         public static readonly DependencyProperty EnterPanelProperty = DependencyProperty.RegisterAttached(
             "EnterPanel", typeof(bool), typeof(UiMotion), new PropertyMetadata(false, OnEnterPanelChanged));
@@ -89,10 +91,19 @@ namespace D4Companion.Views
             if (!SystemParameters.ClientAreaAnimation)
                 return;
 
+            var scale = new ScaleTransform(1, 1);
             var offset = new TranslateTransform();
-            panel.RenderTransform = offset;
-            panel.BeginAnimation(UIElement.OpacityProperty, Entry(0, 1, 280));
-            offset.BeginAnimation(TranslateTransform.YProperty, Entry(8, 0, 280));
+            var group = new TransformGroup();
+            group.Children.Add(scale);
+            group.Children.Add(offset);
+            panel.RenderTransformOrigin = new Point(0.5, 0.5);
+            panel.RenderTransform = group;
+            var slide = Entry(12, 0, 240);
+            slide.Completed += (_, _) => panel.RenderTransform = null;
+            panel.BeginAnimation(UIElement.OpacityProperty, Entry(0, 1, 240));
+            offset.BeginAnimation(TranslateTransform.YProperty, slide);
+            scale.BeginAnimation(ScaleTransform.ScaleXProperty, Entry(0.975, 1, 240));
+            scale.BeginAnimation(ScaleTransform.ScaleYProperty, Entry(0.975, 1, 240));
         }
 
         private static void OnAnimateTabChanged(DependencyObject sender, DependencyPropertyChangedEventArgs args)
@@ -115,18 +126,48 @@ namespace D4Companion.Views
 
         internal static void FadeDetail(FrameworkElement element)
         {
-            element.BeginAnimation(UIElement.OpacityProperty,
-                SystemParameters.ClientAreaAnimation ? Entry(0.76, 1, 160) : null);
+            if (!SystemParameters.ClientAreaAnimation)
+            {
+                element.BeginAnimation(UIElement.OpacityProperty, null);
+                element.RenderTransform = null;
+                return;
+            }
+
+            var offset = new TranslateTransform();
+            element.RenderTransform = offset;
+            var slide = Entry(6, 0, 200);
+            slide.Completed += (_, _) => element.RenderTransform = null;
+            element.BeginAnimation(UIElement.OpacityProperty, Entry(0.62, 1, 200));
+            offset.BeginAnimation(TranslateTransform.YProperty, slide);
         }
 
-        internal static DoubleAnimationUsingKeyFrames Entry(double from, double to, int milliseconds) => new()
+        internal static DoubleAnimationUsingKeyFrames Entry(double from, double to, int milliseconds) =>
+            Spline(from, to, milliseconds, EntryControlPoint1, EntryControlPoint2);
+
+        internal static DoubleAnimationUsingKeyFrames Standard(double from, double to, int milliseconds) =>
+            Spline(from, to, milliseconds, StandardControlPoint1, StandardControlPoint2);
+
+        internal static void ScaleProgress(ScaleTransform transform, double to, int milliseconds = 160)
+        {
+            if (SystemParameters.ClientAreaAnimation)
+            {
+                transform.BeginAnimation(ScaleTransform.ScaleXProperty, Standard(transform.ScaleX, to, milliseconds));
+            }
+            else
+            {
+                transform.BeginAnimation(ScaleTransform.ScaleXProperty, null);
+                transform.ScaleX = to;
+            }
+        }
+
+        private static DoubleAnimationUsingKeyFrames Spline(double from, double to, int milliseconds, Point cp1, Point cp2) => new()
         {
             FillBehavior = FillBehavior.Stop,
             KeyFrames =
             {
                 new DiscreteDoubleKeyFrame(from, KeyTime.FromTimeSpan(TimeSpan.Zero)),
                 new SplineDoubleKeyFrame(to, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(milliseconds)),
-                    new KeySpline(EntryControlPoint1, EntryControlPoint2))
+                    new KeySpline(cp1, cp2))
             }
         };
     }

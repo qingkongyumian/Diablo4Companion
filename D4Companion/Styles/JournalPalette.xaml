@@ -1,108 +1,134 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <Color x:Key="UiObsidianColor">#0B0A09</Color>
-    <Color x:Key="UiCanvasColor">#12100E</Color>
-    <Color x:Key="UiSlateColor">#1A1715</Color>
-    <Color x:Key="UiIronColor">#3A332C</Color>
-    <Color x:Key="UiInkColor">#E6DEC8</Color>
-    <Color x:Key="UiMutedColor">#A89F91</Color>
-    <Color x:Key="UiGoldColor">#C29B57</Color>
-    <Color x:Key="UiBloodColor">#8B1E1E</Color>
-    <Color x:Key="UiBloodHoverColor">#B52626</Color>
-    <Color x:Key="UiBloodShadowColor">#3D0A0A</Color>
-    <Color x:Key="UiSelectionColor">#362922</Color>
-    <Color x:Key="UiInputEdgeColor">#766658</Color>
+    <!-- AAA Official Diablo IV (Volcanic Obsidian + Blackened Iron + Sanctuary Gold + Lilith Crimson) x Battle.net Desktop Precision -->
+    <Color x:Key="UiObsidianColor">#0A090B</Color>
+    <Color x:Key="UiCanvasColor">#111013</Color>
+    <Color x:Key="UiSlateColor">#1B191D</Color>
+    <Color x:Key="UiIronColor">#443D3A</Color>
+    <Color x:Key="UiInkColor">#FFFFFF</Color>
+    <Color x:Key="UiMutedColor">#D0C9BD</Color>
+    <Color x:Key="UiGoldColor">#D9B166</Color>
+    <Color x:Key="UiBloodColor">#A81C1E</Color>
+    <Color x:Key="UiBloodHoverColor">#CC2528</Color>
+    <Color x:Key="UiBloodShadowColor">#3D1013</Color>
+    <Color x:Key="UiSelectionColor">#2E1B1D</Color>
+    <Color x:Key="UiInputEdgeColor">#5E534D</Color>
 
     <SolidColorBrush x:Key="UiCanvas" Color="{StaticResource UiCanvasColor}" />
+    <SolidColorBrush x:Key="UiRailSurface" Color="#0D0C0F" />
     <SolidColorBrush x:Key="UiCard" Color="{StaticResource UiSlateColor}" />
-    <SolidColorBrush x:Key="UiInset" Color="#231E1A" />
+    <SolidColorBrush x:Key="UiInset" Color="#242126" />
+    <SolidColorBrush x:Key="UiCardElevated" Color="#2D292F" />
+    <SolidColorBrush x:Key="UiReadOnlySurface" Color="#151317" />
     <SolidColorBrush x:Key="UiBorder" Color="{StaticResource UiIronColor}" />
     <SolidColorBrush x:Key="UiInputEdge" Color="{StaticResource UiInputEdgeColor}" />
     <SolidColorBrush x:Key="UiInk" Color="{StaticResource UiInkColor}" />
     <SolidColorBrush x:Key="UiMuted" Color="{StaticResource UiMutedColor}" />
     <SolidColorBrush x:Key="UiBronze" Color="{StaticResource UiGoldColor}" />
-    <SolidColorBrush x:Key="UiHover" Color="#2E251F" />
+    <SolidColorBrush x:Key="UiHover" Color="#231E1E" />
     <SolidColorBrush x:Key="UiPressed" Color="{StaticResource UiObsidianColor}" />
     <SolidColorBrush x:Key="UiSelected" Color="{StaticResource UiSelectionColor}" />
-    <SolidColorBrush x:Key="UiFocus" Color="#DFC393" />
+    <SolidColorBrush x:Key="UiFocus" Color="#F0D496" />
     <SolidColorBrush x:Key="UiAction" Color="{StaticResource UiGoldColor}" />
-    <SolidColorBrush x:Key="UiActionHover" Color="#D9B778" />
-    <SolidColorBrush x:Key="UiActionPressed" Color="#AB8147" />
-    <SolidColorBrush x:Key="UiActionInk" Color="{StaticResource UiCanvasColor}" />
+    <SolidColorBrush x:Key="UiActionHover" Color="#E3BE76" />
+    <SolidColorBrush x:Key="UiActionPressed" Color="#A67F3C" />
+    <SolidColorBrush x:Key="UiActionInk" Color="#0C0B0C" />
     <SolidColorBrush x:Key="UiDanger" Color="{StaticResource UiBloodColor}" />
     <SolidColorBrush x:Key="UiDangerHover" Color="{StaticResource UiBloodHoverColor}" />
     <SolidColorBrush x:Key="UiNavigationActive" Color="{StaticResource UiBloodShadowColor}" />
     <SolidColorBrush x:Key="UiNavigationEdge" Color="{StaticResource UiGoldColor}" />
-    <SolidColorBrush x:Key="UiError" Color="#ECA99C" />
-    <SolidColorBrush x:Key="UiInnerEdge" Color="#2ED4AF73" />
-    <FontFamily x:Key="UiHeadingFont">Georgia, SimSun, Microsoft YaHei UI</FontFamily>
+    <SolidColorBrush x:Key="UiCrimsonAccent" Color="#C62426" />
+    <SolidColorBrush x:Key="UiError" Color="#F29B92" />
+    <SolidColorBrush x:Key="UiStatusSuccess" Color="#63B882" />
+    <SolidColorBrush x:Key="UiStatusInfo" Color="#6EA8D9" />
+    <SolidColorBrush x:Key="UiStatusWarning" Color="#E5B254" />
+    <!-- Official Diablo IV Rarity & Semantic Palette -->
+    <SolidColorBrush x:Key="UiRarityCommon" Color="#F5F2EB" />
+    <SolidColorBrush x:Key="UiRarityMagic" Color="#6E9EF2" />
+    <SolidColorBrush x:Key="UiRarityRare" Color="#F2D857" />
+    <SolidColorBrush x:Key="UiRarityLegendary" Color="#F08C32" />
+    <SolidColorBrush x:Key="UiRarityUnique" Color="#E6C07B" />
+    <SolidColorBrush x:Key="UiRarityMythic" Color="#B573F2" />
+    <SolidColorBrush x:Key="UiAffixGreater" Color="#E8483C" />
+    <SolidColorBrush x:Key="UiAffixTempered" Color="#69B3E7" />
+    <SolidColorBrush x:Key="UiSigilPositive" Color="#5EC485" />
+    <SolidColorBrush x:Key="UiSigilNegative" Color="#E85A5A" />
+    <SolidColorBrush x:Key="UiInnerEdge" Color="#24F0D496" />
+    <SolidColorBrush x:Key="UiGoldSubtle" Color="#4ACFA65B" />
+    <FontFamily x:Key="UiHeadingFont">Segoe UI, Microsoft YaHei UI</FontFamily>
+    <FontFamily x:Key="UiDisplayFont">Georgia, Microsoft YaHei UI</FontFamily>
 
     <LinearGradientBrush x:Key="UiPanelEdge" StartPoint="0,0" EndPoint="0,1">
-        <GradientStop Color="#594839" Offset="0" />
-        <GradientStop Color="#393129" Offset="0.2" />
-        <GradientStop Color="#2D2520" Offset="1" />
+        <GradientStop Color="#63564C" Offset="0" />
+        <GradientStop Color="#443D3A" Offset="0.22" />
+        <GradientStop Color="#302B2A" Offset="1" />
     </LinearGradientBrush>
     <LinearGradientBrush x:Key="UiPanelSurface" StartPoint="0,0" EndPoint="0,1">
-        <GradientStop Color="#211B17" Offset="0" />
-        <GradientStop Color="{StaticResource UiSlateColor}" Offset="0.27" />
-        <GradientStop Color="#171310" Offset="1" />
+        <GradientStop Color="#201D22" Offset="0" />
+        <GradientStop Color="#1B191D" Offset="0.35" />
+        <GradientStop Color="#161418" Offset="1" />
     </LinearGradientBrush>
     <LinearGradientBrush x:Key="UiIronFace" StartPoint="0,0" EndPoint="0,1">
-        <GradientStop Color="#302621" Offset="0" />
-        <GradientStop Color="#221A16" Offset="0.46" />
-        <GradientStop Color="#17120F" Offset="1" />
+        <GradientStop Color="#2D282C" Offset="0" />
+        <GradientStop Color="#231F23" Offset="0.5" />
+        <GradientStop Color="#1B181C" Offset="1" />
     </LinearGradientBrush>
     <LinearGradientBrush x:Key="UiPrimaryFace" StartPoint="0,0" EndPoint="0,1">
-        <GradientStop Color="#792322" Offset="0" />
-        <GradientStop Color="#501817" Offset="0.63" />
-        <GradientStop Color="#32100F" Offset="1" />
+        <GradientStop Color="#A81D1F" Offset="0" />
+        <GradientStop Color="#6D1012" Offset="0.58" />
+        <GradientStop Color="#42090A" Offset="1" />
     </LinearGradientBrush>
     <LinearGradientBrush x:Key="UiPrimaryFaceHover" StartPoint="0,0" EndPoint="0,1">
-        <GradientStop Color="#A12D2A" Offset="0" />
-        <GradientStop Color="#6F211F" Offset="0.56" />
-        <GradientStop Color="#431312" Offset="1" />
+        <GradientStop Color="#CC2528" Offset="0" />
+        <GradientStop Color="#8C1619" Offset="0.55" />
+        <GradientStop Color="#560C0E" Offset="1" />
     </LinearGradientBrush>
-    <LinearGradientBrush x:Key="UiActiveTabFace" StartPoint="0,0" EndPoint="0,1">
-        <GradientStop Color="#231714" Offset="0" />
-        <GradientStop Color="#381916" Offset="0.66" />
-        <GradientStop Color="#5B201A" Offset="1" />
+    <LinearGradientBrush x:Key="UiActiveTabFace" StartPoint="0,0" EndPoint="1,0">
+        <GradientStop Color="#3B1113" Offset="0" />
+        <GradientStop Color="#261113" Offset="0.48" />
+        <GradientStop Color="#141112" Offset="1" />
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="UiTopActiveTabFace" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#1D1415" Offset="0" />
+        <GradientStop Color="#3B1315" Offset="1" />
     </LinearGradientBrush>
 
-    <RadialGradientBrush x:Key="UiWindowSurface" Center="0.55,0" GradientOrigin="0.55,0" RadiusX="0.92" RadiusY="1.25">
-        <GradientStop Color="#1D1915" Offset="0" />
-        <GradientStop Color="{StaticResource UiCanvasColor}" Offset="0.72" />
+    <RadialGradientBrush x:Key="UiWindowSurface" Center="0.78,0.0" GradientOrigin="0.78,0.0" RadiusX="0.88" RadiusY="1.15">
+        <GradientStop Color="#1E1011" Offset="0" />
+        <GradientStop Color="#100D0E" Offset="0.52" />
         <GradientStop Color="{StaticResource UiObsidianColor}" Offset="1" />
     </RadialGradientBrush>
-    <RadialGradientBrush x:Key="UiDialogSurface" Center="0.5,0" GradientOrigin="0.5,0" RadiusX="0.9" RadiusY="1.3">
-        <GradientStop Color="#30241C" Offset="0" />
-        <GradientStop Color="{StaticResource UiSlateColor}" Offset="0.6" />
-        <GradientStop Color="{StaticResource UiCanvasColor}" Offset="1" />
+    <RadialGradientBrush x:Key="UiDialogSurface" Center="0.5,0" GradientOrigin="0.5,0" RadiusX="0.92" RadiusY="1.25">
+        <GradientStop Color="#261918" Offset="0" />
+        <GradientStop Color="#151213" Offset="0.55" />
+        <GradientStop Color="#0D0B0C" Offset="1" />
     </RadialGradientBrush>
-    <RadialGradientBrush x:Key="UiBackdrop" RadiusX="0.75" RadiusY="0.72">
-        <GradientStop Color="#DF12100E" Offset="0" />
-        <GradientStop Color="{StaticResource UiObsidianColor}" Offset="1" />
+    <RadialGradientBrush x:Key="UiBackdrop" RadiusX="0.76" RadiusY="0.76">
+        <GradientStop Color="#DB080708" Offset="0" />
+        <GradientStop Color="#F2050405" Offset="1" />
     </RadialGradientBrush>
     <LinearGradientBrush x:Key="UiHoverLight" StartPoint="0,0" EndPoint="0,1">
-        <GradientStop Color="#00C29B57" Offset="0.2" />
-        <GradientStop Color="#1AC29B57" Offset="1" />
+        <GradientStop Color="#18F0D496" Offset="0" />
+        <GradientStop Color="#00CFA65B" Offset="0.55" />
+        <GradientStop Color="#1ACFA65B" Offset="1" />
     </LinearGradientBrush>
     <LinearGradientBrush x:Key="UiRule" StartPoint="0,0" EndPoint="1,0">
-        <GradientStop Color="#00C29B57" Offset="0" />
-        <GradientStop Color="#97C29B57" Offset="0.25" />
-        <GradientStop Color="#50C29B57" Offset="0.72" />
-        <GradientStop Color="#00C29B57" Offset="1" />
+        <GradientStop Color="#00CFA65B" Offset="0" />
+        <GradientStop Color="#99CFA65B" Offset="0.22" />
+        <GradientStop Color="#55CFA65B" Offset="0.78" />
+        <GradientStop Color="#00CFA65B" Offset="1" />
     </LinearGradientBrush>
 
     <ImageBrush x:Key="UiWorkbenchArt" ImageSource="/D4Companion;component/Images/Menu/forge-workbench.jpg"
                 AlignmentX="Right" Stretch="UniformToFill" />
     <LinearGradientBrush x:Key="UiWorkbenchVeil" StartPoint="0,0" EndPoint="1,0">
-        <GradientStop Color="#EE12100E" Offset="0" />
-        <GradientStop Color="#8312100E" Offset="0.45" />
-        <GradientStop Color="#1812100E" Offset="0.72" />
-        <GradientStop Color="#A012100E" Offset="1" />
+        <GradientStop Color="#F40C0B0C" Offset="0" />
+        <GradientStop Color="#A80C0B0C" Offset="0.45" />
+        <GradientStop Color="#300C0B0C" Offset="0.74" />
+        <GradientStop Color="#B80C0B0C" Offset="1" />
     </LinearGradientBrush>
 
-    <!-- MahApps templates use these keys for the standard inputs, menus and window chrome. -->
+    <!-- MahApps templates use these keys for standard inputs, menus and window chrome. -->
     <SolidColorBrush x:Key="MahApps.Brushes.ThemeBackground" Color="{StaticResource UiSlateColor}" />
     <SolidColorBrush x:Key="MahApps.Brushes.ThemeForeground" Color="{StaticResource UiInkColor}" />
     <SolidColorBrush x:Key="MahApps.Brushes.AccentBase" Color="{StaticResource UiGoldColor}" />
@@ -112,22 +138,22 @@
     <SolidColorBrush x:Key="MahApps.Brushes.Accent4" Color="{StaticResource UiGoldColor}" Opacity="0.18" />
     <SolidColorBrush x:Key="MahApps.Brushes.Highlight" Color="{StaticResource UiGoldColor}" />
     <SolidColorBrush x:Key="MahApps.Brushes.IdealForeground" Color="{StaticResource UiCanvasColor}" />
-    <SolidColorBrush x:Key="MahApps.Brushes.Control.Background" Color="{StaticResource UiSlateColor}" />
+    <SolidColorBrush x:Key="MahApps.Brushes.Control.Background" Color="#110F10" />
     <SolidColorBrush x:Key="MahApps.Brushes.Control.Border" Color="{StaticResource UiInputEdgeColor}" />
-    <SolidColorBrush x:Key="MahApps.Brushes.Control.Disabled" Color="#635B52" />
+    <SolidColorBrush x:Key="MahApps.Brushes.Control.Disabled" Color="#5B534D" />
     <SolidColorBrush x:Key="MahApps.Brushes.BackgroundSelected" Color="{StaticResource UiSelectionColor}" />
     <SolidColorBrush x:Key="MahApps.Brushes.Button.Border" Color="{StaticResource UiIronColor}" />
     <SolidColorBrush x:Key="MahApps.Brushes.Button.Border.Focus" Color="{StaticResource UiGoldColor}" />
     <SolidColorBrush x:Key="MahApps.Brushes.Button.Border.MouseOver" Color="{StaticResource UiGoldColor}" />
-    <SolidColorBrush x:Key="MahApps.Brushes.TextBox.Background" Color="{StaticResource UiSlateColor}" />
+    <SolidColorBrush x:Key="MahApps.Brushes.TextBox.Background" Color="#100E0F" />
     <SolidColorBrush x:Key="MahApps.Brushes.TextBox.Border" Color="{StaticResource UiInputEdgeColor}" />
     <SolidColorBrush x:Key="MahApps.Brushes.TextBox.Border.Focus" Color="{StaticResource UiGoldColor}" />
     <SolidColorBrush x:Key="MahApps.Brushes.TextBox.Border.MouseOver" Color="{StaticResource UiGoldColor}" />
     <SolidColorBrush x:Key="MahApps.Brushes.ComboBox.Border.Focus" Color="{StaticResource UiGoldColor}" />
     <SolidColorBrush x:Key="MahApps.Brushes.ComboBox.Border.MouseOver" Color="{StaticResource UiGoldColor}" />
     <SolidColorBrush x:Key="MahApps.Brushes.ComboBox.PopupBorder" Color="{StaticResource UiInputEdgeColor}" />
-    <SolidColorBrush x:Key="MahApps.Brushes.Menu.Background" Color="{StaticResource UiSlateColor}" />
-    <SolidColorBrush x:Key="MahApps.Brushes.ContextMenu.Background" Color="{StaticResource UiSlateColor}" />
+    <SolidColorBrush x:Key="MahApps.Brushes.Menu.Background" Color="#151213" />
+    <SolidColorBrush x:Key="MahApps.Brushes.ContextMenu.Background" Color="#151213" />
     <SolidColorBrush x:Key="MahApps.Brushes.ContextMenu.Border" Color="{StaticResource UiInputEdgeColor}" />
     <SolidColorBrush x:Key="MahApps.Brushes.Button.CleanWindow.Close.Background.MouseOver" Color="{StaticResource UiBloodColor}" />
     <SolidColorBrush x:Key="MahApps.Brushes.Button.CleanWindow.Close.Background.Pressed" Color="{StaticResource UiBloodShadowColor}" />

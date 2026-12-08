@@ -28,23 +28,27 @@
                 <Setter.Value>
                     <ControlTemplate TargetType="HeaderedContentControl">
                         <Border x:Name="Row" Background="Transparent" Padding="{TemplateBinding Padding}"
-                                BorderBrush="{StaticResource UiBorder}" BorderThickness="0,0,0,1">
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <TextBlock Text="{Binding Header, RelativeSource={RelativeSource TemplatedParent}}"
-                                           TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,12,0" />
-                                <ContentPresenter Grid.Column="1" ContentSource="Content" VerticalAlignment="Center" />
-                            </Grid>
+                                BorderBrush="Transparent" BorderThickness="3,0,0,0" CornerRadius="3" Margin="4,2">
+                            <Border BorderBrush="#16FFFFFF" BorderThickness="0,0,0,1" Padding="0,2">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="{Binding Header, RelativeSource={RelativeSource TemplatedParent}}"
+                                               FontWeight="SemiBold" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,12,0" />
+                                    <ContentPresenter Grid.Column="1" ContentSource="Content" VerticalAlignment="Center" />
+                                </Grid>
+                            </Border>
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
                                 <Setter TargetName="Row" Property="Background" Value="{StaticResource UiHover}" />
+                                <Setter TargetName="Row" Property="BorderBrush" Value="{StaticResource UiBronze}" />
                             </Trigger>
                             <Trigger Property="IsKeyboardFocusWithin" Value="True">
                                 <Setter TargetName="Row" Property="Background" Value="{StaticResource UiSelected}" />
+                                <Setter TargetName="Row" Property="BorderBrush" Value="{StaticResource UiFocus}" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -52,9 +56,9 @@
             </Setter>
         </Style>
 
-        <Style x:Key="SettingsCategory" TargetType="TabItem" BasedOn="{StaticResource UiNavigationTab}">
-            <Setter Property="Margin" Value="0,0,0,4" />
-            <Setter Property="Padding" Value="8,8" />
+        <Style x:Key="SettingsCategory" TargetType="TabItem" BasedOn="{StaticResource UiRailNavTab}">
+            <Setter Property="Margin" Value="4,2" />
+            <Setter Property="Padding" Value="10,9" />
             <Setter Property="HorizontalAlignment" Value="Stretch" />
         </Style>
         <Style x:Key="SettingsNavigation" TargetType="TabControl">
@@ -64,7 +68,7 @@
                 <Setter.Value>
                     <ControlTemplate TargetType="TabControl">
                         <DockPanel>
-                            <Border DockPanel.Dock="Left" Width="141" Style="{StaticResource UiWorkspacePanel}" Margin="0,0,10,0">
+                            <Border DockPanel.Dock="Left" Width="162" Style="{StaticResource UiWorkspacePanel}" Margin="0,0,10,0">
                                 <DockPanel>
                                     <Border DockPanel.Dock="Top" Style="{StaticResource UiWorkspaceHeader}">
                                         <TextBlock Text="{loc:LocExtension rsCapSettings}" Style="{StaticResource UiHeading}" FontSize="16" />
@@ -100,7 +104,7 @@
                     SelectedIndex="0" SelectionChanged="SettingsCategoryChanged"
                     AutomationProperties.Name="{loc:LocExtension rsCapSettings}">
             <TabItem Header="{loc:LocExtension rsCapGeneral}" Style="{StaticResource SettingsCategory}"
-                     Tag="{x:Static iconPacks:PackIconMaterialKind.Cog}">
+                     Tag="{StaticResource UiGlyphSettings}">
                 <ScrollViewer Style="{StaticResource SettingsPane}">
                     <StackPanel>
                         <HeaderedContentControl Style="{StaticResource SettingsRow}"
@@ -137,7 +141,7 @@
             </TabItem>
 
             <TabItem Header="{loc:LocExtension rsSettingsOverlays}" Style="{StaticResource SettingsCategory}"
-                     Tag="{x:Static iconPacks:PackIconMaterialKind.VectorSquare}">
+                     Tag="{StaticResource UiGlyphOverlay}">
                 <ScrollViewer Style="{StaticResource SettingsPane}">
                     <StackPanel>
                         <HeaderedContentControl Style="{StaticResource SettingsRow}"
@@ -167,7 +171,7 @@
             </TabItem>
 
             <TabItem Header="{loc:LocExtension rsSettingsControls}" Style="{StaticResource SettingsCategory}"
-                     Tag="{x:Static iconPacks:PackIconMaterialKind.CursorDefaultClickOutline}">
+                     Tag="{StaticResource UiGlyphTracking}">
                 <ScrollViewer Style="{StaticResource SettingsPane}">
                     <StackPanel>
                         <HeaderedContentControl Style="{StaticResource SettingsRow}"
@@ -191,7 +195,7 @@
             </TabItem>
 
             <TabItem x:Name="PresetsCategory" Header="{loc:LocExtension rsSettingsPresets}" Style="{StaticResource SettingsCategory}"
-                     Tag="{x:Static iconPacks:PackIconMaterialKind.SelectionMultiple}">
+                     Tag="{StaticResource UiGlyphPresets}">
                 <ScrollViewer Style="{StaticResource SettingsPane}">
                     <StackPanel>
                         <HeaderedContentControl Style="{StaticResource SettingsRow}"

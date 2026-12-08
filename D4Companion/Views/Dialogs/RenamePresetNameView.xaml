@@ -1,31 +1,29 @@
 ﻿<UserControl x:Class="D4Companion.Views.Dialogs.RenamePresetNameView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:converters="clr-namespace:D4Companion.Converters"
+             xmlns:iconPacks="http://metro.mahapps.com/winfx/xaml/iconpacks"
              xmlns:loc="clr-namespace:D4Companion.Localization;assembly=D4Companion.Localization"
              xmlns:local="clr-namespace:D4Companion.Views.Dialogs"
-             mc:Ignorable="d" 
-             d:DesignHeight="450" d:DesignWidth="800">
-    <Grid>
-        <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="Auto" />
-        </Grid.ColumnDefinitions>
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="Auto"/>
-        </Grid.RowDefinitions>
+             mc:Ignorable="d"
+             d:DesignHeight="160" d:DesignWidth="420">
+    <StackPanel MinWidth="340" MaxWidth="460">
+        <HeaderedContentControl Style="{StaticResource UiSettingRow}" Header="{loc:LocExtension rsCapEnterName}">
+            <TextBox Style="{StaticResource UiTextBox}" Width="220"
+                     Text="{Binding Path=Name, UpdateSourceTrigger=PropertyChanged}" />
+        </HeaderedContentControl>
 
-        <TextBox Grid.Row="0" Text="{Binding Path=Name, UpdateSourceTrigger=PropertyChanged}" Width="200"/>
-
-        <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right">
-            <Button Content="{loc:LocExtension rsCapDone}" Name="ButtonDone" HorizontalAlignment="Right" Margin="5"
-                    Command="{Binding SetDoneCommand}" Click="ButtonDone_Click" Style="{DynamicResource MahApps.Styles.Button.Dialogs}" />
-            <Button Content="{loc:LocExtension rsCapCancel}" Name="ButtonCancel" HorizontalAlignment="Right" Margin="5 5 0 5"
-                    Command="{Binding SetCancelCommand}" Click="ButtonCancel_Click" Style="{DynamicResource MahApps.Styles.Button.Dialogs}" />
-        </StackPanel>
-    </Grid>
+        <Border Style="{StaticResource UiSettingsFooter}">
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <Button Name="ButtonCancel" Style="{StaticResource UiButton}" MinWidth="88" Margin="0,0,8,0"
+                        Content="{loc:LocExtension rsCapCancel}"
+                        Command="{Binding SetCancelCommand}" Click="ButtonCancel_Click" />
+                <Button Name="ButtonDone" Style="{StaticResource UiPrimaryButton}" MinWidth="88"
+                        Tag="{x:Static iconPacks:PackIconMaterialKind.Check}"
+                        Content="{loc:LocExtension rsCapDone}"
+                        Command="{Binding SetDoneCommand}" Click="ButtonDone_Click" />
+            </StackPanel>
+        </Border>
+    </StackPanel>
 </UserControl>

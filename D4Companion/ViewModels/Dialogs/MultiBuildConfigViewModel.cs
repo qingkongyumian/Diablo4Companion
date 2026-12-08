@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.Input;
 using D4Companion.Entities;
 using D4Companion.Extensions;
 using D4Companion.Interfaces;
+using D4Companion.Localization;
 using D4Companion.Views;
 using D4Companion.Views.Dialogs;
 using MahApps.Metro.Controls.Dialogs;
@@ -150,7 +151,7 @@ namespace D4Companion.ViewModels.Dialogs
             MultiBuild multiBuild = (MultiBuild)build;
             Color currentColor = multiBuild.Index < MultiBuildList.Count ? MultiBuildList[multiBuild.Index].Color : Colors.Green;
 
-            var setAffixColorDialog = UiMotion.CreateDialog("Set build color");
+            var setAffixColorDialog = UiMotion.CreateDialog(TranslationSource.Instance["rsTrackingEditColors"], closeOnEscape: true);
             var dataContext = new SetAffixTypeColorViewModel(async instance =>
             {
                 await setAffixColorDialog.WaitUntilUnloadedAsync();

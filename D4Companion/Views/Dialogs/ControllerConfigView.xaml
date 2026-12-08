@@ -8,11 +8,11 @@
              xmlns:local="clr-namespace:D4Companion.Views.Dialogs"
              xmlns:iconPacks="http://metro.mahapps.com/winfx/xaml/iconpacks"
              mc:Ignorable="d"
-             d:DesignHeight="200" d:DesignWidth="500">
+             d:DesignHeight="360" d:DesignWidth="580">
     <UserControl.Resources>
         <converters:FileNameToImagePathConverter x:Key="FileNameToImagePathConverter"/>
     </UserControl.Resources>
-    <Grid>
+    <Grid MinWidth="500" MaxWidth="620" MaxHeight="480">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
@@ -20,50 +20,40 @@
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
-        <Border Grid.Row="0" BorderThickness="1" BorderBrush="{DynamicResource UiBorder}">
-            <ScrollViewer MaxHeight="150">
-                <ItemsControl ItemsSource="{Binding SelectedImages}" >
+        <Border Grid.Row="0" Style="{StaticResource UiWorkspacePanel}" Padding="6">
+            <ScrollViewer MaxHeight="150" VerticalScrollBarVisibility="Auto">
+                <ItemsControl ItemsSource="{Binding SelectedImages}">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
-
-                            <Grid Width="250">
-                                <Border CornerRadius="2" Margin="3" Background="{DynamicResource UiInset}">
-                                    <Border.Effect>
-                                        <DropShadowEffect ShadowDepth="1"/>
-                                    </Border.Effect>
-                                </Border>
-                                <Border CornerRadius="2" Margin="3" Background="{DynamicResource UiInset}">
-                                    <Grid>
-                                        <Grid.RowDefinitions>
-                                            <RowDefinition Height="Auto"/>
-                                            <RowDefinition Height="Auto"/>
-                                            <RowDefinition Height="Auto"/>
-                                        </Grid.RowDefinitions>
-
-                                        <Button Grid.Row="0" BorderThickness="0" HorizontalAlignment="Right" Style="{StaticResource {x:Static ToolBar.ButtonStyleKey}}" ToolTip="Remove controller."
-                                                Command="{Binding Path=DataContext.RemoveControllerCommand, RelativeSource={RelativeSource AncestorType={x:Type local:ControllerConfigView}}}" CommandParameter="{Binding}">
-                                            <iconPacks:PackIconMaterial Width="15" Height="15" Kind="MinusThick" />
+                            <Border Width="240" Style="{StaticResource UiCardRow}" Margin="0,0,6,6">
+                                <Grid>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="Auto"/>
+                                    </Grid.RowDefinitions>
+                                    <DockPanel Grid.Row="0" Margin="0,0,0,6">
+                                        <Button DockPanel.Dock="Right" Style="{StaticResource UiCompactActionButton}"
+                                                ToolTip="{loc:LocExtension rsTooltipRemove}"
+                                                AutomationProperties.Name="{loc:LocExtension rsTooltipRemove}"
+                                                Command="{Binding Path=DataContext.RemoveControllerCommand, RelativeSource={RelativeSource AncestorType={x:Type local:ControllerConfigView}}}"
+                                                CommandParameter="{Binding}">
+                                            <iconPacks:PackIconMaterial Width="12" Height="12" Kind="MinusThick" />
                                         </Button>
-
-                                        <TextBlock Grid.Row="1" Margin="2 2 2 2" TextTrimming="CharacterEllipsis" Foreground="LightGray" FontSize="15"
-                                           Text="{Binding Path=FileName}" 
-                                           ToolTip="{Binding Path=FileName}" >
-                                        </TextBlock>
-
-                                        <Image Grid.Row="2" Stretch="None" HorizontalAlignment="Left">
-                                            <Image.Source>
-                                                <MultiBinding Converter="{StaticResource FileNameToImagePathConverter}">
-                                                    <Binding Path="FileName"/>
-                                                    <Binding Path="Folder"/>
-                                                    <Binding Path="DataContext.SelectedSystemPreset" RelativeSource="{RelativeSource AncestorType={x:Type local:ControllerConfigView}}"/>
-                                                </MultiBinding>
-                                            </Image.Source>
-                                        </Image>
-
-                                    </Grid>
-                                </Border>
-                            </Grid>
-
+                                        <TextBlock VerticalAlignment="Center" Margin="0,0,6,0" TextTrimming="CharacterEllipsis"
+                                                   Foreground="{StaticResource UiInk}" FontSize="13" FontWeight="SemiBold"
+                                                   Text="{Binding Path=FileName}" ToolTip="{Binding Path=FileName}" />
+                                    </DockPanel>
+                                    <Image Grid.Row="1" Stretch="None" HorizontalAlignment="Left">
+                                        <Image.Source>
+                                            <MultiBinding Converter="{StaticResource FileNameToImagePathConverter}">
+                                                <Binding Path="FileName"/>
+                                                <Binding Path="Folder"/>
+                                                <Binding Path="DataContext.SelectedSystemPreset" RelativeSource="{RelativeSource AncestorType={x:Type local:ControllerConfigView}}"/>
+                                            </MultiBinding>
+                                        </Image.Source>
+                                    </Image>
+                                </Grid>
+                            </Border>
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                     <ItemsControl.ItemsPanel>
@@ -75,56 +65,42 @@
             </ScrollViewer>
         </Border>
 
-        <Border Grid.Row="1" BorderThickness="1" BorderBrush="{DynamicResource UiBorder}">
-            <Grid>
-                <Label Grid.Column="1" Content="{loc:LocExtension rsCapAvailableImages}" VerticalAlignment="Center"/>
-            </Grid>
-        </Border>
+        <TextBlock Grid.Row="1" Style="{StaticResource UiSectionCaption}" Text="{loc:LocExtension rsCapAvailableImages}" />
 
-        <Border Grid.Row="2" BorderThickness="1" BorderBrush="{DynamicResource UiBorder}">
-            <ScrollViewer>
-                <ItemsControl ItemsSource="{Binding AvailableImages}" >
+        <Border Grid.Row="2" Style="{StaticResource UiWorkspacePanel}" Padding="6">
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <ItemsControl ItemsSource="{Binding AvailableImages}">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
-
-                            <Grid Width="250">
-                                <Border CornerRadius="2" Margin="3" Background="{DynamicResource UiInset}">
-                                    <Border.Effect>
-                                        <DropShadowEffect ShadowDepth="1"/>
-                                    </Border.Effect>
-                                </Border>
-                                <Border CornerRadius="2" Margin="3" Background="{DynamicResource UiInset}">
-                                    <Grid>
-                                        <Grid.RowDefinitions>
-                                            <RowDefinition Height="Auto"/>
-                                            <RowDefinition Height="Auto"/>
-                                            <RowDefinition Height="Auto"/>
-                                        </Grid.RowDefinitions>
-
-                                        <Button Grid.Row="0" BorderThickness="0" HorizontalAlignment="Right" Style="{StaticResource {x:Static ToolBar.ButtonStyleKey}}" ToolTip="Add mapping."
-                                                Command="{Binding Path=DataContext.AddControllerCommand, RelativeSource={RelativeSource AncestorType={x:Type local:ControllerConfigView}}}" CommandParameter="{Binding}">
-                                            <iconPacks:PackIconMaterial Width="15" Height="15" Kind="PlusThick" />
+                            <Border Width="240" Style="{StaticResource UiCardRow}" Margin="0,0,6,6">
+                                <Grid>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="Auto"/>
+                                    </Grid.RowDefinitions>
+                                    <DockPanel Grid.Row="0" Margin="0,0,0,6">
+                                        <Button DockPanel.Dock="Right" Style="{StaticResource UiCompactActionButton}"
+                                                ToolTip="{loc:LocExtension rsTooltipAdd}"
+                                                AutomationProperties.Name="{loc:LocExtension rsTooltipAdd}"
+                                                Command="{Binding Path=DataContext.AddControllerCommand, RelativeSource={RelativeSource AncestorType={x:Type local:ControllerConfigView}}}"
+                                                CommandParameter="{Binding}">
+                                            <iconPacks:PackIconMaterial Width="12" Height="12" Kind="PlusThick" />
                                         </Button>
-
-                                        <TextBlock Grid.Row="1" Margin="2 2 2 2" TextTrimming="CharacterEllipsis" Foreground="LightGray" FontSize="15"
-                                           Text="{Binding Path=FileName}" 
-                                           ToolTip="{Binding Path=FileName}" >
-                                        </TextBlock>
-
-                                        <Image Grid.Row="2" Stretch="None" HorizontalAlignment="Left">
-                                            <Image.Source>
-                                                <MultiBinding Converter="{StaticResource FileNameToImagePathConverter}">
-                                                    <Binding Path="FileName" />
-                                                    <Binding Path="Folder"/>
-                                                    <Binding Path="DataContext.SelectedSystemPreset" RelativeSource="{RelativeSource AncestorType={x:Type local:ControllerConfigView}}"/>
-                                                </MultiBinding>
-                                            </Image.Source>
-                                        </Image>
-
-                                    </Grid>
-                                </Border>
-                            </Grid>
-
+                                        <TextBlock VerticalAlignment="Center" Margin="0,0,6,0" TextTrimming="CharacterEllipsis"
+                                                   Foreground="{StaticResource UiInk}" FontSize="13" FontWeight="SemiBold"
+                                                   Text="{Binding Path=FileName}" ToolTip="{Binding Path=FileName}" />
+                                    </DockPanel>
+                                    <Image Grid.Row="1" Stretch="None" HorizontalAlignment="Left">
+                                        <Image.Source>
+                                            <MultiBinding Converter="{StaticResource FileNameToImagePathConverter}">
+                                                <Binding Path="FileName" />
+                                                <Binding Path="Folder"/>
+                                                <Binding Path="DataContext.SelectedSystemPreset" RelativeSource="{RelativeSource AncestorType={x:Type local:ControllerConfigView}}"/>
+                                            </MultiBinding>
+                                        </Image.Source>
+                                    </Image>
+                                </Grid>
+                            </Border>
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                     <ItemsControl.ItemsPanel>
@@ -136,7 +112,11 @@
             </ScrollViewer>
         </Border>
 
-        <Button Grid.Row="3" Content="{loc:LocExtension rsCapDone}" Name="ButtonDone" HorizontalAlignment="Right" Margin="5"
-                Command="{Binding ControllerConfigDoneCommand}" Click="ButtonDone_Click" Style="{DynamicResource MahApps.Styles.Button.Dialogs}" />
+        <Border Grid.Row="3" Style="{StaticResource UiSettingsFooter}">
+            <Button Name="ButtonDone" HorizontalAlignment="Right" Style="{StaticResource UiPrimaryButton}" MinWidth="96"
+                    Tag="{x:Static iconPacks:PackIconMaterialKind.Check}"
+                    Content="{loc:LocExtension rsCapDone}"
+                    Command="{Binding ControllerConfigDoneCommand}" Click="ButtonDone_Click" />
+        </Border>
     </Grid>
 </UserControl>

@@ -1,114 +1,68 @@
 ﻿<UserControl x:Class="D4Companion.Views.Dialogs.ParagonConfigView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
-             xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:iconPacks="http://metro.mahapps.com/winfx/xaml/iconpacks"
              xmlns:loc="clr-namespace:D4Companion.Localization;assembly=D4Companion.Localization"
              xmlns:local="clr-namespace:D4Companion.Views.Dialogs"
              xmlns:mah="http://metro.mahapps.com/winfx/xaml/controls"
              mah:DialogParticipation.Register="{Binding}"
-             mc:Ignorable="d" 
-             d:DesignHeight="400" d:DesignWidth="500">
-    <Grid Margin="0 10 0 0">
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="*" />
-        </Grid.RowDefinitions>
-        <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="Auto" />
-            <ColumnDefinition Width="Auto" />
-            <ColumnDefinition Width="*" />
-        </Grid.ColumnDefinitions>
+             mc:Ignorable="d"
+             d:DesignHeight="440" d:DesignWidth="540">
+    <StackPanel MinWidth="440" MaxWidth="560">
+        <HeaderedContentControl Style="{StaticResource UiSettingRow}"
+                                Header="{loc:LocExtension rsCapParagonBorderSize}"
+                                Tag="{loc:LocExtension rsTooltipParagonBorderSize}">
+            <mah:NumericUpDown Width="120" Minimum="1" Maximum="10"
+                               Value="{Binding ParagonBorderSize, UpdateSourceTrigger=PropertyChanged}" />
+        </HeaderedContentControl>
 
-        <TextBlock Grid.Row="0" Grid.Column="0" Text="{loc:LocExtension rsCapParagonBorderSize}" HorizontalAlignment="Left" VerticalAlignment="Center" />
-        <Label Grid.Row="0" Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center" ToolTip="{loc:LocExtension rsTooltipParagonBorderSize}">
-            <iconPacks:PackIconMaterial Kind="InformationOutline" Width="16" Height="16"/>
-        </Label>
-        <mah:NumericUpDown 
-            Grid.Row="1" Grid.Column="0"
-            Width="150"
-            HorizontalAlignment="Left"
-            HorizontalContentAlignment="Left"
-            Minimum="1" Maximum="10"
-            Value="{Binding ParagonBorderSize, UpdateSourceTrigger=PropertyChanged}"/>
-        
-        <TextBlock Grid.Row="2" Grid.Column="0" Text="{loc:LocExtension rsCapParagonNodeSize}" HorizontalAlignment="Left" VerticalAlignment="Center" />
-        <Label Grid.Row="2" Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center" ToolTip="{loc:LocExtension rsTooltipParagonNodeSize}">
-            <iconPacks:PackIconMaterial Kind="InformationOutline" Width="16" Height="16"/>
-        </Label>
-        <mah:NumericUpDown 
-            Grid.Row="3" Grid.Column="0"
-            Width="150"
-            HorizontalAlignment="Left"
-            HorizontalContentAlignment="Left"
-            Minimum="10" Maximum="100"
-            Value="{Binding ParagonNodeSize, UpdateSourceTrigger=PropertyChanged}"/>
-        
-        <mah:ToggleSwitch 
-            Grid.Row="4" Grid.Column="0"
-            Margin="0 0 0 0"
-            IsOn="{Binding IsCollapsedParagonboardEnabled, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-            OffContent="{loc:LocExtension rsCapUseCollapsedBoard}"
-            OnContent="{loc:LocExtension rsCapUseCollapsedBoard}"
-            ToolTip="{loc:LocExtension rsTooltipUseCollapsedBoard}"/>
-        <Label Grid.Row="4" Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center" ToolTip="{loc:LocExtension rsTooltipUseCollapsedBoard}">
-            <iconPacks:PackIconMaterial Kind="InformationOutline" Width="16" Height="16"/>
-        </Label>
-        
-        <TextBlock Grid.Row="5" Grid.Column="0" Text="{loc:LocExtension rsCapParagonNodeSizeCollapsed}" HorizontalAlignment="Left" VerticalAlignment="Center" />
-        <Label Grid.Row="5" Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center" ToolTip="{loc:LocExtension rsTooltipParagonNodeSizeCollapsed}">
-            <iconPacks:PackIconMaterial Kind="InformationOutline" Width="16" Height="16"/>
-        </Label>
-        <mah:NumericUpDown 
-            Grid.Row="6" Grid.Column="0"
-            Width="150"
-            HorizontalAlignment="Left"
-            HorizontalContentAlignment="Left"
-            Minimum="10" Maximum="100"
-            Value="{Binding ParagonNodeSizeCollapsed, UpdateSourceTrigger=PropertyChanged}"/>
-        
-        <TextBlock Grid.Row="7" Grid.Column="0" Text="{loc:LocExtension rsCapLeftOffsetCollapsed}" HorizontalAlignment="Left" VerticalAlignment="Center" />
-        <Label Grid.Row="7" Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center" ToolTip="{loc:LocExtension rsTooltipLeftOffsetCollapsed}">
-            <iconPacks:PackIconMaterial Kind="InformationOutline" Width="16" Height="16"/>
-        </Label>
-        <mah:NumericUpDown 
-            Grid.Row="8" Grid.Column="0"
-            Width="150"
-            HorizontalAlignment="Left"
-            HorizontalContentAlignment="Left"
-            Minimum="-1000" Maximum="1000"
-            Value="{Binding ParagonLeftOffsetCollapsed, UpdateSourceTrigger=PropertyChanged}"/>
-        
-        <TextBlock Grid.Row="9" Grid.Column="0" Text="{loc:LocExtension rsCapTopOffsetCollapsed}" HorizontalAlignment="Left" VerticalAlignment="Center" />
-        <Label Grid.Row="9" Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center" ToolTip="{loc:LocExtension rsTooltipTopOffsetCollapsed}">
-            <iconPacks:PackIconMaterial Kind="InformationOutline" Width="16" Height="16"/>
-        </Label>
-        <mah:NumericUpDown 
-            Grid.Row="10" Grid.Column="0"
-            Width="150"
-            HorizontalAlignment="Left"
-            HorizontalContentAlignment="Left"
-            Minimum="-1000" Maximum="1000"
-            Value="{Binding ParagonTopOffsetCollapsed, UpdateSourceTrigger=PropertyChanged}"/>
+        <HeaderedContentControl Style="{StaticResource UiSettingRow}"
+                                Header="{loc:LocExtension rsCapParagonNodeSize}"
+                                Tag="{loc:LocExtension rsTooltipParagonNodeSize}">
+            <mah:NumericUpDown Width="120" Minimum="10" Maximum="100"
+                               Value="{Binding ParagonNodeSize, UpdateSourceTrigger=PropertyChanged}" />
+        </HeaderedContentControl>
 
-        <Button Grid.Row="11" Grid.Column="2" 
-                HorizontalAlignment="Right"
-                Margin="0 0 0 2"
-                Content="{loc:LocExtension rsCapDone}" 
-                Name="ButtonDone" Command="{Binding ParagonConfigDoneCommand}" 
-                Click="ButtonDone_Click" 
-                Style="{DynamicResource MahApps.Styles.Button.Dialogs}" />
-    </Grid>
+        <HeaderedContentControl Style="{StaticResource UiSettingRow}"
+                                Header="{loc:LocExtension rsCapUseCollapsedBoard}"
+                                Tag="{loc:LocExtension rsTooltipUseCollapsedBoard}">
+            <mah:ToggleSwitch IsOn="{Binding IsCollapsedParagonboardEnabled, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                              OffContent="{loc:LocExtension rsCapOff}"
+                              OnContent="{loc:LocExtension rsCapOn}" />
+        </HeaderedContentControl>
+
+        <HeaderedContentControl Style="{StaticResource UiSettingRow}"
+                                Header="{loc:LocExtension rsCapParagonNodeSizeCollapsed}"
+                                Tag="{loc:LocExtension rsTooltipParagonNodeSizeCollapsed}">
+            <mah:NumericUpDown Width="120" Minimum="10" Maximum="100"
+                               Value="{Binding ParagonNodeSizeCollapsed, UpdateSourceTrigger=PropertyChanged}" />
+        </HeaderedContentControl>
+
+        <HeaderedContentControl Style="{StaticResource UiSettingRow}"
+                                Header="{loc:LocExtension rsCapLeftOffsetCollapsed}"
+                                Tag="{loc:LocExtension rsTooltipLeftOffsetCollapsed}">
+            <mah:NumericUpDown Width="120" Minimum="-1000" Maximum="1000"
+                               Value="{Binding ParagonLeftOffsetCollapsed, UpdateSourceTrigger=PropertyChanged}" />
+        </HeaderedContentControl>
+
+        <HeaderedContentControl Style="{StaticResource UiSettingRow}"
+                                Header="{loc:LocExtension rsCapTopOffsetCollapsed}"
+                                Tag="{loc:LocExtension rsTooltipTopOffsetCollapsed}">
+            <mah:NumericUpDown Width="120" Minimum="-1000" Maximum="1000"
+                               Value="{Binding ParagonTopOffsetCollapsed, UpdateSourceTrigger=PropertyChanged}" />
+        </HeaderedContentControl>
+
+        <Border Style="{StaticResource UiSettingsFooter}">
+            <DockPanel>
+                <Button DockPanel.Dock="Right" Name="ButtonDone" Style="{StaticResource UiPrimaryButton}" MinWidth="96"
+                        Tag="{x:Static iconPacks:PackIconMaterialKind.Check}"
+                        Content="{loc:LocExtension rsCapDone}"
+                        Command="{Binding ParagonConfigDoneCommand}" Click="ButtonDone_Click" />
+                <TextBlock Text="{loc:LocExtension rsTrackingChangesSaved}" Foreground="{StaticResource UiMuted}"
+                           VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,12,0" />
+            </DockPanel>
+        </Border>
+    </StackPanel>
 </UserControl>

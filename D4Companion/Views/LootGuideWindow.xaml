@@ -8,11 +8,13 @@
     Title="{loc:LocExtension rsLootWorkspace}" Width="940" Height="666"
     MinWidth="640" MinHeight="470" ShowInTaskbar="False"
     Background="{StaticResource UiWindowSurface}" FontFamily="Segoe UI, Microsoft YaHei UI" Typography.NumeralAlignment="Tabular" BorderBrush="{StaticResource UiBorder}" NonActiveBorderBrush="{StaticResource UiBorder}"
-    WindowTitleBrush="{StaticResource UiInset}" NonActiveWindowTitleBrush="{StaticResource UiInset}" TitleForeground="{StaticResource UiInk}" OverrideDefaultWindowCommandsBrush="{StaticResource UiInk}" GlowBrush="{StaticResource UiBorder}"
+    TextOptions.TextFormattingMode="Display" TextOptions.TextRenderingMode="ClearType" TextOptions.TextHintingMode="Fixed"
+    UseLayoutRounding="True" SnapsToDevicePixels="True" FontSize="13.5"
+    WindowTitleBrush="{StaticResource UiRailSurface}" NonActiveWindowTitleBrush="{StaticResource UiRailSurface}" TitleForeground="{StaticResource UiInk}" OverrideDefaultWindowCommandsBrush="{StaticResource UiInk}" GlowBrush="{StaticResource UiBorder}"
     WindowStartupLocation="CenterScreen" Topmost="{Binding IsChecked, ElementName=PinWindow}"
     PreviewKeyDown="WindowPreviewKeyDown">
     <mah:MetroWindow.Resources>
-        <Style x:Key="LootNavigationTab" TargetType="TabItem" BasedOn="{StaticResource UiNavigationTab}">
+        <Style x:Key="LootNavigationTab" TargetType="TabItem" BasedOn="{StaticResource UiImageTab}">
             <Setter Property="FontSize" Value="14" />
             <Setter Property="Padding" Value="13,7" />
         </Style>
@@ -35,7 +37,7 @@
                     </ControlTemplate>
                 </TabControl.Template>
                 <TabItem x:Name="GuideTab" Header="{loc:LocExtension rsLootGuide}"
-                         Tag="{x:Static iconPacks:PackIconMaterialKind.BookSearchOutline}" Style="{StaticResource LootNavigationTab}">
+                         Tag="/Images/unique_icon.png" Style="{StaticResource LootNavigationTab}">
                     <Grid Margin="0,10,0,0">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="1.1*" MinWidth="225" />
@@ -61,8 +63,8 @@
                                               Checked="FilterChanged" Unchecked="FilterChanged" MinHeight="26"
                                               Style="{StaticResource UiIconCheck}" Tag="{x:Static iconPacks:PackIconMaterialKind.BookmarkBoxOutline}" />
                                 </StackPanel>
-                                <ListBox x:Name="Results" Background="Transparent" BorderThickness="0" Foreground="{StaticResource UiInk}"
-                                         VirtualizingPanel.VirtualizationMode="Recycling" ItemContainerStyle="{StaticResource UiJournalListItem}"
+                                <ListBox x:Name="Results" Background="Transparent" BorderThickness="0" Padding="0,4" Foreground="{StaticResource UiInk}"
+                                         VirtualizingPanel.VirtualizationMode="Recycling" ItemContainerStyle="{StaticResource UiCatalogCardItem}"
                                          AutomationProperties.Name="{loc:LocExtension rsLootResults}"
                                          SelectionChanged="ResultChanged" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
                                     <ListBox.ItemTemplate>
@@ -111,7 +113,7 @@
                     </Grid>
                 </TabItem>
                 <TabItem x:Name="ChecklistTab" Header="{loc:LocExtension rsLootChecklist}"
-                         Tag="{x:Static iconPacks:PackIconMaterialKind.FormatListChecks}" Style="{StaticResource LootNavigationTab}" />
+                         Tag="/Images/aspect_icon.png" Style="{StaticResource LootNavigationTab}" />
             </TabControl>
             <CheckBox x:Name="PinWindow" Margin="0,1,4,0" HorizontalAlignment="Right" VerticalAlignment="Top"
                       IsChecked="True" Content="{loc:LocExtension rsLootTopmost}"

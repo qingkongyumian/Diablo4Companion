@@ -1330,7 +1330,7 @@ namespace D4Companion.ViewModels.Dialogs
                 Color = ColorBuild1
             };
 
-            var setAffixColorDialog = UiMotion.CreateDialog("Set affix color");
+            var setAffixColorDialog = UiMotion.CreateDialog(TranslationSource.Instance["rsTrackingEditColors"], closeOnEscape: true);
             var dataContext = new SelectAffixColorViewModel(async instance =>
             {
                 await setAffixColorDialog.WaitUntilUnloadedAsync();
@@ -1353,7 +1353,7 @@ namespace D4Companion.ViewModels.Dialogs
                 Color = ColorBuild1
             };
 
-            var setAffixColorDialog = UiMotion.CreateDialog("Set affix color");
+            var setAffixColorDialog = UiMotion.CreateDialog(TranslationSource.Instance["rsTrackingEditColors"], closeOnEscape: true);
             var dataContext = new SelectAffixColorViewModel(async instance =>
             {
                 await setAffixColorDialog.WaitUntilUnloadedAsync();
@@ -1376,7 +1376,7 @@ namespace D4Companion.ViewModels.Dialogs
                 Color = ColorBuild12
             };
 
-            var setAffixColorDialog = UiMotion.CreateDialog("Set affix color");
+            var setAffixColorDialog = UiMotion.CreateDialog(TranslationSource.Instance["rsTrackingEditColors"], closeOnEscape: true);
             var dataContext = new SelectAffixColorViewModel(async instance =>
             {
                 await setAffixColorDialog.WaitUntilUnloadedAsync();

@@ -34,6 +34,9 @@
         <converters:FlagToImagePathConverter x:Key="FlagToImagePathConverter"/>
         <converters:TermIconConverter x:Key="TermIconConverter" />
         <converters:EquipmentGlyphConverter x:Key="EquipmentGlyphConverter" />
+        <converters:RuneGlyphConverter x:Key="RuneGlyphConverter" />
+        <converters:DiabloAssetIconConverter x:Key="DiabloAssetIconConverter" />
+        <converters:AffixSemanticBrushConverter x:Key="AffixSemanticBrushConverter" />
         <BooleanToVisibilityConverter x:Key="Visible" />
         <Style x:Key="TermAction" TargetType="Button" BasedOn="{StaticResource UiButton}">
             <Setter Property="Width" Value="30" />
@@ -170,35 +173,87 @@
             <Setter Property="ContentTemplate" Value="{StaticResource TrackedItems}" />
             <Setter Property="FocusVisualStyle" Value="{StaticResource UiFocusOutline}" />
             <Setter Property="Foreground" Value="{StaticResource UiMuted}" />
-            <Setter Property="Margin" Value="2" />
+            <Setter Property="Margin" Value="2.5" />
+            <Setter Property="MinHeight" Value="54" />
             <Setter Property="ToolTip" Value="{Binding Header, RelativeSource={RelativeSource Self}}" />
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="TabItem">
-                        <Border x:Name="Face" Background="{StaticResource UiPressed}" BorderBrush="{StaticResource UiBorder}"
-                                BorderThickness="1" Padding="1,4">
+                        <Border x:Name="Face" Background="{StaticResource UiInset}" BorderBrush="{StaticResource UiBorder}"
+                                BorderThickness="1" CornerRadius="3" Padding="2,6" Cursor="Hand">
                             <Grid>
                                 <Grid.RowDefinitions>
                                     <RowDefinition Height="Auto" />
                                     <RowDefinition Height="Auto" />
                                 </Grid.RowDefinitions>
-                                <Path Width="15" Height="15" Stretch="Uniform" StrokeThickness="1.3" StrokeLineJoin="Round"
-                                      HorizontalAlignment="Center" Stroke="{StaticResource UiBronze}"
-                                      Data="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}, Converter={StaticResource EquipmentGlyphConverter}}" />
-                                <TextBlock Text="{Binding Content.Count, RelativeSource={RelativeSource TemplatedParent}}"
-                                           HorizontalAlignment="Right" VerticalAlignment="Top" FontSize="10" Foreground="{StaticResource UiMuted}" />
+                                <Border x:Name="SlotTopGlow" Height="2" Margin="-2,-6,-2,0" VerticalAlignment="Top"
+                                        Background="{StaticResource UiFocus}" Opacity="0" IsHitTestVisible="False" />
+                                <!-- Double-pass OpacityMask makes equipment PNG silhouettes 100% crisp and luminous -->
+                                <Grid Width="24" Height="24" HorizontalAlignment="Center">
+                                    <Rectangle x:Name="SlotGlyph1" Fill="#E2DACD">
+                                        <Rectangle.OpacityMask>
+                                            <ImageBrush ImageSource="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}" Stretch="Uniform" />
+                                        </Rectangle.OpacityMask>
+                                    </Rectangle>
+                                    <Rectangle x:Name="SlotGlyph2" Fill="#E2DACD">
+                                        <Rectangle.OpacityMask>
+                                            <ImageBrush ImageSource="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}" Stretch="Uniform" />
+                                        </Rectangle.OpacityMask>
+                                    </Rectangle>
+                                </Grid>
+                                <!-- Smart Count Badge: subtle when 0, luminous gold pill when > 0 -->
+                                <Border x:Name="CountBadge" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-3,1,0"
+                                        CornerRadius="7" Padding="4,0" MinWidth="15" Height="15" Background="{StaticResource UiBronze}">
+                                    <Border.Style>
+                                        <Style TargetType="Border">
+                                            <Setter Property="Background" Value="{StaticResource UiBronze}" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding Content.Count, RelativeSource={RelativeSource TemplatedParent}}" Value="0">
+                                                    <Setter Property="Background" Value="Transparent" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Border.Style>
+                                    <TextBlock Text="{Binding Content.Count, RelativeSource={RelativeSource TemplatedParent}}"
+                                               HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="10" FontWeight="Bold">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock">
+                                                <Setter Property="Foreground" Value="#0D0C0F" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding Content.Count, RelativeSource={RelativeSource TemplatedParent}}" Value="0">
+                                                        <Setter Property="Foreground" Value="{StaticResource UiMuted}" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                </Border>
                                 <TextBlock Grid.Row="1" Text="{TemplateBinding Header}" TextAlignment="Center"
-                                           FontSize="11" TextTrimming="CharacterEllipsis" Margin="0,2,0,0" />
+                                           FontSize="12" TextTrimming="CharacterEllipsis" Margin="0,4,0,0" />
                             </Grid>
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Face" Property="Background" Value="{StaticResource UiHover}" />
                                 <Setter TargetName="Face" Property="BorderBrush" Value="{StaticResource UiBronze}" />
+                                <Setter TargetName="SlotGlyph1" Property="Fill" Value="#FFFFFF" />
+                                <Setter TargetName="SlotGlyph2" Property="Fill" Value="#FFFFFF" />
                             </Trigger>
                             <Trigger Property="IsSelected" Value="True">
-                                <Setter TargetName="Face" Property="Background" Value="{StaticResource UiNavigationActive}" />
-                                <Setter TargetName="Face" Property="BorderBrush" Value="{StaticResource UiBronze}" />
-                                <Setter Property="Foreground" Value="{StaticResource UiInk}" />
+                                <Setter TargetName="Face" Property="Background">
+                                    <Setter.Value>
+                                        <RadialGradientBrush Center="0.5,0.25" GradientOrigin="0.5,0.25" RadiusX="0.85" RadiusY="0.9">
+                                            <GradientStop Color="#6E1E22" Offset="0" />
+                                            <GradientStop Color="#3B1216" Offset="0.65" />
+                                            <GradientStop Color="#230C10" Offset="1" />
+                                        </RadialGradientBrush>
+                                    </Setter.Value>
+                                </Setter>
+                                <Setter TargetName="Face" Property="BorderBrush" Value="{StaticResource UiFocus}" />
+                                <Setter TargetName="SlotTopGlow" Property="Opacity" Value="1" />
+                                <Setter TargetName="SlotGlyph1" Property="Fill" Value="#FFE3A1" />
+                                <Setter TargetName="SlotGlyph2" Property="Fill" Value="#FFE3A1" />
+                                <Setter Property="Foreground" Value="#FFFFFF" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -208,10 +263,11 @@
         <Style x:Key="CatalogList" TargetType="ListBox">
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="0,4" />
             <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled" />
             <Setter Property="ScrollViewer.CanContentScroll" Value="True" />
             <Setter Property="VirtualizingPanel.VirtualizationMode" Value="Recycling" />
-            <Setter Property="ItemContainerStyle" Value="{StaticResource UiJournalListItem}" />
+            <Setter Property="ItemContainerStyle" Value="{StaticResource UiCatalogCardItem}" />
             <Setter Property="AutomationProperties.Name" Value="{loc:LocExtension rsWorkspaceCatalog}" />
             <EventSetter Event="PreviewKeyDown" Handler="CatalogKeyDown" />
             <EventSetter Event="MouseDoubleClick" Handler="CatalogDoubleClick" />
@@ -219,18 +275,29 @@
         <Style x:Key="CatalogIcon" TargetType="iconPacks:PackIconMaterial">
             <Setter Property="Kind" Value="{Binding Model, Converter={StaticResource TermIconConverter}}" />
             <Setter Property="Foreground" Value="{StaticResource UiBronze}" />
-            <Setter Property="Margin" Value="1,3,11,0" />
-            <Setter Property="Width" Value="20" />
-            <Setter Property="Height" Value="20" />
+            <Setter Property="Width" Value="15" />
+            <Setter Property="Height" Value="15" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style x:Key="CatalogIconSocket" TargetType="Border">
+            <Setter Property="Width" Value="28" />
+            <Setter Property="Height" Value="28" />
+            <Setter Property="Margin" Value="0,1,11,0" />
+            <Setter Property="CornerRadius" Value="2" />
+            <Setter Property="Background" Value="#100E0F" />
+            <Setter Property="BorderBrush" Value="{StaticResource UiBorder}" />
+            <Setter Property="BorderThickness" Value="1" />
             <Setter Property="VerticalAlignment" Value="Top" />
         </Style>
         <Style x:Key="CatalogTitle" TargetType="TextBlock">
-            <Setter Property="FontSize" Value="14" />
+            <Setter Property="FontSize" Value="14.5" />
             <Setter Property="FontWeight" Value="SemiBold" />
             <Setter Property="Foreground" Value="{StaticResource UiInk}" />
             <Setter Property="TextWrapping" Value="Wrap" />
         </Style>
         <Style x:Key="CatalogDescription" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="12.5" />
             <Setter Property="Foreground" Value="{StaticResource UiMuted}" />
             <Setter Property="Margin" Value="0,3,0,0" />
             <Setter Property="TextWrapping" Value="Wrap" />
@@ -238,23 +305,39 @@
         </Style>
 
         <DataTemplate x:Key="ClassMarkers">
-            <WrapPanel Margin="6,0" VerticalAlignment="Center">
-                <Image Source="/Images/class_icon_sorc.png" Width="15" Height="15" Margin="1,0"
-                       ToolTip="{loc:LocExtension rsTooltipSorc}" Visibility="{Binding IsClassSorc, Converter={StaticResource Visible}}" />
-                <Image Source="/Images/class_icon_druid.png" Width="15" Height="15" Margin="1,0"
-                       ToolTip="{loc:LocExtension rsTooltipDruid}" Visibility="{Binding IsClassDruid, Converter={StaticResource Visible}}" />
-                <Image Source="/Images/class_icon_barb.png" Width="15" Height="15" Margin="1,0"
-                       ToolTip="{loc:LocExtension rsTooltipBarb}" Visibility="{Binding IsClassBarb, Converter={StaticResource Visible}}" />
-                <Image Source="/Images/class_icon_rogue.png" Width="15" Height="15" Margin="1,0"
-                       ToolTip="{loc:LocExtension rsTooltipRogue}" Visibility="{Binding IsClassRogue, Converter={StaticResource Visible}}" />
-                <Image Source="/Images/class_icon_necro.png" Width="15" Height="15" Margin="1,0"
-                       ToolTip="{loc:LocExtension rsTooltipNecro}" Visibility="{Binding IsClassNecro, Converter={StaticResource Visible}}" />
-                <Image Source="/Images/class_icon_spiritborn.png" Width="15" Height="15" Margin="1,0"
-                       ToolTip="{loc:LocExtension rsTooltipSpiritborn}" Visibility="{Binding IsClassSpiritborn, Converter={StaticResource Visible}}" />
-                <Image Source="/Images/class_icon_paladin.png" Width="15" Height="15" Margin="1,0"
-                       ToolTip="{loc:LocExtension rsTooltipPaladin}" Visibility="{Binding IsClassPaladin, Converter={StaticResource Visible}}" />
-                <Image Source="/Images/class_icon_warlock.png" Width="15" Height="15" Margin="1,0"
-                       ToolTip="{loc:LocExtension rsTooltipWarlock}" Visibility="{Binding IsClassWarlock, Converter={StaticResource Visible}}" />
+            <WrapPanel Margin="8,0" VerticalAlignment="Center">
+                <Border Width="24" Height="24" Margin="2,0" CornerRadius="3" Background="#2B272D" BorderBrush="#5C9BE6" BorderThickness="1"
+                        ToolTip="{loc:LocExtension rsTooltipSorc}" Visibility="{Binding IsClassSorc, Converter={StaticResource Visible}}">
+                    <Image Source="/Images/class_icon_sorc.png" Width="19" Height="19" RenderOptions.BitmapScalingMode="HighQuality" />
+                </Border>
+                <Border Width="24" Height="24" Margin="2,0" CornerRadius="3" Background="#2B272D" BorderBrush="#7FB356" BorderThickness="1"
+                        ToolTip="{loc:LocExtension rsTooltipDruid}" Visibility="{Binding IsClassDruid, Converter={StaticResource Visible}}">
+                    <Image Source="/Images/class_icon_druid.png" Width="19" Height="19" RenderOptions.BitmapScalingMode="HighQuality" />
+                </Border>
+                <Border Width="24" Height="24" Margin="2,0" CornerRadius="3" Background="#2B272D" BorderBrush="#D45542" BorderThickness="1"
+                        ToolTip="{loc:LocExtension rsTooltipBarb}" Visibility="{Binding IsClassBarb, Converter={StaticResource Visible}}">
+                    <Image Source="/Images/class_icon_barb.png" Width="19" Height="19" RenderOptions.BitmapScalingMode="HighQuality" />
+                </Border>
+                <Border Width="24" Height="24" Margin="2,0" CornerRadius="3" Background="#2B272D" BorderBrush="#B070D6" BorderThickness="1"
+                        ToolTip="{loc:LocExtension rsTooltipRogue}" Visibility="{Binding IsClassRogue, Converter={StaticResource Visible}}">
+                    <Image Source="/Images/class_icon_rogue.png" Width="19" Height="19" RenderOptions.BitmapScalingMode="HighQuality" />
+                </Border>
+                <Border Width="24" Height="24" Margin="2,0" CornerRadius="3" Background="#2B272D" BorderBrush="#6BB8C9" BorderThickness="1"
+                        ToolTip="{loc:LocExtension rsTooltipNecro}" Visibility="{Binding IsClassNecro, Converter={StaticResource Visible}}">
+                    <Image Source="/Images/class_icon_necro.png" Width="19" Height="19" RenderOptions.BitmapScalingMode="HighQuality" />
+                </Border>
+                <Border Width="24" Height="24" Margin="2,0" CornerRadius="3" Background="#2B272D" BorderBrush="#4BC495" BorderThickness="1"
+                        ToolTip="{loc:LocExtension rsTooltipSpiritborn}" Visibility="{Binding IsClassSpiritborn, Converter={StaticResource Visible}}">
+                    <Image Source="/Images/class_icon_spiritborn.png" Width="19" Height="19" RenderOptions.BitmapScalingMode="HighQuality" />
+                </Border>
+                <Border Width="24" Height="24" Margin="2,0" CornerRadius="3" Background="#2B272D" BorderBrush="#E8C460" BorderThickness="1"
+                        ToolTip="{loc:LocExtension rsTooltipPaladin}" Visibility="{Binding IsClassPaladin, Converter={StaticResource Visible}}">
+                    <Image Source="/Images/class_icon_paladin.png" Width="19" Height="19" RenderOptions.BitmapScalingMode="HighQuality" />
+                </Border>
+                <Border Width="24" Height="24" Margin="2,0" CornerRadius="3" Background="#2B272D" BorderBrush="#D4558A" BorderThickness="1"
+                        ToolTip="{loc:LocExtension rsTooltipWarlock}" Visibility="{Binding IsClassWarlock, Converter={StaticResource Visible}}">
+                    <Image Source="/Images/class_icon_warlock.png" Width="19" Height="19" RenderOptions.BitmapScalingMode="HighQuality" />
+                </Border>
             </WrapPanel>
         </DataTemplate>
 
@@ -266,9 +349,15 @@
                     <iconPacks:PackIconMaterial Kind="ChevronRight" Width="15" Height="15" />
                 </Button>
                 <ContentPresenter DockPanel.Dock="Right" Content="{Binding}" ContentTemplate="{StaticResource ClassMarkers}" />
-                <Image DockPanel.Dock="Right" Source="/Images/affix_tempered.png" Width="15" Height="15" Margin="0,0,4,0"
+                <Image DockPanel.Dock="Right" Source="/Images/affix_tempered.png" Width="16" Height="16" Margin="0,0,4,0"
                        Visibility="{Binding IsTemperingAvailable, Converter={StaticResource Visible}}" ToolTip="{loc:LocExtension rsTooltipIsTemperingAvailable}" />
-                <iconPacks:PackIconMaterial DockPanel.Dock="Left" Style="{StaticResource CatalogIcon}" />
+                <Border DockPanel.Dock="Left" Width="30" Height="30" Margin="0,1,11,0" CornerRadius="3" BorderThickness="1" VerticalAlignment="Top"
+                        Background="{Binding Model, Converter={StaticResource AffixSemanticBrushConverter}, ConverterParameter=Background}"
+                        BorderBrush="{Binding Model, Converter={StaticResource AffixSemanticBrushConverter}, ConverterParameter=Border}">
+                    <iconPacks:PackIconMaterial Kind="{Binding Model, Converter={StaticResource TermIconConverter}}"
+                                                Foreground="{Binding Model, Converter={StaticResource AffixSemanticBrushConverter}, ConverterParameter=Foreground}"
+                                                Width="16" Height="16" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Border>
                 <StackPanel VerticalAlignment="Center" Margin="0,0,6,0">
                     <TextBlock Text="{Binding Description}" Style="{StaticResource CatalogTitle}" />
                 </StackPanel>
@@ -283,9 +372,16 @@
                     <iconPacks:PackIconMaterial Kind="ChevronRight" Width="15" Height="15" />
                 </Button>
                 <ContentPresenter DockPanel.Dock="Right" Content="{Binding}" ContentTemplate="{StaticResource ClassMarkers}" />
-                <iconPacks:PackIconMaterial DockPanel.Dock="Left" Style="{StaticResource CatalogIcon}" />
+                <Border DockPanel.Dock="Left" Width="30" Height="30" Margin="0,1,11,0" CornerRadius="2"
+                        Background="#0F0D10" BorderBrush="#55E58D3B" BorderThickness="1" VerticalAlignment="Top">
+                    <Rectangle Width="20" Height="20" Fill="#F0A04B" HorizontalAlignment="Center" VerticalAlignment="Center">
+                        <Rectangle.OpacityMask>
+                            <ImageBrush ImageSource="{Binding Model, Converter={StaticResource DiabloAssetIconConverter}}" Stretch="Uniform" />
+                        </Rectangle.OpacityMask>
+                    </Rectangle>
+                </Border>
                 <StackPanel VerticalAlignment="Center" Margin="0,0,6,0">
-                    <TextBlock Text="{Binding Name}" Style="{StaticResource CatalogTitle}" />
+                    <TextBlock Text="{Binding Name}" Style="{StaticResource CatalogTitle}" Foreground="{StaticResource UiRarityLegendary}" />
                     <TextBlock Style="{StaticResource CatalogDescription}" />
                 </StackPanel>
             </DockPanel>
@@ -314,7 +410,12 @@
                     </ContextMenu>
                 </Button.ContextMenu>
                 </Button>
-                <iconPacks:PackIconMaterial DockPanel.Dock="Left" Style="{StaticResource CatalogIcon}" />
+                <Border DockPanel.Dock="Left" Width="30" Height="30" Margin="0,1,11,0" CornerRadius="2"
+                        Background="#0F0D10" BorderBrush="{StaticResource UiBorder}" BorderThickness="1" VerticalAlignment="Top">
+                    <Image Source="{Binding Model, Converter={StaticResource DiabloAssetIconConverter}}"
+                           Width="24" Height="24" RenderOptions.BitmapScalingMode="HighQuality"
+                           HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Border>
                 <StackPanel VerticalAlignment="Center" Margin="0,0,6,0">
                     <TextBlock Text="{Binding Name}" Style="{StaticResource CatalogTitle}" />
                     <TextBlock Style="{StaticResource CatalogDescription}" />
@@ -330,9 +431,16 @@
                     <iconPacks:PackIconMaterial Kind="ChevronRight" Width="15" Height="15" />
                 </Button>
                 <ContentPresenter DockPanel.Dock="Right" Content="{Binding}" ContentTemplate="{StaticResource ClassMarkers}" />
-                <iconPacks:PackIconMaterial DockPanel.Dock="Left" Style="{StaticResource CatalogIcon}" />
+                <Border DockPanel.Dock="Left" Width="30" Height="30" Margin="0,1,11,0" CornerRadius="2"
+                        Background="#0F0D10" BorderBrush="{StaticResource UiGoldSubtle}" BorderThickness="1" VerticalAlignment="Top">
+                    <Rectangle Width="21" Height="21" Fill="{StaticResource UiFocus}" HorizontalAlignment="Center" VerticalAlignment="Center">
+                        <Rectangle.OpacityMask>
+                            <ImageBrush ImageSource="{Binding Model, Converter={StaticResource DiabloAssetIconConverter}}" Stretch="Uniform" />
+                        </Rectangle.OpacityMask>
+                    </Rectangle>
+                </Border>
                 <StackPanel VerticalAlignment="Center" Margin="0,0,6,0">
-                    <TextBlock Text="{Binding Name}" Style="{StaticResource CatalogTitle}" />
+                    <TextBlock Text="{Binding Name}" Style="{StaticResource CatalogTitle}" Foreground="{StaticResource UiRarityUnique}" />
                     <TextBlock Style="{StaticResource CatalogDescription}" />
                 </StackPanel>
             </DockPanel>
@@ -345,7 +453,34 @@
                         CommandParameter="{Binding}" AutomationProperties.Name="{Binding Name}">
                     <iconPacks:PackIconMaterial Kind="ChevronRight" Width="15" Height="15" />
                 </Button>
-                <iconPacks:PackIconMaterial DockPanel.Dock="Left" Style="{StaticResource CatalogIcon}" />
+                <Border DockPanel.Dock="Left" Width="30" Height="30" Margin="0,1,11,0" CornerRadius="2"
+                        Background="#0E0C0D" BorderThickness="1" VerticalAlignment="Top">
+                    <Border.Style>
+                        <Style TargetType="Border">
+                            <Setter Property="BorderBrush" Value="{StaticResource UiGoldSubtle}" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Model.RuneType}" Value="effect">
+                                    <Setter Property="BorderBrush" Value="#55C65A2E" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Border.Style>
+                    <Path Data="{Binding Model, Converter={StaticResource RuneGlyphConverter}}"
+                          Width="18" Height="18" Stretch="Uniform"
+                          StrokeThickness="1.65" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Miter"
+                          HorizontalAlignment="Center" VerticalAlignment="Center">
+                        <Path.Style>
+                            <Style TargetType="Path">
+                                <Setter Property="Stroke" Value="{StaticResource UiFocus}" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Model.RuneType}" Value="effect">
+                                        <Setter Property="Stroke" Value="#E89A54" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Path.Style>
+                    </Path>
+                </Border>
                 <StackPanel VerticalAlignment="Center" Margin="0,0,6,0">
                     <TextBlock Text="{Binding Name}" Style="{StaticResource CatalogTitle}" />
                     <TextBlock Style="{StaticResource CatalogDescription}" />
@@ -355,31 +490,40 @@
     </UserControl.Resources>
 
     <DockPanel>
-        <Border x:Name="WorkbenchHeader" DockPanel.Dock="Top" Height="78" Margin="0,0,0,10" BorderBrush="{StaticResource UiBorder}" BorderThickness="1" Background="{StaticResource UiCard}">
+        <Border x:Name="WorkbenchHeader" DockPanel.Dock="Top" Height="62" Margin="0,0,0,10" CornerRadius="2"
+                BorderBrush="{StaticResource UiPanelEdge}" BorderThickness="1" Background="{StaticResource UiCard}">
             <Grid ClipToBounds="True">
                 <Border IsHitTestVisible="False" Background="{StaticResource UiWorkbenchArt}" />
                 <Border IsHitTestVisible="False" Background="{StaticResource UiWorkbenchVeil}" />
-                <DockPanel Margin="15,8" LastChildFill="True">
+                <DockPanel Margin="16,6" LastChildFill="True">
                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
                         <CheckBox Style="{StaticResource UiIconCheck}" Margin="0,0,8,0" ToolTip="{loc:LocExtension rsWorkspaceOverlayHelp}"
                                   IsChecked="{Binding IsAffixOverlayEnabled, Mode=TwoWay}" Content="{loc:LocExtension rsAffixOverlaySwitch}"
-                                  Tag="{x:Static iconPacks:PackIconMaterialKind.VectorSquare}" />
-                        <ComboBox Width="140" VerticalAlignment="Center" MinHeight="32" ItemsSource="{Binding AffixLanguages}"
+                                  Tag="{x:Static iconPacks:PackIconMaterialKind.Monitor}" />
+                        <ComboBox Width="146" VerticalAlignment="Center" MinHeight="32" ItemsSource="{Binding AffixLanguages}"
                                   SelectedItem="{Binding SelectedAffixLanguage}" AutomationProperties.Name="{loc:LocExtension rsWorkspaceCatalogLanguage}"
                                   ToolTip="{loc:LocExtension rsWorkspaceCatalogLanguageHelp}">
                             <ComboBox.ItemTemplate>
                                 <DataTemplate>
                                     <StackPanel Orientation="Horizontal">
                                         <Image Width="18" Height="12" Stretch="Uniform" Source="{Binding Id, Converter={StaticResource FlagToImagePathConverter}}" />
-                                        <TextBlock Margin="5,0,0,0" Text="{Binding Name}" />
+                                        <TextBlock Margin="6,0,0,0" Text="{Binding Name}" />
                                     </StackPanel>
                                 </DataTemplate>
                             </ComboBox.ItemTemplate>
                         </ComboBox>
                     </StackPanel>
                     <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
-                        <TextBlock Text="{loc:LocExtension rsWorkspaceWorkbench}" Style="{StaticResource UiHeading}" FontSize="27" />
-                        <Border Width="72" Height="1" Margin="0,6,0,0" HorizontalAlignment="Left" Background="{StaticResource UiRule}" />
+                        <TextBlock Text="{loc:LocExtension rsWorkspaceWorkbench}" Style="{StaticResource UiHeading}" FontSize="22" />
+                        <Grid Width="104" Margin="0,4,0,0" HorizontalAlignment="Left">
+                            <Border Height="1" Background="{StaticResource UiRule}" VerticalAlignment="Center" />
+                            <Rectangle Width="5" Height="5" Fill="{StaticResource UiBronze}" HorizontalAlignment="Left" Margin="2,0,0,0"
+                                       RenderTransformOrigin="0.5,0.5">
+                                <Rectangle.RenderTransform>
+                                    <RotateTransform Angle="45" />
+                                </Rectangle.RenderTransform>
+                            </Rectangle>
+                        </Grid>
                     </StackPanel>
                 </DockPanel>
             </Grid>
@@ -387,8 +531,8 @@
 
         <Grid>
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="266" />
-                <ColumnDefinition Width="10" />
+                <ColumnDefinition Width="296" />
+                <ColumnDefinition Width="12" />
                 <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
             <Border Style="{StaticResource UiWorkspacePanel}">
@@ -505,7 +649,7 @@
                     <DockPanel Visibility="{Binding IsAffixPresetSelected, Converter={StaticResource Visible}}">
                         <Border DockPanel.Dock="Top" Style="{StaticResource UiWorkspaceHeader}">
                             <DockPanel>
-                                <Button DockPanel.Dock="Right" Content="{loc:LocExtension rsWorkspaceTrackingSettings}" MinHeight="26" Padding="7,4"
+                                <Button DockPanel.Dock="Right" Content="{loc:LocExtension rsWorkspaceTrackingSettings}" MinHeight="26" Padding="6,3"
                                         ToolTip="{loc:LocExtension rsWorkspaceTrackingSettingsHelp}"
                                         Tag="{x:Static iconPacks:PackIconMaterialKind.FormatListChecks}">
                                     <Button.Style>
@@ -538,16 +682,21 @@
                                 <TextBlock Text="{loc:LocExtension rsWorkspaceCatalog}" Style="{StaticResource UiHeading}" FontSize="16" VerticalAlignment="Center" />
                             </DockPanel>
                         </Border>
-                        <Grid DockPanel.Dock="Top" Margin="9,8,9,6">
-                            <TextBox x:Name="TextBoxFilterAffix" MinHeight="32" Padding="30,4,6,4"
-                                     Background="{StaticResource UiPressed}" BorderBrush="{StaticResource UiInputEdge}"
+                        <Grid DockPanel.Dock="Top" Margin="10,8,10,6">
+                            <TextBox x:Name="TextBoxFilterAffix" MinHeight="34" Padding="34,5,54,5"
+                                     Background="{StaticResource UiReadOnlySurface}" BorderBrush="{StaticResource UiInputEdge}"
                                      Text="{Binding AffixTextFilter, UpdateSourceTrigger=PropertyChanged}"
                                      mah:TextBoxHelper.Watermark="{loc:LocExtension rsAffixSearch}" mah:TextBoxHelper.ClearTextButton="True"
                                      AutomationProperties.Name="{loc:LocExtension rsAffixSearch}"
                                      ToolTip="{loc:LocExtension rsWorkspaceSearchHelp}" />
-                            <iconPacks:PackIconMaterial Kind="Magnify" Width="16" Height="16" Margin="8,0,0,0"
+                            <iconPacks:PackIconMaterial Kind="Magnify" Width="16" Height="16" Margin="10,0,0,0"
                                                         HorizontalAlignment="Left" VerticalAlignment="Center" IsHitTestVisible="False"
                                                         Foreground="{StaticResource UiBronze}" />
+                            <Border HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,28,0"
+                                    Padding="5,1" CornerRadius="2" Background="{StaticResource UiCardElevated}"
+                                    BorderBrush="{StaticResource UiBorder}" BorderThickness="1" IsHitTestVisible="False">
+                                <TextBlock Text="Ctrl+F" FontSize="10.5" Foreground="{StaticResource UiMuted}" />
+                            </Border>
                         </Grid>
                         <Border DockPanel.Dock="Top" Margin="9,0,9,4" Padding="0,0,0,2"
                                 BorderBrush="{StaticResource UiBorder}" BorderThickness="0,0,0,1"
@@ -584,102 +733,111 @@
                                             </Style.Triggers>
                                         </Style>
                                     </WrapPanel.Style>
-                                    <ToggleButton x:Name="CoreFilter" Style="{StaticResource UiClassTile}" Margin="0,0,4,3"
+                                    <ToggleButton x:Name="CoreFilter" Style="{StaticResource UiClassTile}" Margin="0,0,4,4"
+                                                  BorderBrush="{StaticResource UiBronze}"
                                                   IsChecked="{Binding ToggleCore, Mode=TwoWay}" Content="{loc:LocExtension rsCapCore}"
-                                                  Tag="{x:Static iconPacks:PackIconMaterialKind.AllInclusive}" AutomationProperties.Name="{loc:LocExtension rsCapCore}" />
-                                    <ToggleButton x:Name="BarbarianFilter" Style="{StaticResource UiClassTile}" Margin="0,0,4,3"
+                                                  Tag="{x:Static iconPacks:PackIconMaterialKind.StarFourPoints}" AutomationProperties.Name="{loc:LocExtension rsCapCore}" />
+                                    <ToggleButton x:Name="BarbarianFilter" Style="{StaticResource UiClassImageTile}" Margin="0,0,4,4"
+                                                  BorderBrush="#D45542"
                                                   IsChecked="{Binding ToggleBarbarian, Mode=TwoWay}" Content="{loc:LocExtension rsCapBarbarian}"
-                                                  Tag="{x:Static iconPacks:PackIconMaterialKind.AxeBattle}" AutomationProperties.Name="{loc:LocExtension rsCapBarbarian}" />
-                                    <ToggleButton x:Name="DruidFilter" Style="{StaticResource UiClassTile}" Margin="0,0,4,3"
+                                                  Tag="/Images/class_icon_barb.png" AutomationProperties.Name="{loc:LocExtension rsCapBarbarian}" />
+                                    <ToggleButton x:Name="DruidFilter" Style="{StaticResource UiClassImageTile}" Margin="0,0,4,4"
+                                                  BorderBrush="#7FB356"
                                                   IsChecked="{Binding ToggleDruid, Mode=TwoWay}" Content="{loc:LocExtension rsCapDruid}"
-                                                  Tag="{x:Static iconPacks:PackIconMaterialKind.PawOutline}" AutomationProperties.Name="{loc:LocExtension rsCapDruid}" />
-                                    <ToggleButton x:Name="NecromancerFilter" Style="{StaticResource UiClassTile}" Margin="0,0,4,3"
+                                                  Tag="/Images/class_icon_druid.png" AutomationProperties.Name="{loc:LocExtension rsCapDruid}" />
+                                    <ToggleButton x:Name="NecromancerFilter" Style="{StaticResource UiClassImageTile}" Margin="0,0,4,4"
+                                                  BorderBrush="#6BB8C9"
                                                   IsChecked="{Binding ToggleNecromancer, Mode=TwoWay}" Content="{loc:LocExtension rsCapNecromancer}"
-                                                  Tag="{x:Static iconPacks:PackIconMaterialKind.SkullCrossbonesOutline}" AutomationProperties.Name="{loc:LocExtension rsCapNecromancer}" />
-                                    <ToggleButton x:Name="PaladinFilter" Style="{StaticResource UiClassTile}" Margin="0,0,4,3"
+                                                  Tag="/Images/class_icon_necro.png" AutomationProperties.Name="{loc:LocExtension rsCapNecromancer}" />
+                                    <ToggleButton x:Name="PaladinFilter" Style="{StaticResource UiClassImageTile}" Margin="0,0,4,4"
+                                                  BorderBrush="#E8C460"
                                                   IsChecked="{Binding TogglePaladin, Mode=TwoWay}" Content="{loc:LocExtension rsCapPaladin}"
-                                                  Tag="{x:Static iconPacks:PackIconMaterialKind.ShieldSunOutline}" AutomationProperties.Name="{loc:LocExtension rsCapPaladin}" />
-                                    <ToggleButton x:Name="RogueFilter" Style="{StaticResource UiClassTile}" Margin="0,0,4,3"
+                                                  Tag="/Images/class_icon_paladin.png" AutomationProperties.Name="{loc:LocExtension rsCapPaladin}" />
+                                    <ToggleButton x:Name="RogueFilter" Style="{StaticResource UiClassImageTile}" Margin="0,0,4,4"
+                                                  BorderBrush="#B070D6"
                                                   IsChecked="{Binding ToggleRogue, Mode=TwoWay}" Content="{loc:LocExtension rsCapRogue}"
-                                                  Tag="{x:Static iconPacks:PackIconMaterialKind.SwordCross}" AutomationProperties.Name="{loc:LocExtension rsCapRogue}" />
-                                    <ToggleButton x:Name="SorcererFilter" Style="{StaticResource UiClassTile}" Margin="0,0,4,3"
+                                                  Tag="/Images/class_icon_rogue.png" AutomationProperties.Name="{loc:LocExtension rsCapRogue}" />
+                                    <ToggleButton x:Name="SorcererFilter" Style="{StaticResource UiClassImageTile}" Margin="0,0,4,4"
+                                                  BorderBrush="#5C9BE6"
                                                   IsChecked="{Binding ToggleSorcerer, Mode=TwoWay}" Content="{loc:LocExtension rsCapSorcerer}"
-                                                  Tag="{x:Static iconPacks:PackIconMaterialKind.CreationOutline}" AutomationProperties.Name="{loc:LocExtension rsCapSorcerer}" />
-                                    <ToggleButton x:Name="SpiritbornFilter" Style="{StaticResource UiClassTile}" Margin="0,0,4,3"
+                                                  Tag="/Images/class_icon_sorc.png" AutomationProperties.Name="{loc:LocExtension rsCapSorcerer}" />
+                                    <ToggleButton x:Name="SpiritbornFilter" Style="{StaticResource UiClassImageTile}" Margin="0,0,4,4"
+                                                  BorderBrush="#4BC495"
                                                   IsChecked="{Binding ToggleSpiritborn, Mode=TwoWay}" Content="{loc:LocExtension rsCapSpiritborn}"
-                                                  Tag="{x:Static iconPacks:PackIconMaterialKind.Feather}" AutomationProperties.Name="{loc:LocExtension rsCapSpiritborn}" />
-                                    <ToggleButton x:Name="WarlockFilter" Style="{StaticResource UiClassTile}" Margin="0,0,4,3"
+                                                  Tag="/Images/class_icon_spiritborn.png" AutomationProperties.Name="{loc:LocExtension rsCapSpiritborn}" />
+                                    <ToggleButton x:Name="WarlockFilter" Style="{StaticResource UiClassImageTile}" Margin="0,0,4,4"
+                                                  BorderBrush="#D4558A"
                                                   IsChecked="{Binding ToggleWarlock, Mode=TwoWay}" Content="{loc:LocExtension rsCapWarlock}"
-                                                  Tag="{x:Static iconPacks:PackIconMaterialKind.FireCircle}" AutomationProperties.Name="{loc:LocExtension rsCapWarlock}" />
+                                                  Tag="/Images/class_icon_warlock.png" AutomationProperties.Name="{loc:LocExtension rsCapWarlock}" />
                                 </WrapPanel>
                             </DockPanel>
                         </Border>
 
                         <WrapPanel DockPanel.Dock="Top" Margin="9,0,9,4" AutomationProperties.Name="{loc:LocExtension rsCapSigils}"
                                    Visibility="{Binding IsSigilsTabActive, Converter={x:Static converters:BooleanToVisibilityConverter.Instance}}">
-                            <ToggleButton x:Name="DungeonsFilter" Style="{StaticResource UiIconToggle}" Margin="0,0,5,5"
+                            <ToggleButton x:Name="DungeonsFilter" Style="{StaticResource UiClassImageTile}" Margin="0,0,5,5"
                                           IsChecked="{Binding ToggleDungeons, Mode=TwoWay}" Content="{loc:LocExtension rsCapDungeons}"
-                                          Tag="{x:Static iconPacks:PackIconMaterialKind.MapMarkerOutline}" AutomationProperties.Name="{loc:LocExtension rsCapDungeons}" />
-                            <ToggleButton x:Name="PositiveFilter" Style="{StaticResource UiIconToggle}" Margin="0,0,5,5"
+                                          Tag="/Images/filter_icon_dungeon_loc_on.png" AutomationProperties.Name="{loc:LocExtension rsCapDungeons}" />
+                            <ToggleButton x:Name="PositiveFilter" Style="{StaticResource UiClassImageTile}" Margin="0,0,5,5"
                                           IsChecked="{Binding TogglePositive, Mode=TwoWay}" Content="{loc:LocExtension rsCapPositive}"
-                                          Tag="{x:Static iconPacks:PackIconMaterialKind.ShieldPlusOutline}" AutomationProperties.Name="{loc:LocExtension rsCapPositive}" />
-                            <ToggleButton x:Name="MinorFilter" Style="{StaticResource UiIconToggle}" Margin="0,0,5,5"
+                                          Tag="/Images/filter_icon_dungeon_pos_on.png" AutomationProperties.Name="{loc:LocExtension rsCapPositive}" />
+                            <ToggleButton x:Name="MinorFilter" Style="{StaticResource UiClassImageTile}" Margin="0,0,5,5"
                                           IsChecked="{Binding ToggleMinor, Mode=TwoWay}" Content="{loc:LocExtension rsCapMinor}"
-                                          Tag="{x:Static iconPacks:PackIconMaterialKind.ShieldOutline}" AutomationProperties.Name="{loc:LocExtension rsCapMinor}" />
-                            <ToggleButton x:Name="MajorFilter" Style="{StaticResource UiIconToggle}" Margin="0,0,5,5"
+                                          Tag="/Images/filter_icon_dungeon_neg1_on.png" AutomationProperties.Name="{loc:LocExtension rsCapMinor}" />
+                            <ToggleButton x:Name="MajorFilter" Style="{StaticResource UiClassImageTile}" Margin="0,0,5,5"
                                           IsChecked="{Binding ToggleMajor, Mode=TwoWay}" Content="{loc:LocExtension rsCapMajor}"
-                                          Tag="{x:Static iconPacks:PackIconMaterialKind.LightningBoltCircle}" AutomationProperties.Name="{loc:LocExtension rsCapMajor}" />
+                                          Tag="/Images/filter_icon_dungeon_neg2_on.png" AutomationProperties.Name="{loc:LocExtension rsCapMajor}" />
                         </WrapPanel>
 
                         <WrapPanel DockPanel.Dock="Top" Margin="9,0,9,4" AutomationProperties.Name="{loc:LocExtension rsCapRunes}"
                                    Visibility="{Binding IsRunesTabActive, Converter={x:Static converters:BooleanToVisibilityConverter.Instance}}">
-                            <ToggleButton x:Name="RuneConditionFilter" Style="{StaticResource UiIconToggle}" Margin="0,0,5,5"
+                            <ToggleButton x:Name="RuneConditionFilter" Style="{StaticResource UiClassImageTile}" Margin="0,0,5,5"
                                           IsChecked="{Binding ToggleRuneCondition, Mode=TwoWay}" Content="{loc:LocExtension rsTooltipRuneCondition}"
-                                          Tag="{x:Static iconPacks:PackIconMaterialKind.VectorSquare}" AutomationProperties.Name="{loc:LocExtension rsTooltipRuneCondition}" />
-                            <ToggleButton x:Name="RuneEffectFilter" Style="{StaticResource UiIconToggle}" Margin="0,0,5,5"
+                                          Tag="/Images/filter_icon_rune_condition_on.png" AutomationProperties.Name="{loc:LocExtension rsTooltipRuneCondition}" />
+                            <ToggleButton x:Name="RuneEffectFilter" Style="{StaticResource UiClassImageTile}" Margin="0,0,5,5"
                                           IsChecked="{Binding ToggleRuneEffect, Mode=TwoWay}" Content="{loc:LocExtension rsTooltipRuneEffect}"
-                                          Tag="{x:Static iconPacks:PackIconMaterialKind.CreationOutline}" AutomationProperties.Name="{loc:LocExtension rsTooltipRuneEffect}" />
+                                          Tag="/Images/filter_icon_rune_effect_on.png" AutomationProperties.Name="{loc:LocExtension rsTooltipRuneEffect}" />
                         </WrapPanel>
 
                         <Border x:Name="WorkbenchShortcuts" DockPanel.Dock="Bottom" Padding="9,4"
                                 BorderBrush="{StaticResource UiBorder}" BorderThickness="0,1,0,0" Background="{StaticResource UiPressed}">
-                            <TextBlock Text="{loc:LocExtension rsWorkspaceCatalogShortcuts}" Foreground="{StaticResource UiMuted}" FontSize="11" />
+                            <TextBlock Text="{loc:LocExtension rsWorkspaceCatalogShortcuts}" Foreground="{StaticResource UiMuted}" FontSize="11.5" />
                         </Border>
                         <TabControl x:Name="CatalogTabs" SelectedIndex="{Binding SelectedTabIndex}" Style="{StaticResource UiNavigationTabs}" Margin="8,0">
-                            <TabItem Header="{loc:LocExtension rsCapAffixes}" Style="{StaticResource UiNavigationTab}"
-                                     Tag="{x:Static iconPacks:PackIconMaterialKind.FormatListChecks}">
+                            <TabItem Header="{loc:LocExtension rsCapAffixes}" Style="{StaticResource UiImageTab}"
+                                     BorderBrush="{StaticResource UiFocus}" Tag="/Images/mainhand_icon.png">
                                 <Grid>
                                     <ListBox x:Name="AffixesCatalog" Style="{StaticResource CatalogList}" ItemsSource="{Binding AffixesFiltered}" />
                                     <TextBlock Style="{StaticResource UiWorkspaceEmpty}" Text="{loc:LocExtension rsWorkspaceNoMatches}"
                                                Tag="{Binding HasItems, ElementName=AffixesCatalog}" />
                                 </Grid>
                             </TabItem>
-                            <TabItem Header="{loc:LocExtension rsCapAspects}" Style="{StaticResource UiNavigationTab}"
-                                     Tag="{x:Static iconPacks:PackIconMaterialKind.CreationOutline}">
+                            <TabItem Header="{loc:LocExtension rsCapAspects}" Style="{StaticResource UiImageTab}"
+                                     BorderBrush="{StaticResource UiRarityLegendary}" Tag="/Images/aspect_icon.png">
                                 <Grid>
                                     <ListBox x:Name="AspectsCatalog" Style="{StaticResource CatalogList}" ItemsSource="{Binding AspectsFiltered}" />
                                     <TextBlock Style="{StaticResource UiWorkspaceEmpty}" Text="{loc:LocExtension rsWorkspaceNoMatches}"
                                                Tag="{Binding HasItems, ElementName=AspectsCatalog}" />
                                 </Grid>
                             </TabItem>
-                            <TabItem Header="{loc:LocExtension rsCapSigils}" Style="{StaticResource UiNavigationTab}"
-                                     Tag="{x:Static iconPacks:PackIconMaterialKind.MapMarkerOutline}">
+                            <TabItem Header="{loc:LocExtension rsCapSigils}" Style="{StaticResource UiImageTab}"
+                                     BorderBrush="{StaticResource UiRarityMythic}" Tag="/Images/sigil_icon.png">
                                 <Grid>
                                     <ListBox x:Name="SigilsCatalog" Style="{StaticResource CatalogList}" ItemsSource="{Binding SigilsFiltered}" />
                                     <TextBlock Style="{StaticResource UiWorkspaceEmpty}" Text="{loc:LocExtension rsWorkspaceNoMatches}"
                                                Tag="{Binding HasItems, ElementName=SigilsCatalog}" />
                                 </Grid>
                             </TabItem>
-                            <TabItem Header="{loc:LocExtension rsCapUniques}" Style="{StaticResource UiNavigationTab}"
-                                     Tag="{x:Static iconPacks:PackIconMaterialKind.ShieldOutline}">
+                            <TabItem Header="{loc:LocExtension rsCapUniques}" Style="{StaticResource UiImageTab}"
+                                     BorderBrush="{StaticResource UiRarityUnique}" Tag="/Images/unique_icon.png">
                                 <Grid>
                                     <ListBox x:Name="UniquesCatalog" Style="{StaticResource CatalogList}" ItemsSource="{Binding UniquesFiltered}" />
                                     <TextBlock Style="{StaticResource UiWorkspaceEmpty}" Text="{loc:LocExtension rsWorkspaceNoMatches}"
                                                Tag="{Binding HasItems, ElementName=UniquesCatalog}" />
                                 </Grid>
                             </TabItem>
-                            <TabItem Header="{loc:LocExtension rsCapRunes}" Style="{StaticResource UiNavigationTab}"
-                                     Tag="{x:Static iconPacks:PackIconMaterialKind.VectorSquare}">
+                            <TabItem Header="{loc:LocExtension rsCapRunes}" Style="{StaticResource UiGlyphTab}"
+                                     BorderBrush="{StaticResource UiFocus}" Tag="{StaticResource UiGlyphRuneTab}">
                                 <Grid>
                                     <ListBox x:Name="RunesCatalog" Style="{StaticResource CatalogList}" ItemsSource="{Binding RunesFiltered}" />
                                     <TextBlock Style="{StaticResource UiWorkspaceEmpty}" Text="{loc:LocExtension rsWorkspaceNoMatches}"

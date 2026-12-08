@@ -95,7 +95,7 @@ namespace D4Companion.ViewModels
             bool editMode = false;
             TradeItemWanted tradeItem = new TradeItemWanted();
 
-            var addTradeItemDialog = UiMotion.CreateDialog("Trade item");
+            var addTradeItemDialog = UiMotion.CreateDialog(TranslationSource.Instance["rsTradeAddItem"]);
             var dataContext = new AddTradeItemViewModel(async instance =>
             {
                 await addTradeItemDialog.WaitUntilUnloadedAsync();
@@ -117,7 +117,7 @@ namespace D4Companion.ViewModels
             if (tradeItem == null) return;
 
             bool editMode = true;
-            var addTradeItemDialog = UiMotion.CreateDialog("Trade item");
+            var addTradeItemDialog = UiMotion.CreateDialog(TranslationSource.Instance["rsTradeAddItem"]);
             var dataContext = new AddTradeItemViewModel(async instance =>
             {
                 await addTradeItemDialog.WaitUntilUnloadedAsync();
@@ -178,7 +178,7 @@ namespace D4Companion.ViewModels
 
         private async void TradeConfigExecute()
         {
-            var tradeConfigDialog = UiMotion.CreateDialog(TranslationSource.Instance["rsTradeSettings"]);
+            var tradeConfigDialog = UiMotion.CreateDialog(TranslationSource.Instance["rsTradeSettings"], closeOnEscape: true);
             var dataContext = new TradeConfigViewModel(async instance =>
             {
                 await tradeConfigDialog.WaitUntilUnloadedAsync();

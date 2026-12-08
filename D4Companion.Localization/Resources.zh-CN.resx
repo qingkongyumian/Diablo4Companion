@@ -169,7 +169,7 @@
     <value>设置威能</value>
   </data>
   <data name="rsTooltipSetSigil" xml:space="preserve">
-    <value>设置符印</value>
+    <value>设置徽记</value>
   </data>
   <data name="rsCapSeasonal" xml:space="preserve">
     <value>赛季</value>
@@ -178,7 +178,7 @@
     <value>还没实现</value>
   </data>
   <data name="rsCapSigils" xml:space="preserve">
-    <value>符印</value>
+    <value>徽记</value>
   </data>
   <data name="rsCapConsumables" xml:space="preserve">
     <value>消耗品</value>
@@ -220,7 +220,7 @@
     <value>副手</value>
   </data>
   <data name="rsCapCore" xml:space="preserve">
-    <value>核心</value>
+    <value>通用</value>
   </data>
   <data name="rsCapBarbarian" xml:space="preserve">
     <value>野蛮人</value>
@@ -343,7 +343,7 @@
     <value>检查更新</value>
   </data>
   <data name="rsCapControllerMode" xml:space="preserve">
-    <value>控制器模式</value>
+    <value>手柄模式</value>
   </data>
   <data name="rsCapSwitchPreset" xml:space="preserve">
     <value>切换预设</value>
@@ -454,7 +454,7 @@
     <value>确认名字</value>
   </data>
   <data name="rsTooltipSigilModes" xml:space="preserve">
-    <value>使用黑名单来添加所有你不想要的符印词缀</value>
+    <value>使用黑名单来添加所有你不想要的徽记词缀</value>
   </data>
   <data name="rsCapD4Builds" xml:space="preserve">
     <value>🌐 D4Builds</value>
@@ -580,7 +580,7 @@
     <value>地下城评级</value>
   </data>
   <data name="rsTooltipDungeonTiers" xml:space="preserve">
-    <value>在梦魇符印提示框中显示对应地下城的评级。</value>
+    <value>在噩梦徽记提示框中显示对应地下城的评级。</value>
   </data>
   <data name="rsTooltipIsTemperingAvailable" xml:space="preserve">
     <value>可回火。</value>
@@ -625,7 +625,7 @@
     <value>固有词缀</value>
   </data>
   <data name="rsCapGreater" xml:space="preserve">
-    <value>强效词缀</value>
+    <value>太古词缀</value>
   </data>
   <data name="rsCapTempered" xml:space="preserve">
     <value>回火词缀</value>
@@ -685,10 +685,10 @@
     <value>任意类型</value>
   </data>
   <data name="rsCapUniques" xml:space="preserve">
-    <value>暗金物品</value>
+    <value>暗金装备</value>
   </data>
   <data name="rsTooltipSetUnique" xml:space="preserve">
-    <value>选择暗金物品</value>
+    <value>选择暗金装备</value>
   </data>
   <data name="rsCapUniqueDetection" xml:space="preserve">
     <value>暗金识别</value>
@@ -1081,7 +1081,7 @@
     <value>打开来源资料</value>
   </data>
   <data name="rsLootAspectSource" xml:space="preserve">
-    <value>S16：拾取带有该威能的传奇装备，在铁匠处分解以录入能量法典。可以刷地狱狂潮宝箱或低语宝匣。地下城首通机制已取消指定威能奖励。</value>
+    <value>S16：拾取带有该威能的传奇装备，在铁匠处分解以录入力量法典。可以刷地狱狂潮宝箱或低语宝匣。地下城首通机制已取消指定威能奖励。</value>
   </data>
   <data name="rsLootBossSource" xml:space="preserve">
     <value>S16 指定掉落池：{0}。该装备有概率掉落。</value>
@@ -1138,7 +1138,7 @@
     <value>已获得</value>
   </data>
   <data name="rsLootChecklistCodex" xml:space="preserve">
-    <value>能量法典</value>
+    <value>力量法典</value>
   </data>
   <data name="rsLootWorkspace" xml:space="preserve">
     <value>刷装手册</value>
@@ -1237,7 +1237,7 @@
     <value>威能设置</value>
   </data>
   <data name="rsSigilSettings" xml:space="preserve">
-    <value>符印设置</value>
+    <value>徽记设置</value>
   </data>
   <data name="rsUniqueSettings" xml:space="preserve">
     <value>暗金设置</value>
@@ -1315,10 +1315,10 @@
     <value>更改即时保存。</value>
   </data>
   <data name="rsTrackingSigilMode" xml:space="preserve">
-    <value>符印词缀模式</value>
+    <value>徽记词缀模式</value>
   </data>
   <data name="rsTrackingSigilModeHelp" xml:space="preserve">
-    <value>选择将勾选的符印词缀标记为保留条件或避开条件。</value>
+    <value>选择将勾选的徽记词缀标记为保留条件或避开条件。</value>
   </data>
   <data name="rsTrackingSigilAllowlist" xml:space="preserve">
     <value>保留所选词缀</value>

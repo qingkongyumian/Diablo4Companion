@@ -96,34 +96,34 @@ namespace D4Companion.Converters
             id = id.ToUpperInvariant();
             return id switch
             {
-                "PLUS_ALL_STATS" => Icon.ScaleBalance,
-                var key when key.StartsWith("STRENGTH", StringComparison.Ordinal) => Icon.Dumbbell,
-                var key when key.StartsWith("DEXTERITY", StringComparison.Ordinal) => Icon.HandBackRightOutline,
-                var key when key.StartsWith("INTELLIGENCE", StringComparison.Ordinal) => Icon.Brain,
+                "PLUS_ALL_STATS" => Icon.StarFourPointsCircleOutline,
+                var key when key.StartsWith("STRENGTH", StringComparison.Ordinal) => Icon.SwordCross,
+                var key when key.StartsWith("DEXTERITY", StringComparison.Ordinal) => Icon.BowArrow,
+                var key when key.StartsWith("INTELLIGENCE", StringComparison.Ordinal) => Icon.CreationOutline,
                 var key when key.StartsWith("WILLPOWER", StringComparison.Ordinal) => Icon.StarFourPointsCircleOutline,
                 var key when key.Contains("COOLDOWN", StringComparison.Ordinal) => Icon.TimerOutline,
                 var key when key.Contains("DAMAGE_REDUCTION", StringComparison.Ordinal)
                     || key.Contains("DAMAGE_PERCENT_REDUCTION", StringComparison.Ordinal)
-                    || key.StartsWith("RESIST", StringComparison.Ordinal) => Icon.ShieldOutline,
+                    || key.StartsWith("RESIST", StringComparison.Ordinal) => Icon.Shield,
                 var key when key.StartsWith("ARMOR", StringComparison.Ordinal) => Icon.ShieldHalfFull,
-                var key when key.StartsWith("BLOCK", StringComparison.Ordinal) => Icon.ShieldSwordOutline,
+                var key when key.StartsWith("BLOCK", StringComparison.Ordinal) => Icon.ShieldSword,
                 var key when key.StartsWith("BARRIER", StringComparison.Ordinal)
-                    || key.StartsWith("FORTIF", StringComparison.Ordinal) => Icon.ShieldPlusOutline,
+                    || key.StartsWith("FORTIF", StringComparison.Ordinal) => Icon.ShieldPlus,
                 var key when key.Contains("MAX_HEALTH", StringComparison.Ordinal)
                     || key.Contains("HEALING", StringComparison.Ordinal)
                     || key.StartsWith("HITPOINTS", StringComparison.Ordinal)
                     || key.StartsWith("HEALTH_", StringComparison.Ordinal) => Icon.HeartPulse,
                 var key when key.Contains("MOVEMENT_SPEED", StringComparison.Ordinal)
                     || key.Contains("RUN_SPEED", StringComparison.Ordinal) => Icon.WeatherWindy,
-                var key when key.Contains("ATTACK_SPEED", StringComparison.Ordinal) => Icon.LightningBoltCircle,
-                var key when key.Contains("CRIT_DAMAGE", StringComparison.Ordinal) => Icon.StarShootingOutline,
+                var key when key.Contains("ATTACK_SPEED", StringComparison.Ordinal) => Icon.Flash,
+                var key when key.Contains("CRIT_DAMAGE", StringComparison.Ordinal) => Icon.Fire,
                 var key when key.Contains("CRIT_PERCENT", StringComparison.Ordinal)
                     || key.Contains("CRIT_CHANCE", StringComparison.Ordinal) => Icon.Target,
                 var key when key.Contains("LUCKY_HIT", StringComparison.Ordinal)
-                    || key.Contains("EFFECT_CHANCE_BONUS", StringComparison.Ordinal) => Icon.Clover,
-                var key when key.Contains("RESOURCE", StringComparison.Ordinal) => Icon.FlaskOutline,
+                    || key.Contains("EFFECT_CHANCE_BONUS", StringComparison.Ordinal) => Icon.StarFourPoints,
+                var key when key.Contains("RESOURCE", StringComparison.Ordinal) => Icon.Flask,
                 var key when key.StartsWith("SKILL_RANK", StringComparison.Ordinal) => Icon.BookOpenVariant,
-                var key when key.StartsWith("GOLD", StringComparison.Ordinal) => Icon.HandCoinOutline,
+                var key when key.StartsWith("GOLD", StringComparison.Ordinal) => Icon.DiamondStone,
                 var key when key.Contains("DAMAGE", StringComparison.Ordinal) => Icon.SwordCross,
                 _ => Icon.CardsDiamondOutline
             };
