@@ -1,4 +1,4 @@
-﻿using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
 using D4Companion.Entities;
@@ -9,8 +9,11 @@ using D4Companion.Views;
 using D4Companion.Views.Dialogs;
 using MahApps.Metro.Controls.Dialogs;
 using Microsoft.Extensions.DependencyInjection;
-using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
 using System.Windows.Input;
+using System.Windows.Threading;
 
 namespace D4Companion.ViewModels.Dialogs
 {
@@ -18,229 +21,125 @@ namespace D4Companion.ViewModels.Dialogs
     {
         private readonly IDialogCoordinator _dialogCoordinator;
         private readonly ISettingsManager _settingsManager;
+        private string? _notice;
 
-        // Start of Constructors region
-
-        #region Constructors
-
-        public HotkeysConfigViewModel(Action<HotkeysConfigViewModel?> closeHandler)
+        public HotkeysConfigViewModel()
         {
-            // Init services
             _dialogCoordinator = App.Current.Services.GetRequiredService<IDialogCoordinator>();
             _settingsManager = App.Current.Services.GetRequiredService<ISettingsManager>();
+            var settings = _settingsManager.Settings;
 
-            // Init view commands
-            CloseCommand = new RelayCommand<HotkeysConfigViewModel>(closeHandler);
-            HotkeysConfigDoneCommand = new RelayCommand(HotkeysConfigDoneExecute);
-            KeyBindingConfigSwitchPresetCommand = new RelayCommand<object>(KeyBindingConfigExecute);
-            KeyBindingConfigSwitchOverlayCommand = new RelayCommand<object>(KeyBindingConfigExecute);
-            KeyBindingConfigTakeScreenshotCommand = new RelayCommand<object>(KeyBindingConfigExecute);
-            KeyBindingConfigToggleControllerCommand = new RelayCommand<object>(KeyBindingConfigExecute);
-            KeyBindingConfigToggleTuningPrismHintsCommand = new RelayCommand<object>(KeyBindingConfigExecute);
-            KeyBindingConfigToggleOverlayCommand = new RelayCommand<object>(KeyBindingConfigExecute);
-            KeyBindingConfigToggleDebugLockScreencaptureCommand = new RelayCommand<object>(KeyBindingConfigExecute);
-            ConfigureLootGuideCommand = new RelayCommand<object>(KeyBindingConfigExecute);
-            ToggleLootGuideCommand = new RelayCommand(ToggleKeybindingExecute);
-            ToggleKeybindingControllerCommand = new RelayCommand(ToggleKeybindingExecute);
-            ToggleKeybindingTuningPrismHintsCommand = new RelayCommand(ToggleKeybindingExecute);
-            ToggleKeybindingOverlayCommand = new RelayCommand(ToggleKeybindingExecute);
-            ToggleKeybindingSwitchPresetsCommand = new RelayCommand(ToggleKeybindingExecute);
-            ToggleKeybindingSwitchOverlayCommand = new RelayCommand(ToggleKeybindingExecute);
-            ToggleKeybindingTakeScreenshotCommand = new RelayCommand(ToggleKeybindingExecute);
-            ToggleKeybindingDebugLockScreencaptureCommand = new RelayCommand(ToggleKeybindingExecute);
+            Common =
+            [
+                Entry(settings.KeyBindingConfigToggleOverlay, "rsCapToggleOverlay", "rsTooltipToggleOverlay"),
+                Entry(settings.KeyBindingConfigSwitchOverlay, "rsCapSwitchOverlay", "rsTooltipSwitchOverlay"),
+                Entry(settings.KeyBindingConfigSwitchPreset, "rsCapSwitchPreset", "rsTooltipSwitchPreset"),
+                Entry(settings.KeyBindingConfigToggleTuningPrismHints, "rsCapToggleTuningPrismHints", "rsTooltipTuningPrismHints"),
+                Entry(settings.KeyBindingConfigLootGuide, "rsLootGuide", "rsHotkeyLootGuideHelp")
+            ];
+            Tools =
+            [
+                Entry(settings.KeyBindingConfigToggleController, "rsCapToggleController", "rsHotkeyControllerHelp"),
+                Entry(settings.KeyBindingConfigTakeScreenshot, "rsCapTakeScreenshot", "rsTooltipTakeScreenshot"),
+                Entry(settings.KeyBindingConfigToggleDebugLockScreencapture, "rsCapToggleDebugLockScreencapture", "rsTooltipToggleDebugLockScreencapture")
+            ];
+
+            EditCommand = new AsyncRelayCommand<HotkeyEntry>(EditAsync);
+
+            HotkeyEntry Entry(KeyBindingConfig config, string title, string description) => new(config, title, description, SetEnabled);
         }
 
-        #endregion
+        public IReadOnlyList<HotkeyEntry> Common { get; }
+        public IReadOnlyList<HotkeyEntry> Tools { get; }
+        public ICommand EditCommand { get; }
 
-        // Start of Events region
-
-        #region Events
-
-        #endregion
-
-        // Start of Properties region
-
-        #region Properties
-
-        public ICommand CloseCommand { get; }
-        public ICommand HotkeysConfigDoneCommand { get; }
-        public ICommand KeyBindingConfigSwitchPresetCommand { get; }
-        public ICommand KeyBindingConfigSwitchOverlayCommand { get; }
-        public ICommand KeyBindingConfigTakeScreenshotCommand { get; }
-        public ICommand KeyBindingConfigToggleControllerCommand { get; }
-        public ICommand KeyBindingConfigToggleTuningPrismHintsCommand { get; }
-        public ICommand KeyBindingConfigToggleOverlayCommand { get; }
-        public ICommand KeyBindingConfigToggleDebugLockScreencaptureCommand { get; }
-        public ICommand ConfigureLootGuideCommand { get; }
-        public ICommand ToggleLootGuideCommand { get; }
-        public KeyBindingConfig KeyBindingConfigLootGuide => _settingsManager.Settings.KeyBindingConfigLootGuide;
-        public ICommand ToggleKeybindingControllerCommand { get; set; }
-        public ICommand ToggleKeybindingTuningPrismHintsCommand { get; set; }
-        public ICommand ToggleKeybindingOverlayCommand { get; set; }
-        public ICommand ToggleKeybindingSwitchPresetsCommand { get; set; }
-        public ICommand ToggleKeybindingSwitchOverlayCommand { get; set; }
-        public ICommand ToggleKeybindingTakeScreenshotCommand { get; set; }
-        public ICommand ToggleKeybindingDebugLockScreencaptureCommand { get; set; }
-
-        public KeyBindingConfig KeyBindingConfigSwitchPreset
+        public string? Notice
         {
-            get => _settingsManager.Settings.KeyBindingConfigSwitchPreset;
-            set
-            {
-                if (value != null)
-                {
-                    _settingsManager.Settings.KeyBindingConfigSwitchPreset = value;
-                    OnPropertyChanged(nameof(KeyBindingConfigSwitchPreset));
+            get => _notice;
+            private set => SetProperty(ref _notice, value);
+        }
 
+        private async Task EditAsync(HotkeyEntry? entry)
+        {
+            if (entry == null)
+                return;
+
+            Notice = null;
+            var editor = new HotkeyConfigViewModel(entry.Config, (key, modifiers) => GetIssue(entry, key, modifiers));
+            var dialog = UiMotion.CreateDialog(entry.Title, closeOnEscape: true);
+            dialog.Content = new HotkeyConfigView { DataContext = editor };
+
+            try
+            {
+                WeakReferenceMessenger.Default.Send(new UpdateHotkeysRequestMessage(isPaused: true));
+                await _dialogCoordinator.ShowMetroDialogAsync(this, dialog);
+                await dialog.WaitUntilUnloadedAsync();
+
+                if (editor.WasApplied)
+                {
+                    entry.Config.KeyGestureKey = editor.SelectedKey;
+                    entry.Config.KeyGestureModifier = editor.SelectedModifiers;
+                    entry.Refresh();
                     _settingsManager.SaveSettings();
                 }
             }
-        }
-
-        public KeyBindingConfig KeyBindingConfigSwitchOverlay
-        {
-            get => _settingsManager.Settings.KeyBindingConfigSwitchOverlay;
-            set
+            finally
             {
-                if (value != null)
-                {
-                    _settingsManager.Settings.KeyBindingConfigSwitchOverlay = value;
-                    OnPropertyChanged(nameof(KeyBindingConfigSwitchOverlay));
-
-                    _settingsManager.SaveSettings();
-                }
+                WeakReferenceMessenger.Default.Send(new UpdateHotkeysRequestMessage());
             }
         }
 
-        public KeyBindingConfig KeyBindingConfigTakeScreenshot
+        private void SetEnabled(HotkeyEntry entry, bool enabled)
         {
-            get => _settingsManager.Settings.KeyBindingConfigTakeScreenshot;
-            set
+            var config = entry.Config;
+            Notice = enabled ? GetIssue(entry, config.KeyGestureKey, config.KeyGestureModifier) : null;
+            if (Notice != null)
             {
-                if (value != null)
-                {
-                    _settingsManager.Settings.KeyBindingConfigTakeScreenshot = value;
-                    OnPropertyChanged(nameof(KeyBindingConfigTakeScreenshot));
-
-                    _settingsManager.SaveSettings();
-                }
+                // Restore the checkmark after the two-way binding finishes writing.
+                App.Current.Dispatcher.InvokeAsync(entry.Refresh, DispatcherPriority.DataBind);
+                return;
             }
-        }
 
-        public KeyBindingConfig KeyBindingConfigToggleController
-        {
-            get => _settingsManager.Settings.KeyBindingConfigToggleController;
-            set
-            {
-                if (value != null)
-                {
-                    _settingsManager.Settings.KeyBindingConfigToggleController = value;
-                    OnPropertyChanged(nameof(KeyBindingConfigToggleController));
-
-                    _settingsManager.SaveSettings();
-                }
-            }
-        }
-
-        public KeyBindingConfig KeyBindingConfigToggleTuningPrismHints
-        {
-            get => _settingsManager.Settings.KeyBindingConfigToggleTuningPrismHints;
-            set
-            {
-                if (value != null)
-                {
-                    _settingsManager.Settings.KeyBindingConfigToggleTuningPrismHints = value;
-                    OnPropertyChanged(nameof(KeyBindingConfigToggleTuningPrismHints));
-
-                    _settingsManager.SaveSettings();
-                }
-            }
-        }
-
-        public KeyBindingConfig KeyBindingConfigToggleOverlay
-        {
-            get => _settingsManager.Settings.KeyBindingConfigToggleOverlay;
-            set
-            {
-                if (value != null)
-                {
-                    _settingsManager.Settings.KeyBindingConfigToggleOverlay = value;
-                    OnPropertyChanged(nameof(KeyBindingConfigToggleOverlay));
-
-                    _settingsManager.SaveSettings();
-                }
-            }
-        }
-
-        public KeyBindingConfig KeyBindingConfigToggleDebugLockScreencapture
-        {
-            get => _settingsManager.Settings.KeyBindingConfigToggleDebugLockScreencapture;
-            set
-            {
-                if (value != null)
-                {
-                    _settingsManager.Settings.KeyBindingConfigToggleDebugLockScreencapture = value;
-                    OnPropertyChanged(nameof(KeyBindingConfigToggleDebugLockScreencapture));
-
-                    _settingsManager.SaveSettings();
-                }
-            }
-        }
-
-        #endregion
-
-        // Start of Event handlers region
-
-        #region Event handlers
-
-        private void HotkeysConfigDoneExecute()
-        {
-            CloseCommand.Execute(this);
-        }
-
-        private async void KeyBindingConfigExecute(object? obj)
-        {
-            var hotkeyConfigDialog = UiMotion.CreateDialog(TranslationSource.Instance["rsHotkeyConfig"]);
-            var dataContext = new HotkeyConfigViewModel(async instance =>
-            {
-                await hotkeyConfigDialog.WaitUntilUnloadedAsync();
-            }, (KeyBindingConfig?)obj);
-            hotkeyConfigDialog.Content = new HotkeyConfigView() { DataContext = dataContext };
-            await _dialogCoordinator.ShowMetroDialogAsync(this, hotkeyConfigDialog);
-            await hotkeyConfigDialog.WaitUntilUnloadedAsync();
-
+            config.IsEnabled = enabled;
+            entry.Refresh();
             _settingsManager.SaveSettings();
-            OnPropertyChanged(nameof(KeyBindingConfigSwitchPreset));
-            OnPropertyChanged(nameof(KeyBindingConfigSwitchOverlay));
-            OnPropertyChanged(nameof(KeyBindingConfigTakeScreenshot));
-            OnPropertyChanged(nameof(KeyBindingConfigToggleController));
-            OnPropertyChanged(nameof(KeyBindingConfigToggleTuningPrismHints));
-            OnPropertyChanged(nameof(KeyBindingConfigToggleOverlay));
-            OnPropertyChanged(nameof(KeyBindingConfigToggleDebugLockScreencapture));
-            OnPropertyChanged(nameof(KeyBindingConfigLootGuide));
-
-            UpdateHotkeys();
-        }
-
-
-        private void ToggleKeybindingExecute()
-        {
-            _settingsManager.SaveSettings();
-            UpdateHotkeys();
-        }
-
-
-        #endregion
-
-        // Start of Methods region
-
-        #region Methods
-
-        private void UpdateHotkeys()
-        {
             WeakReferenceMessenger.Default.Send(new UpdateHotkeysRequestMessage());
         }
 
-        #endregion
+        private string? GetIssue(HotkeyEntry current, Key key, ModifierKeys modifiers)
+        {
+            var text = TranslationSource.Instance;
+            if (!HotkeyConfigViewModel.IsValidShortcut(key, modifiers))
+                return text["rsHotkeyInvalid"];
+
+            var conflict = Common.Concat(Tools).FirstOrDefault(entry =>
+                entry != current && entry.IsEnabled && entry.Config.KeyGestureKey == key &&
+                entry.Config.KeyGestureModifier == modifiers);
+            return conflict == null ? null : string.Format(text["rsHotkeyConflict"], conflict.Title);
+        }
+
+        public sealed class HotkeyEntry(KeyBindingConfig config, string titleKey, string descriptionKey,
+            System.Action<HotkeyEntry, bool> setEnabled) : ObservableObject
+        {
+            internal KeyBindingConfig Config { get; } = config;
+            public string Title => TranslationSource.Instance[titleKey];
+            public string Description => TranslationSource.Instance[descriptionKey];
+            public bool IsEnabled
+            {
+                get => Config.IsEnabled;
+                set
+                {
+                    if (value != Config.IsEnabled)
+                        setEnabled(this, value);
+                }
+            }
+            public string Gesture => HotkeyConfigViewModel.FormatShortcut(Config.KeyGestureKey, Config.KeyGestureModifier);
+
+            internal void Refresh()
+            {
+                OnPropertyChanged(nameof(IsEnabled));
+                OnPropertyChanged(nameof(Gesture));
+            }
+        }
     }
 }

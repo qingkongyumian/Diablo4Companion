@@ -319,7 +319,7 @@
     <value>在可用词缀预设中循环。</value>
   </data>
   <data name="rsTooltipToggleOverlay" xml:space="preserve">
-    <value>打开/关闭覆盖。</value>
+    <value>开启或关闭装备识别浮层。</value>
   </data>
   <data name="rsTooltipMarkerStyle" xml:space="preserve">
     <value>选择覆盖标记样式。</value>
@@ -349,13 +349,13 @@
     <value>切换预设</value>
   </data>
   <data name="rsCapToggleOverlay" xml:space="preserve">
-    <value>开启覆盖</value>
+    <value>开启或关闭浮层</value>
   </data>
   <data name="rsCapSystempresets" xml:space="preserve">
     <value>系统预设：</value>
   </data>
   <data name="rsCapHotkeys" xml:space="preserve">
-    <value>热键</value>
+    <value>快捷键</value>
   </data>
   <data name="rsCapInGameOverlayConfig" xml:space="preserve">
     <value>游戏内覆盖设置：</value>
@@ -403,10 +403,10 @@
     <value>完成</value>
   </data>
   <data name="rsCapModifier" xml:space="preserve">
-    <value>修改者：</value>
+    <value>修饰键</value>
   </data>
   <data name="rsCapKey" xml:space="preserve">
-    <value>键：</value>
+    <value>主键</value>
   </data>
   <data name="rsCapLocal" xml:space="preserve">
     <value>本地</value>
@@ -1382,5 +1382,44 @@
   </data>
   <data name="rsWorkspaceSearchHelp" xml:space="preserve">
     <value>聚焦词条搜索（Ctrl+F）。</value>
+  </data>
+  <data name="rsHotkeyCommon" xml:space="preserve">
+    <value>常用</value>
+  </data>
+  <data name="rsHotkeyTools" xml:space="preserve">
+    <value>工具</value>
+  </data>
+  <data name="rsHotkeyLootGuideHelp" xml:space="preserve">
+    <value>打开或隐藏刷装手册。</value>
+  </data>
+  <data name="rsHotkeyControllerHelp" xml:space="preserve">
+    <value>开启或关闭手柄控制模式。</value>
+  </data>
+  <data name="rsHotkeyToggleHelp" xml:space="preserve">
+    <value>勾选即可启用此快捷键。</value>
+  </data>
+  <data name="rsHotkeyEditHelp" xml:space="preserve">
+    <value>修改此操作的按键组合。</value>
+  </data>
+  <data name="rsHotkeyListHelp" xml:space="preserve">
+    <value>勾选即可启用，点击按键组合可编辑。</value>
+  </data>
+  <data name="rsHotkeyInvalid" xml:space="preserve">
+    <value>请选择有效的按键组合。字母和数字需要搭配 Ctrl、Alt 或 Win。</value>
+  </data>
+  <data name="rsHotkeyConflict" xml:space="preserve">
+    <value>此组合已用于「{0}」。请选择其他按键。</value>
+  </data>
+  <data name="rsHotkeyRegistrationFailed" xml:space="preserve">
+    <value>无法注册 {0}，该按键组合可能已被占用。</value>
+  </data>
+  <data name="rsHotkeyUnassigned" xml:space="preserve">
+    <value>未设置</value>
+  </data>
+  <data name="rsHotkeyRecord" xml:space="preserve">
+    <value>录入快捷键</value>
+  </data>
+  <data name="rsHotkeyRecordHelp" xml:space="preserve">
+    <value>在录入框按下组合键，也可在下方手动选择。Tab 切换控件，Esc 取消。</value>
   </data>
 </root>

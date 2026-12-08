@@ -1,25 +1,13 @@
-﻿using MahApps.Metro.Controls.Dialogs;
+using D4Companion.ViewModels.Dialogs;
 using MahApps.Metro.Controls;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+using MahApps.Metro.Controls.Dialogs;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Data;
-using System.Windows.Documents;
 using System.Windows.Input;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
-using System.Windows.Navigation;
-using System.Windows.Shapes;
+using System.Windows.Threading;
 
 namespace D4Companion.Views.Dialogs
 {
-    /// <summary>
-    /// Interaction logic for HotkeyConfigView.xaml
-    /// </summary>
     public partial class HotkeyConfigView : UserControl
     {
         public HotkeyConfigView()
@@ -27,10 +15,42 @@ namespace D4Companion.Views.Dialogs
             InitializeComponent();
         }
 
-        private async void ButtonDone_Click(object sender, RoutedEventArgs e)
+        private void FocusRecorder(object sender, RoutedEventArgs e)
         {
-            var dialog = (sender as DependencyObject).TryFindParent<BaseMetroDialog>();
-            await (Application.Current.MainWindow as MetroWindow).HideMetroDialogAsync(dialog);
+            Dispatcher.InvokeAsync(() =>
+            {
+                if (Recorder.IsVisible)
+                    Recorder.Focus();
+            }, DispatcherPriority.Input);
+        }
+
+        private void RecordShortcut(object sender, KeyEventArgs e)
+        {
+            var key = e.Key switch
+            {
+                Key.System => e.SystemKey,
+                Key.ImeProcessed => e.ImeProcessedKey,
+                _ => e.Key
+            };
+            if (key is Key.Tab or Key.Escape)
+                return;
+
+            e.Handled = true;
+            if (!e.IsRepeat && !HotkeyConfigViewModel.IsModifier(key) && DataContext is HotkeyConfigViewModel model)
+                model.Record(key, Keyboard.Modifiers);
+        }
+
+        private async void CloseEditor(object sender, RoutedEventArgs e)
+        {
+            if (this.TryFindParent<BaseMetroDialog>() is not { IsHitTestVisible: true } dialog
+                || Application.Current.MainWindow is not MetroWindow window)
+                return;
+
+            if (ReferenceEquals(sender, ButtonDone) && !((HotkeyConfigViewModel)DataContext).Apply())
+                return;
+
+            dialog.IsHitTestVisible = false;
+            await window.HideMetroDialogAsync(dialog);
         }
     }
 }

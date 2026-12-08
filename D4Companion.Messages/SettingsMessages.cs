@@ -16,7 +16,8 @@
     {
     }
 
-    public class UpdateHotkeysRequestMessage
+    public class UpdateHotkeysRequestMessage(bool isPaused = false)
     {
+        public bool IsPaused { get; } = isPaused;
     }
 }

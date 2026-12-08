@@ -1,126 +1,71 @@
-﻿<UserControl x:Class="D4Companion.Views.Dialogs.HotkeysConfigView"
+<UserControl x:Class="D4Companion.Views.Dialogs.HotkeysConfigView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
-             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:iconPacks="http://metro.mahapps.com/winfx/xaml/iconpacks"
              xmlns:loc="clr-namespace:D4Companion.Localization;assembly=D4Companion.Localization"
-             xmlns:local="clr-namespace:D4Companion.Views.Dialogs"
              xmlns:mah="http://metro.mahapps.com/winfx/xaml/controls"
-             mah:DialogParticipation.Register="{Binding}"
-             mc:Ignorable="d" 
-             d:DesignHeight="280" d:DesignWidth="500">
-    <Grid Margin="0 10 0 0">
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="*" />
-        </Grid.RowDefinitions>
-        <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="Auto" />
-            <ColumnDefinition Width="Auto" />
-        </Grid.ColumnDefinitions>
+             mah:DialogParticipation.Register="{Binding}">
+    <UserControl.Resources>
+        <DataTemplate x:Key="HotkeyRow">
+            <HeaderedContentControl Style="{StaticResource UiSettingRow}" Header="{Binding Title}" Tag="{Binding Description}">
+                <StackPanel Orientation="Horizontal">
+                    <CheckBox Style="{StaticResource UiSquareCheck}" IsChecked="{Binding IsEnabled, Mode=TwoWay}"
+                              VerticalAlignment="Center" Margin="0,0,8,0"
+                              AutomationProperties.Name="{Binding Title}" AutomationProperties.HelpText="{loc:LocExtension rsHotkeyToggleHelp}" />
+                    <Button Style="{StaticResource UiButton}" MinWidth="138" MinHeight="30" Padding="7,3"
+                            Command="{Binding DataContext.EditCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                            CommandParameter="{Binding}" AutomationProperties.Name="{Binding Title}"
+                            AutomationProperties.HelpText="{loc:LocExtension rsHotkeyEditHelp}">
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Right" Text="{loc:LocExtension rsColorEdit}" Foreground="{StaticResource UiMuted}"
+                                       Margin="12,0,0,0" VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding Gesture}" VerticalAlignment="Center" />
+                        </DockPanel>
+                    </Button>
+                </StackPanel>
+            </HeaderedContentControl>
+        </DataTemplate>
+        <Style x:Key="HotkeyListScroll" TargetType="ScrollViewer">
+            <Setter Property="Margin" Value="0,8,0,0" />
+            <Setter Property="HorizontalScrollBarVisibility" Value="Disabled" />
+            <Setter Property="VerticalScrollBarVisibility" Value="Auto" />
+        </Style>
+    </UserControl.Resources>
 
-        <mah:ToggleSwitch 
-            Grid.Row="0" Grid.Column="0"
-            Margin="0 0 5 0"
-            IsOn="{Binding KeyBindingConfigToggleOverlay.IsEnabled, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-            OffContent="{loc:LocExtension rsCapToggleOverlay}"
-            OnContent="{loc:LocExtension rsCapToggleOverlay}"
-            ToolTip="{loc:LocExtension rsTooltipToggleOverlay}"
-            Command="{Binding ToggleKeybindingOverlayCommand}"/>
-        <Button Grid.Row="0" Grid.Column="1" MaxHeight="20"
-                Content="{Binding KeyBindingConfigToggleOverlay.ToString}" 
-                Command="{Binding KeyBindingConfigToggleOverlayCommand}" CommandParameter="{Binding KeyBindingConfigToggleOverlay}"/>
-
-        <mah:ToggleSwitch 
-            Grid.Row="1" Grid.Column="0"
-            Margin="0 0 5 0"
-            IsOn="{Binding KeyBindingConfigSwitchPreset.IsEnabled, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-            OffContent="{loc:LocExtension rsCapSwitchPreset}"
-            OnContent="{loc:LocExtension rsCapSwitchPreset}"
-            ToolTip="{loc:LocExtension rsTooltipSwitchPreset}"
-            Command="{Binding ToggleKeybindingSwitchPresetsCommand}"/>
-        <Button Grid.Row="1" Grid.Column="1" MaxHeight="20"
-                Content="{Binding KeyBindingConfigSwitchPreset.ToString}"
-                Command="{Binding KeyBindingConfigSwitchPresetCommand}" CommandParameter="{Binding KeyBindingConfigSwitchPreset}"/>
-        
-        <mah:ToggleSwitch 
-            Grid.Row="2" Grid.Column="0"
-            Margin="0 0 5 0"
-            IsOn="{Binding KeyBindingConfigSwitchOverlay.IsEnabled, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-            OffContent="{loc:LocExtension rsCapSwitchOverlay}"
-            OnContent="{loc:LocExtension rsCapSwitchOverlay}"
-            ToolTip="{loc:LocExtension rsTooltipSwitchOverlay}"
-            Command="{Binding ToggleKeybindingSwitchOverlayCommand}"/>
-        <Button Grid.Row="2" Grid.Column="1" MaxHeight="20"
-                Content="{Binding KeyBindingConfigSwitchOverlay.ToString}"
-                Command="{Binding KeyBindingConfigSwitchOverlayCommand}" CommandParameter="{Binding KeyBindingConfigSwitchOverlay}"/>
-
-        <mah:ToggleSwitch 
-            Grid.Row="3" Grid.Column="0"
-            Margin="0 0 5 0"
-            IsOn="{Binding KeyBindingConfigToggleController.IsEnabled, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-            OffContent="{loc:LocExtension rsCapToggleController}"
-            OnContent="{loc:LocExtension rsCapToggleController}"
-            ToolTip="{loc:LocExtension rsTooltipToggleController}"
-            Command="{Binding ToggleKeybindingControllerCommand}"/>
-        <Button Grid.Row="3" Grid.Column="1" MaxHeight="20"
-                Content="{Binding KeyBindingConfigToggleController.ToString}" 
-                Command="{Binding KeyBindingConfigToggleControllerCommand}" CommandParameter="{Binding KeyBindingConfigToggleController}"/>
-
-        <mah:ToggleSwitch 
-            Grid.Row="4" Grid.Column="0"
-            Margin="0 0 5 0"
-            IsOn="{Binding KeyBindingConfigToggleTuningPrismHints.IsEnabled, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-            OffContent="{loc:LocExtension rsCapToggleTuningPrismHints}"
-            OnContent="{loc:LocExtension rsCapToggleTuningPrismHints}"
-            ToolTip="{loc:LocExtension rsTooltipTuningPrismHints}"
-            Command="{Binding ToggleKeybindingTuningPrismHintsCommand}"/>
-        <Button Grid.Row="4" Grid.Column="1" MaxHeight="20"
-                Content="{Binding KeyBindingConfigToggleTuningPrismHints.ToString}" 
-                Command="{Binding KeyBindingConfigToggleTuningPrismHintsCommand}" CommandParameter="{Binding KeyBindingConfigToggleTuningPrismHints}"/>
-
-        <mah:ToggleSwitch 
-            Grid.Row="5" Grid.Column="0"
-            Margin="0 0 5 0"
-            IsOn="{Binding KeyBindingConfigTakeScreenshot.IsEnabled, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-            OffContent="{loc:LocExtension rsCapTakeScreenshot}"
-            OnContent="{loc:LocExtension rsCapTakeScreenshot}"
-            ToolTip="{loc:LocExtension rsTooltipTakeScreenshot}"
-            Command="{Binding ToggleKeybindingTakeScreenshotCommand}"/>
-        <Button Grid.Row="5" Grid.Column="1" MaxHeight="20"        
-                Content="{Binding KeyBindingConfigTakeScreenshot.ToString}"
-                Command="{Binding KeyBindingConfigTakeScreenshotCommand}" CommandParameter="{Binding KeyBindingConfigTakeScreenshot}"/>
-
-        <mah:ToggleSwitch 
-            Grid.Row="6" Grid.Column="0"
-            Margin="0 0 5 0"
-            IsOn="{Binding KeyBindingConfigToggleDebugLockScreencapture.IsEnabled, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-            OffContent="{loc:LocExtension rsCapToggleDebugLockScreencapture}"
-            OnContent="{loc:LocExtension rsCapToggleDebugLockScreencapture}"
-            ToolTip="{loc:LocExtension rsTooltipToggleDebugLockScreencapture}"
-            Command="{Binding ToggleKeybindingDebugLockScreencaptureCommand}"/>
-        <Button Grid.Row="6" Grid.Column="1" MaxHeight="20"
-                Content="{Binding KeyBindingConfigToggleDebugLockScreencapture.ToString}"
-                Command="{Binding KeyBindingConfigToggleDebugLockScreencaptureCommand}" CommandParameter="{Binding KeyBindingConfigToggleDebugLockScreencapture}"/>
-
-        <mah:ToggleSwitch Grid.Row="7" Grid.Column="0" Margin="0,0,5,0"
-            IsOn="{Binding KeyBindingConfigLootGuide.IsEnabled, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-            OffContent="{loc:LocExtension rsLootGuide}" OnContent="{loc:LocExtension rsLootGuide}"
-            Command="{Binding ToggleLootGuideCommand}" />
-        <Button Grid.Row="7" Grid.Column="1" MaxHeight="20"
-                Content="{Binding KeyBindingConfigLootGuide.ToString}"
-                Command="{Binding ConfigureLootGuideCommand}" CommandParameter="{Binding KeyBindingConfigLootGuide}" />
-
-        <StackPanel Grid.Row="8" Grid.Column="1" Orientation="Horizontal" Margin="0 5 0 5" HorizontalAlignment="Right">
-            <Button Content="{loc:LocExtension rsCapDone}" Name="ButtonDone" Command="{Binding HotkeysConfigDoneCommand}" Click="ButtonDone_Click" Style="{DynamicResource MahApps.Styles.Button.Dialogs}" />
-        </StackPanel>
-    </Grid>
+    <DockPanel Width="548" Height="370">
+        <Border DockPanel.Dock="Bottom" Style="{StaticResource UiSettingsFooter}">
+            <DockPanel>
+                <Button x:Name="ButtonDone" DockPanel.Dock="Right" Style="{StaticResource UiPrimaryButton}"
+                        Tag="{x:Static iconPacks:PackIconMaterialKind.Check}" Content="{loc:LocExtension rsCapDone}" Click="CloseSettings" />
+                <TextBlock TextWrapping="Wrap" Margin="0,0,12,0" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                            <Setter Property="Text" Value="{Binding Notice}" />
+                            <Setter Property="Foreground" Value="{StaticResource UiError}" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Notice}" Value="{x:Null}">
+                                    <Setter Property="Text" Value="{loc:LocExtension rsHotkeyListHelp}" />
+                                    <Setter Property="Foreground" Value="{StaticResource UiMuted}" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
+            </DockPanel>
+        </Border>
+        <TabControl x:Name="HotkeySections" Style="{StaticResource UiNavigationTabs}">
+            <TabItem Header="{loc:LocExtension rsHotkeyCommon}" Style="{StaticResource UiNavigationTab}"
+                     Tag="{x:Static iconPacks:PackIconMaterialKind.KeyboardOutline}">
+                <ScrollViewer Style="{StaticResource HotkeyListScroll}">
+                    <ItemsControl ItemsSource="{Binding Common}" ItemTemplate="{StaticResource HotkeyRow}" />
+                </ScrollViewer>
+            </TabItem>
+            <TabItem Header="{loc:LocExtension rsHotkeyTools}" Style="{StaticResource UiNavigationTab}"
+                     Tag="{x:Static iconPacks:PackIconMaterialKind.Cog}">
+                <ScrollViewer Style="{StaticResource HotkeyListScroll}">
+                    <ItemsControl ItemsSource="{Binding Tools}" ItemTemplate="{StaticResource HotkeyRow}" />
+                </ScrollViewer>
+            </TabItem>
+        </TabControl>
+    </DockPanel>
 </UserControl>

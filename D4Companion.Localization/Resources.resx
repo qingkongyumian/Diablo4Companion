@@ -383,10 +383,10 @@
     <value>Done</value>
   </data>
   <data name="rsCapModifier" xml:space="preserve">
-    <value>Modifier:</value>
+    <value>Modifiers</value>
   </data>
   <data name="rsCapKey" xml:space="preserve">
-    <value>Key:</value>
+    <value>Main key</value>
   </data>
   <data name="rsCapLocal" xml:space="preserve">
     <value>Local</value>
@@ -1362,5 +1362,44 @@
   </data>
   <data name="rsWorkspaceSearchHelp" xml:space="preserve">
     <value>Focus the catalog search (Ctrl+F).</value>
+  </data>
+  <data name="rsHotkeyCommon" xml:space="preserve">
+    <value>Common</value>
+  </data>
+  <data name="rsHotkeyTools" xml:space="preserve">
+    <value>Tools</value>
+  </data>
+  <data name="rsHotkeyLootGuideHelp" xml:space="preserve">
+    <value>Open or hide the loot guide.</value>
+  </data>
+  <data name="rsHotkeyControllerHelp" xml:space="preserve">
+    <value>Toggle controller mode.</value>
+  </data>
+  <data name="rsHotkeyToggleHelp" xml:space="preserve">
+    <value>Use this shortcut when enabled.</value>
+  </data>
+  <data name="rsHotkeyEditHelp" xml:space="preserve">
+    <value>Change the key combination for this action.</value>
+  </data>
+  <data name="rsHotkeyListHelp" xml:space="preserve">
+    <value>Check a shortcut to enable it. Select its key combination to edit.</value>
+  </data>
+  <data name="rsHotkeyInvalid" xml:space="preserve">
+    <value>Choose a main key and a valid combination. For letters and numbers, include Ctrl, Alt, or Win.</value>
+  </data>
+  <data name="rsHotkeyConflict" xml:space="preserve">
+    <value>This shortcut is assigned to “{0}”. Choose a different combination.</value>
+  </data>
+  <data name="rsHotkeyRegistrationFailed" xml:space="preserve">
+    <value>Could not register {0}. The combination may be in use.</value>
+  </data>
+  <data name="rsHotkeyUnassigned" xml:space="preserve">
+    <value>Unassigned</value>
+  </data>
+  <data name="rsHotkeyRecord" xml:space="preserve">
+    <value>Record shortcut</value>
+  </data>
+  <data name="rsHotkeyRecordHelp" xml:space="preserve">
+    <value>Press the combination in the recording field or choose the keys below. Tab moves between controls. Esc cancels.</value>
   </data>
 </root>

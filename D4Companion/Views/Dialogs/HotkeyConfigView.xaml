@@ -1,31 +1,35 @@
-﻿<UserControl x:Class="D4Companion.Views.Dialogs.HotkeyConfigView"
+<UserControl x:Class="D4Companion.Views.Dialogs.HotkeyConfigView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
-             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:iconPacks="http://metro.mahapps.com/winfx/xaml/iconpacks"
              xmlns:loc="clr-namespace:D4Companion.Localization;assembly=D4Companion.Localization"
-             xmlns:local="clr-namespace:D4Companion.Views.Dialogs"
-             mc:Ignorable="d" 
-             d:DesignHeight="200" d:DesignWidth="500">
-    <Grid Margin="0 10 0 0">
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="*" />
-        </Grid.RowDefinitions>
-        <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="150" />
-            <ColumnDefinition />
-        </Grid.ColumnDefinitions>
+             Loaded="FocusRecorder">
+    <StackPanel Width="450">
+        <TextBlock Text="{loc:LocExtension rsHotkeyRecordHelp}" TextWrapping="Wrap" Margin="0,0,0,10"
+                   Foreground="{StaticResource UiMuted}" />
+        <TextBox x:Name="Recorder" Text="{Binding Gesture, Mode=OneWay}" IsReadOnly="True" IsReadOnlyCaretVisible="False"
+                 VerticalContentAlignment="Center" HorizontalContentAlignment="Center" MinHeight="42" Margin="0,0,0,10"
+                 Background="{StaticResource UiPressed}" BorderBrush="{StaticResource UiInputEdge}" FontSize="17"
+                 AutomationProperties.Name="{loc:LocExtension rsHotkeyRecord}" PreviewKeyDown="RecordShortcut" />
 
-        <Label Grid.Row="0" Grid.Column="0" Content="{loc:LocExtension rsCapModifier}"></Label>
-        <ComboBox Grid.Row="0" Grid.Column="1" ItemsSource="{Binding Modifiers}" SelectedItem="{Binding SelectedModifier}"/>
-        <Label Grid.Row="1" Grid.Column="0" Content="{loc:LocExtension rsCapKey}"></Label>
-        <ComboBox Grid.Row="1" Grid.Column="1" ItemsSource="{Binding Keys}" SelectedItem="{Binding SelectedKey}"/>
+        <HeaderedContentControl Style="{StaticResource UiSettingRow}" Header="{loc:LocExtension rsCapModifier}">
+            <ComboBox x:Name="ModifiersBox" Width="180" MinHeight="30" ItemsSource="{Binding Modifiers}" SelectedItem="{Binding SelectedModifiers}"
+                      AutomationProperties.Name="{loc:LocExtension rsCapModifier}" />
+        </HeaderedContentControl>
+        <HeaderedContentControl Style="{StaticResource UiSettingRow}" Header="{loc:LocExtension rsCapKey}">
+            <ComboBox x:Name="KeyBox" Width="180" MinHeight="30" ItemsSource="{Binding Keys}" SelectedItem="{Binding SelectedKey}"
+                      AutomationProperties.Name="{loc:LocExtension rsCapKey}" />
+        </HeaderedContentControl>
+        <TextBlock Text="{Binding ValidationMessage, TargetNullValue=''}" TextWrapping="Wrap" Margin="0,3,0,0"
+                   Foreground="{StaticResource UiError}" AutomationProperties.LiveSetting="Polite" />
 
-        <StackPanel Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="2"  Orientation="Horizontal" Margin="0 5 0 0" HorizontalAlignment="Right">
-            <Button Content="{loc:LocExtension rsCapDone}" Name="ButtonDone" Command="{Binding HotkeyConfigDoneCommand}" Click="ButtonDone_Click" Style="{DynamicResource MahApps.Styles.Button.Dialogs}" />
-        </StackPanel>
-    </Grid>
+        <Border Style="{StaticResource UiSettingsFooter}">
+            <StackPanel HorizontalAlignment="Right" Orientation="Horizontal">
+                <Button x:Name="ButtonCancel" Style="{StaticResource UiButton}" Content="{loc:LocExtension rsCapCancel}"
+                        Margin="0,0,8,0" Click="CloseEditor" />
+                <Button x:Name="ButtonDone" Style="{StaticResource UiPrimaryButton}" Content="{loc:LocExtension rsCapDone}"
+                        Tag="{x:Static iconPacks:PackIconMaterialKind.Check}" IsEnabled="{Binding CanApply}" Click="CloseEditor" />
+            </StackPanel>
+        </Border>
+    </StackPanel>
 </UserControl>

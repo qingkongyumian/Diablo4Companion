@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
 using D4Companion.Entities;
 using D4Companion.Interfaces;
+using D4Companion.Localization;
 using D4Companion.Messages;
 using D4Companion.Views;
 using MahApps.Metro.Controls.Dialogs;
@@ -214,7 +215,7 @@ namespace D4Companion.ViewModels
 
         private void HandleUpdateHotkeysRequestMessage(object recipient, UpdateHotkeysRequestMessage message)
         {
-            InitKeyBindings();
+            InitKeyBindings(message.IsPaused);
         }
 
         private void HotkeyManager_HotkeyAlreadyRegistered(object? sender, HotkeyAlreadyRegisteredEventArgs hotkeyAlreadyRegisteredEventArgs)
@@ -410,107 +411,43 @@ namespace D4Companion.ViewModels
 
         #region Methods
 
-        private void InitKeyBindings()
+        private void InitKeyBindings(bool isPaused = false)
         {
-            try
+            var settings = _settingsManager.Settings;
+            UpdateHotkey(settings.KeyBindingConfigSwitchPreset, SwitchPresetKeyBindingExecute);
+            UpdateHotkey(settings.KeyBindingConfigSwitchOverlay, SwitchOverlayKeyBindingExecute);
+            UpdateHotkey(settings.KeyBindingConfigTakeScreenshot, TakeScreenshotKeyBindingExecute);
+            UpdateHotkey(settings.KeyBindingConfigToggleController, ToggleControllerKeyBindingExecute);
+            UpdateHotkey(settings.KeyBindingConfigToggleTuningPrismHints, ToggleTuningPrismHintsKeyBindingExecute);
+            UpdateHotkey(settings.KeyBindingConfigToggleOverlay, ToggleOverlayKeyBindingExecute);
+            UpdateHotkey(settings.KeyBindingConfigToggleDebugLockScreencapture, ToggleDebugLockScreencaptureKeyBindingExecute);
+            UpdateHotkey(settings.KeyBindingConfigLootGuide, ToggleLootGuide);
+
+            void UpdateHotkey(KeyBindingConfig config, EventHandler<HotkeyEventArgs> execute)
             {
-                KeyBindingConfig switchPresetKeyBindingConfig = _settingsManager.Settings.KeyBindingConfigSwitchPreset;
-                KeyBindingConfig switchOverlayKeyBindingConfig = _settingsManager.Settings.KeyBindingConfigSwitchOverlay;
-                KeyBindingConfig takeScreenshotBindingConfig = _settingsManager.Settings.KeyBindingConfigTakeScreenshot;
-                KeyBindingConfig toggleControllerKeyBindingConfig = _settingsManager.Settings.KeyBindingConfigToggleController;
-                KeyBindingConfig toggleTuningPrismHintsKeyBindingConfig = _settingsManager.Settings.KeyBindingConfigToggleTuningPrismHints;
-                KeyBindingConfig toggleOverlayKeyBindingConfig = _settingsManager.Settings.KeyBindingConfigToggleOverlay;
-                KeyBindingConfig toggleDebugLockScreencaptureKeyBindingConfig = _settingsManager.Settings.KeyBindingConfigToggleDebugLockScreencapture;
+                try
+                {
+                    if (isPaused || !config.IsEnabled)
+                    {
+                        HotkeyManager.Current.Remove(config.Name);
+                        return;
+                    }
 
-                KeyGesture switchPresetKeyGesture = new KeyGesture(switchPresetKeyBindingConfig.KeyGestureKey, switchPresetKeyBindingConfig.KeyGestureModifier);
-                KeyGesture switchOverlayKeyGesture = new KeyGesture(switchOverlayKeyBindingConfig.KeyGestureKey, switchOverlayKeyBindingConfig.KeyGestureModifier);
-                KeyGesture takeScreenshotKeyGesture = new KeyGesture(takeScreenshotBindingConfig.KeyGestureKey, takeScreenshotBindingConfig.KeyGestureModifier);
-                KeyGesture toggleControllerKeyGesture = new KeyGesture(toggleControllerKeyBindingConfig.KeyGestureKey, toggleControllerKeyBindingConfig.KeyGestureModifier);
-                KeyGesture toggleTuningPrismHintsKeyGesture = new KeyGesture(toggleTuningPrismHintsKeyBindingConfig.KeyGestureKey, toggleTuningPrismHintsKeyBindingConfig.KeyGestureModifier);
-                KeyGesture toggleOverlayKeyGesture = new KeyGesture(toggleOverlayKeyBindingConfig.KeyGestureKey, toggleOverlayKeyBindingConfig.KeyGestureModifier);
-                KeyGesture toggleDebugLockScreencaptureKeyGesture = new KeyGesture(toggleDebugLockScreencaptureKeyBindingConfig.KeyGestureKey, toggleDebugLockScreencaptureKeyBindingConfig.KeyGestureModifier);
-
-                if (switchPresetKeyBindingConfig.IsEnabled)
-                {
-                    HotkeyManager.Current.AddOrReplace(switchPresetKeyBindingConfig.Name, switchPresetKeyGesture, SwitchPresetKeyBindingExecute);
+                    var gesture = new KeyGesture(config.KeyGestureKey, config.KeyGestureModifier);
+                    HotkeyManager.Current.AddOrReplace(config.Name, gesture, execute);
                 }
-                else
+                catch (HotkeyAlreadyRegisteredException exception)
                 {
-                    HotkeyManager.Current.Remove(switchPresetKeyBindingConfig.Name);
+                    _logger.LogError(exception, "Unable to register hotkey {Name}", config.Name);
+                    WeakReferenceMessenger.Default.Send(new ErrorOccurredMessage(new ErrorOccurredMessageParams
+                    {
+                        Message = string.Format(TranslationSource.Instance["rsHotkeyRegistrationFailed"], config.ToString)
+                    }));
                 }
-
-                if (switchOverlayKeyBindingConfig.IsEnabled)
+                catch (Exception exception)
                 {
-                    HotkeyManager.Current.AddOrReplace(switchOverlayKeyBindingConfig.Name, switchOverlayKeyGesture, SwitchOverlayKeyBindingExecute);
+                    _logger.LogError(exception, "Unable to update hotkey {Name}", config.Name);
                 }
-                else
-                {
-                    HotkeyManager.Current.Remove(switchOverlayKeyBindingConfig.Name);
-                }
-
-                if (takeScreenshotBindingConfig.IsEnabled)
-                {
-                    HotkeyManager.Current.AddOrReplace(takeScreenshotBindingConfig.Name, takeScreenshotKeyGesture, TakeScreenshotKeyBindingExecute);
-                }
-                else
-                {
-                    HotkeyManager.Current.Remove(takeScreenshotBindingConfig.Name);
-                }
-
-                if (toggleControllerKeyBindingConfig.IsEnabled)
-                {
-                    HotkeyManager.Current.AddOrReplace(toggleControllerKeyBindingConfig.Name, toggleControllerKeyGesture, ToggleControllerKeyBindingExecute);
-                }
-                else
-                {
-                    HotkeyManager.Current.Remove(toggleControllerKeyBindingConfig.Name);
-                }
-
-                if (toggleTuningPrismHintsKeyBindingConfig.IsEnabled)
-                {
-                    HotkeyManager.Current.AddOrReplace(toggleTuningPrismHintsKeyBindingConfig.Name, toggleTuningPrismHintsKeyGesture, ToggleTuningPrismHintsKeyBindingExecute);
-                }
-                else
-                {
-                    HotkeyManager.Current.Remove(toggleTuningPrismHintsKeyBindingConfig.Name);
-                }
-
-                if (toggleOverlayKeyBindingConfig.IsEnabled)
-                {
-                    HotkeyManager.Current.AddOrReplace(toggleOverlayKeyBindingConfig.Name, toggleOverlayKeyGesture, ToggleOverlayKeyBindingExecute);
-                }
-                else
-                {
-                    HotkeyManager.Current.Remove(toggleOverlayKeyBindingConfig.Name);
-                }
-
-                if (toggleDebugLockScreencaptureKeyBindingConfig.IsEnabled)
-                {
-                    HotkeyManager.Current.AddOrReplace(toggleDebugLockScreencaptureKeyBindingConfig.Name, toggleDebugLockScreencaptureKeyGesture, ToggleDebugLockScreencaptureKeyBindingExecute);
-                }
-                else
-                {
-                    HotkeyManager.Current.Remove(toggleDebugLockScreencaptureKeyBindingConfig.Name);
-                }
-
-                var lootGuide = _settingsManager.Settings.KeyBindingConfigLootGuide;
-                if (lootGuide.IsEnabled)
-                    HotkeyManager.Current.AddOrReplace(lootGuide.Name,
-                        new KeyGesture(lootGuide.KeyGestureKey, lootGuide.KeyGestureModifier), ToggleLootGuide);
-                else
-                    HotkeyManager.Current.Remove(lootGuide.Name);
-            }
-            catch (HotkeyAlreadyRegisteredException exception) 
-            {
-                _logger.LogError(exception, MethodBase.GetCurrentMethod()?.Name);
-                WeakReferenceMessenger.Default.Send(new ErrorOccurredMessage(new ErrorOccurredMessageParams
-                {
-                    Message = $"The hotkey \"{exception.Name}\" is already registered by another application."
-                }));
-            }
-            catch(Exception exception)
-            {
-                _logger.LogError(exception, MethodBase.GetCurrentMethod()?.Name);
             }
         }
 

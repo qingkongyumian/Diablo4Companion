@@ -70,7 +70,7 @@ namespace D4Companion.ViewModels
             DownloadSystemPresetCommand = new RelayCommand(DownloadSystemPresetExecute, CanDownloadSystemPresetExecute);
             SetControllerConfigCommand = new RelayCommand(SetControllerConfigExecute);
             SetColorsCommand = new RelayCommand(SetColorsExecute);
-            SetHotkeysCommand = new RelayCommand(SetHotkeysExecute);
+            SetHotkeysCommand = new AsyncRelayCommand(SetHotkeysAsync);
             SetOverlayConfigCommand = new RelayCommand(SetOverlayConfigExecute);
             SetParagonConfigCommand = new RelayCommand(SetParagonConfigExecute);
 
@@ -494,18 +494,12 @@ namespace D4Companion.ViewModels
             _settingsManager.SaveSettings();
         }
 
-        private async void SetHotkeysExecute()
+        private async Task SetHotkeysAsync()
         {
-            var hotkeysConfigDialog = UiMotion.CreateDialog("Hotkeys config");
-            var dataContext = new HotkeysConfigViewModel(async instance =>
-            {
-                await hotkeysConfigDialog.WaitUntilUnloadedAsync();
-            });
-            hotkeysConfigDialog.Content = new HotkeysConfigView() { DataContext = dataContext };
+            var hotkeysConfigDialog = UiMotion.CreateDialog(TranslationSource.Instance["rsCapHotkeys"], closeOnEscape: true);
+            hotkeysConfigDialog.Content = new HotkeysConfigView { DataContext = new HotkeysConfigViewModel() };
             await _dialogCoordinator.ShowMetroDialogAsync(this, hotkeysConfigDialog);
             await hotkeysConfigDialog.WaitUntilUnloadedAsync();
-
-            _settingsManager.SaveSettings();
         }
 
         private async void SetOverlayConfigExecute()
