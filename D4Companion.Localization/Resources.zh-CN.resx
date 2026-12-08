@@ -244,13 +244,13 @@
     <value>地下城</value>
   </data>
   <data name="rsCapPositive" xml:space="preserve">
-    <value>正</value>
+    <value>正面词缀</value>
   </data>
   <data name="rsCapMinor" xml:space="preserve">
-    <value>小</value>
+    <value>次要负面</value>
   </data>
   <data name="rsCapMajor" xml:space="preserve">
-    <value>大</value>
+    <value>主要负面</value>
   </data>
   <data name="rsCapCagedHearts" xml:space="preserve">
     <value>笼缚心脏</value>

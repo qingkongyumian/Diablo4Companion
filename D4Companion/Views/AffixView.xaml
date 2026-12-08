@@ -417,11 +417,49 @@
                     </ContextMenu>
                 </Button.ContextMenu>
                 </Button>
-                <Border DockPanel.Dock="Left" Width="30" Height="30" Margin="0,1,11,0" CornerRadius="2"
-                        Background="#0F0D10" BorderBrush="{StaticResource UiBorder}" BorderThickness="1" VerticalAlignment="Top">
-                    <Image Source="{Binding Model, Converter={StaticResource DiabloAssetIconConverter}}"
-                           Width="24" Height="24" RenderOptions.BitmapScalingMode="HighQuality"
-                           HorizontalAlignment="Center" VerticalAlignment="Center" />
+                <Border DockPanel.Dock="Left" Width="30" Height="30" Margin="0,1,11,0" CornerRadius="3" BorderThickness="1" VerticalAlignment="Top">
+                    <Border.Style>
+                        <Style TargetType="Border">
+                            <Setter Property="Background" Value="#281D33" />
+                            <Setter Property="BorderBrush" Value="#9E63CC" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Model.Type}" Value="Positive">
+                                    <Setter Property="Background" Value="#172B22" />
+                                    <Setter Property="BorderBrush" Value="#4EA874" />
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding Model.Type}" Value="Minor">
+                                    <Setter Property="Background" Value="#2E2316" />
+                                    <Setter Property="BorderBrush" Value="#C48938" />
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding Model.Type}" Value="Major">
+                                    <Setter Property="Background" Value="#33181A" />
+                                    <Setter Property="BorderBrush" Value="#C94444" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Border.Style>
+                    <iconPacks:PackIconMaterial Width="16" Height="16" HorizontalAlignment="Center" VerticalAlignment="Center">
+                        <iconPacks:PackIconMaterial.Style>
+                            <Style TargetType="iconPacks:PackIconMaterial">
+                                <Setter Property="Kind" Value="MapMarkerOutline" />
+                                <Setter Property="Foreground" Value="#D496FF" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Model.Type}" Value="Positive">
+                                        <Setter Property="Kind" Value="ShieldPlus" />
+                                        <Setter Property="Foreground" Value="#6AE098" />
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding Model.Type}" Value="Minor">
+                                        <Setter Property="Kind" Value="AlertOutline" />
+                                        <Setter Property="Foreground" Value="#F5B958" />
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding Model.Type}" Value="Major">
+                                        <Setter Property="Kind" Value="SkullCrossbonesOutline" />
+                                        <Setter Property="Foreground" Value="#FF6E6E" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </iconPacks:PackIconMaterial.Style>
+                    </iconPacks:PackIconMaterial>
                 </Border>
                 <StackPanel VerticalAlignment="Center" Margin="0,0,6,0">
                     <TextBlock Text="{Binding Name}" Style="{StaticResource CatalogTitle}" />
@@ -789,28 +827,34 @@
 
                         <WrapPanel DockPanel.Dock="Top" Margin="9,0,9,4" AutomationProperties.Name="{loc:LocExtension rsCapSigils}"
                                    Visibility="{Binding IsSigilsTabActive, Converter={x:Static converters:BooleanToVisibilityConverter.Instance}}">
-                            <ToggleButton x:Name="DungeonsFilter" Style="{StaticResource UiClassImageTile}" Margin="0,0,5,5"
+                            <ToggleButton x:Name="DungeonsFilter" Style="{StaticResource UiClassTile}" Margin="0,0,5,5"
+                                          BorderBrush="#C982F0"
                                           IsChecked="{Binding ToggleDungeons, Mode=TwoWay}" Content="{loc:LocExtension rsCapDungeons}"
-                                          Tag="/Images/filter_icon_dungeon_loc_on.png" AutomationProperties.Name="{loc:LocExtension rsCapDungeons}" />
-                            <ToggleButton x:Name="PositiveFilter" Style="{StaticResource UiClassImageTile}" Margin="0,0,5,5"
+                                          Tag="{x:Static iconPacks:PackIconMaterialKind.MapMarkerOutline}" AutomationProperties.Name="{loc:LocExtension rsCapDungeons}" />
+                            <ToggleButton x:Name="PositiveFilter" Style="{StaticResource UiClassTile}" Margin="0,0,5,5"
+                                          BorderBrush="#5EC485"
                                           IsChecked="{Binding TogglePositive, Mode=TwoWay}" Content="{loc:LocExtension rsCapPositive}"
-                                          Tag="/Images/filter_icon_dungeon_pos_on.png" AutomationProperties.Name="{loc:LocExtension rsCapPositive}" />
-                            <ToggleButton x:Name="MinorFilter" Style="{StaticResource UiClassImageTile}" Margin="0,0,5,5"
+                                          Tag="{x:Static iconPacks:PackIconMaterialKind.ShieldPlus}" AutomationProperties.Name="{loc:LocExtension rsCapPositive}" />
+                            <ToggleButton x:Name="MinorFilter" Style="{StaticResource UiClassTile}" Margin="0,0,5,5"
+                                          BorderBrush="#E8A848"
                                           IsChecked="{Binding ToggleMinor, Mode=TwoWay}" Content="{loc:LocExtension rsCapMinor}"
-                                          Tag="/Images/filter_icon_dungeon_neg1_on.png" AutomationProperties.Name="{loc:LocExtension rsCapMinor}" />
-                            <ToggleButton x:Name="MajorFilter" Style="{StaticResource UiClassImageTile}" Margin="0,0,5,5"
+                                          Tag="{x:Static iconPacks:PackIconMaterialKind.AlertOutline}" AutomationProperties.Name="{loc:LocExtension rsCapMinor}" />
+                            <ToggleButton x:Name="MajorFilter" Style="{StaticResource UiClassTile}" Margin="0,0,5,5"
+                                          BorderBrush="#F05A5A"
                                           IsChecked="{Binding ToggleMajor, Mode=TwoWay}" Content="{loc:LocExtension rsCapMajor}"
-                                          Tag="/Images/filter_icon_dungeon_neg2_on.png" AutomationProperties.Name="{loc:LocExtension rsCapMajor}" />
+                                          Tag="{x:Static iconPacks:PackIconMaterialKind.SkullCrossbonesOutline}" AutomationProperties.Name="{loc:LocExtension rsCapMajor}" />
                         </WrapPanel>
 
                         <WrapPanel DockPanel.Dock="Top" Margin="9,0,9,4" AutomationProperties.Name="{loc:LocExtension rsCapRunes}"
                                    Visibility="{Binding IsRunesTabActive, Converter={x:Static converters:BooleanToVisibilityConverter.Instance}}">
-                            <ToggleButton x:Name="RuneConditionFilter" Style="{StaticResource UiClassImageTile}" Margin="0,0,5,5"
+                            <ToggleButton x:Name="RuneConditionFilter" Style="{StaticResource UiClassTile}" Margin="0,0,5,5"
+                                          BorderBrush="#F0D496"
                                           IsChecked="{Binding ToggleRuneCondition, Mode=TwoWay}" Content="{loc:LocExtension rsTooltipRuneCondition}"
-                                          Tag="/Images/filter_icon_rune_condition_on.png" AutomationProperties.Name="{loc:LocExtension rsTooltipRuneCondition}" />
-                            <ToggleButton x:Name="RuneEffectFilter" Style="{StaticResource UiClassImageTile}" Margin="0,0,5,5"
+                                          Tag="{x:Static iconPacks:PackIconMaterialKind.StarFourPoints}" AutomationProperties.Name="{loc:LocExtension rsTooltipRuneCondition}" />
+                            <ToggleButton x:Name="RuneEffectFilter" Style="{StaticResource UiClassTile}" Margin="0,0,5,5"
+                                          BorderBrush="#F08C32"
                                           IsChecked="{Binding ToggleRuneEffect, Mode=TwoWay}" Content="{loc:LocExtension rsTooltipRuneEffect}"
-                                          Tag="/Images/filter_icon_rune_effect_on.png" AutomationProperties.Name="{loc:LocExtension rsTooltipRuneEffect}" />
+                                          Tag="{x:Static iconPacks:PackIconMaterialKind.Fire}" AutomationProperties.Name="{loc:LocExtension rsTooltipRuneEffect}" />
                         </WrapPanel>
 
                         <Border x:Name="WorkbenchShortcuts" DockPanel.Dock="Bottom" Padding="9,4"
