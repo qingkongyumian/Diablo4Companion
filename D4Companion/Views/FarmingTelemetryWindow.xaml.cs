@@ -23,8 +23,11 @@ namespace D4Companion.Views
         private readonly PerformanceMonitorService _perfMonitor;
         private readonly OcrFeedbackRecorder _feedbackRecorder;
         private readonly ISettingsManager _settingsManager;
+        private readonly PitPaceTrackerService _pitPace;
         private readonly DispatcherTimer _uiTimer;
         private readonly bool _isChinese;
+        private int _lastHistoryCount = -1;
+        private DateTimeOffset _lastPitLapAt = DateTimeOffset.UtcNow;
 
         public FarmingTelemetryWindow(
             FarmingTelemetryService telemetryService,
@@ -36,9 +39,13 @@ namespace D4Companion.Views
             _perfMonitor = perfMonitor;
             _feedbackRecorder = feedbackRecorder;
             _settingsManager = settingsManager;
+            _pitPace = (App.Current.Services.GetService(typeof(PitPaceTrackerService)) as PitPaceTrackerService) ?? new PitPaceTrackerService();
             _isChinese = TranslationSource.Instance.CurrentCulture?.TwoLetterISOLanguageName == "zh";
 
             InitializeComponent();
+
+            PitGearTagCombo.ItemsSource = new[] { "换装前", "换装后", "冲层方案" };
+            PitGearTagCombo.SelectedIndex = 0;
 
             _uiTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
             _uiTimer.Tick += (_, _) => RefreshTelemetryUi(_telemetryService.GetSnapshot());
@@ -63,6 +70,7 @@ namespace D4Companion.Views
             RefreshTelemetryUi(_telemetryService.GetSnapshot());
             RefreshPerfUi(_perfMonitor.GetSummary());
             RefreshFeedbackUi(null);
+            RefreshPitPaceUi();
             _uiTimer.Start();
         }
 
@@ -208,19 +216,59 @@ namespace D4Companion.Views
                 : $"~{snap.KeepersPerHour:F1} keepers / hr";
 
             HistoryCountText.Text = _isChinese ? $"共 {snap.History.Count} 场记录" : $"{snap.History.Count} sessions";
-            HistoryList.ItemsSource = snap.History.Select(h =>
+            if (_lastHistoryCount != snap.History.Count)
             {
-                var dur = TimeSpan.FromSeconds(h.DurationSeconds);
-                string preset = string.IsNullOrWhiteSpace(h.PresetName) ? (_isChinese ? "默认预设" : "Default") : h.PresetName;
-                string title = $"{h.StartedAt.ToLocalTime():MM-dd HH:mm}  ·  {preset}";
-                string sub = _isChinese
-                    ? $"时长 {dur:hh\\:mm\\:ss} · {h.LapCount} 趟 · 审阅 {h.InspectedItems} 件 · 冗余 {h.JunkItems} 件"
-                    : $"Duration {dur:hh\\:mm\\:ss} · {h.LapCount} runs · {h.InspectedItems} inspected · {h.JunkItems} junk";
-                string metrics = _isChinese
-                    ? $"极品 {h.KeeperItems} · 暗金 {h.UniqueItems}"
-                    : $"Keepers {h.KeeperItems} · Uniques {h.UniqueItems}";
-                return new HistoryRow(title, sub, metrics);
-            }).ToList();
+                _lastHistoryCount = snap.History.Count;
+                HistoryList.ItemsSource = snap.History.Select(h =>
+                {
+                    var dur = TimeSpan.FromSeconds(h.DurationSeconds);
+                    string preset = string.IsNullOrWhiteSpace(h.PresetName) ? (_isChinese ? "默认预设" : "Default") : h.PresetName;
+                    string title = $"{h.StartedAt.ToLocalTime():MM-dd HH:mm}  ·  {preset}";
+                    string sub = _isChinese
+                        ? $"时长 {dur:hh\\:mm\\:ss} · {h.LapCount} 趟 · 审阅 {h.InspectedItems} 件 · 冗余 {h.JunkItems} 件"
+                        : $"Duration {dur:hh\\:mm\\:ss} · {h.LapCount} runs · {h.InspectedItems} inspected · {h.JunkItems} junk";
+                    string metrics = _isChinese
+                        ? $"极品 {h.KeeperItems} · 暗金 {h.UniqueItems}"
+                        : $"Keepers {h.KeeperItems} · Uniques {h.UniqueItems}";
+                    return new HistoryRow(title, sub, metrics);
+                }).ToList();
+            }
+        }
+
+        private void RefreshPitPaceUi()
+        {
+            string activeTag = PitGearTagCombo.SelectedItem as string ?? "换装后";
+            string baseline = activeTag == "换装前" ? "换装前" : "换装前";
+            string current = activeTag == "换装前" ? "换装后" : activeTag;
+            var cmp = _pitPace.CompareTags(baseline, current, _isChinese);
+            PitComparisonSummaryText.Text = cmp.SummaryText;
+        }
+
+        private void PitTagChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (IsLoaded) RefreshPitPaceUi();
+        }
+
+        private void RecordPitRunClick(object sender, RoutedEventArgs e)
+        {
+            var now = DateTimeOffset.UtcNow;
+            var snap = _telemetryService.GetSnapshot();
+            double sec = (now - _lastPitLapAt).TotalSeconds;
+            if (sec < 10 && snap.Elapsed.TotalSeconds >= 10)
+                sec = snap.Elapsed.TotalSeconds;
+            if (sec < 10) sec = 120; // Fallback 2m sample if clicked immediately
+            _lastPitLapAt = now;
+
+            string tag = PitGearTagCombo.SelectedItem as string ?? "换装前";
+            _pitPace.RecordRun(sec, tag);
+            _telemetryService.RecordLap();
+            RefreshPitPaceUi();
+        }
+
+        private void ClearPitRunsClick(object sender, RoutedEventArgs e)
+        {
+            _pitPace.ClearAll();
+            RefreshPitPaceUi();
         }
 
         private void RefreshPerfUi(PerformanceSummary s)

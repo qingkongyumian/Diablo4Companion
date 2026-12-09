@@ -65,7 +65,7 @@
             </Border>
 
             <!-- Quick In-Game Actions -->
-            <UniformGrid Columns="2" Margin="0,0,0,8">
+            <UniformGrid Columns="2" Margin="0,0,0,6">
                 <Button x:Name="QuickFeedbackButton" Click="RecordFeedbackClick" Style="{StaticResource UiPrimaryButton}"
                         MinHeight="28" Padding="8,3" Margin="0,0,4,0"
                         Content="{loc:LocExtension rsQuickHudRecordBtn}"
@@ -74,6 +74,18 @@
                         MinHeight="28" Padding="8,3" Margin="4,0,0,0"
                         Content="{loc:LocExtension rsTelemetryLapButton}"
                         Tag="{x:Static iconPacks:PackIconMaterialKind.FlagCheckered}" />
+            </UniformGrid>
+
+            <!-- Phase 4.10 & 4.11 Tool Launchers -->
+            <UniformGrid Columns="2" Margin="0,0,0,8">
+                <Button Click="OpenCompareClick" Style="{StaticResource UiIconButton}" MinHeight="26" Padding="6,2" Margin="0,0,4,4"
+                        Tag="{x:Static iconPacks:PackIconMaterialKind.ScaleBalance}" Content="装备对比 A/B" />
+                <Button Click="OpenPartyTrackerClick" Style="{StaticResource UiIconButton}" MinHeight="26" Padding="6,2" Margin="4,0,0,4"
+                        Tag="{x:Static iconPacks:PackIconMaterialKind.TicketConfirmationOutline}" Content="4人AA车队条" />
+                <Button Click="OpenParagonOverlayClick" Style="{StaticResource UiIconButton}" MinHeight="26" Padding="6,2" Margin="0,0,4,0"
+                        Tag="{x:Static iconPacks:PackIconMaterialKind.CompassRose}" Content="巅峰盘跟点条" />
+                <Button Click="OpenRunewordClick" Style="{StaticResource UiIconButton}" MinHeight="26" Padding="6,2" Margin="4,0,0,0"
+                        Tag="{x:Static iconPacks:PackIconMaterialKind.DiamondStone}" Content="符文3合1扫描" />
             </UniformGrid>
 
             <TextBlock x:Name="QuickStatusText" Foreground="{StaticResource UiMuted}" FontSize="11"

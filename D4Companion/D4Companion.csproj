@@ -319,6 +319,9 @@
     <None Update="Data\SeasonGuide.json">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
+    <None Update="Data\ValuableCrossClassAffixes.json">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
     <None Update="Data\OcrModels\ch_PP-OCRv5_rec_mobile.onnx">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>

@@ -147,6 +147,13 @@ namespace D4Companion
             services.AddSingleton<OcrFeedbackRecorder>();
             services.AddSingleton<FarmingTelemetryService>();
             services.AddSingleton<SeasonGuideService>();
+            services.AddSingleton<CrossClassValueRadar>();
+            services.AddSingleton<ItemComparisonService>();
+            services.AddSingleton<BossPartyTrackerService>();
+            services.AddSingleton<CustomFontPresetBuilder>();
+            services.AddSingleton<ParagonGuideService>();
+            services.AddSingleton<PitPaceTrackerService>();
+            services.AddSingleton<RunewordCraftAnalyzer>();
 
             // ViewModels
             services.AddTransient<AffixViewModel>();

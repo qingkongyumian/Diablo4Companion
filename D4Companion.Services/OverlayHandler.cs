@@ -27,6 +27,7 @@ namespace D4Companion.Services
         private readonly Dictionary<string, Font> _fonts = new Dictionary<string, Font>();
         private readonly Dictionary<string, Image> _images = new Dictionary<string, Image>();
 
+        private readonly CrossClassValueRadar _crossClassRadar = new();
         private string _currentAffixPreset = string.Empty;
         private bool _currentAffixPresetVisible = false;
         private DispatcherTimer _currentAffixPresetTimer = new();
@@ -177,10 +178,34 @@ namespace D4Companion.Services
                             DrawGraphicsAspects(sender, e, itemPowerLimitCheckOk);
                         }
 
-                        // Junk / redundant gear screening badge (P2-3)
-                        if (_settingsManager.Settings.IsJunkScreeningEnabled)
+                        // Phase 4.10 #1: Cross-class high-value trade base radar (protects valuable bases from salvage flag!)
+                        bool isChineseUi = _settingsManager.Settings.SelectedAppLanguage.StartsWith("zh", StringComparison.OrdinalIgnoreCase);
+                        var crossClassHit = _settingsManager.Settings.IsCrossClassRadarEnabled
+                            ? _crossClassRadar.Evaluate(_currentTooltip, isChineseUi)
+                            : null;
+                        bool drewExtraTopBanner = false;
+
+                        if (crossClassHit != null)
+                        {
+                            DrawGraphicsCrossClassRadarBanner(gfx, crossClassHit);
+                            drewExtraTopBanner = true;
+                        }
+                        else if (_settingsManager.Settings.IsJunkScreeningEnabled)
                         {
                             DrawGraphicsJunkScreeningBanner(gfx);
+                            drewExtraTopBanner = true;
+                        }
+
+                        // Phase 4.11 #6: Live Occultist Enchant / Tempering Decision Hint
+                        if (_settingsManager.Settings.IsEnchantLiveHintEnabled)
+                        {
+                            var activePreset = _affixManager.AffixPresets.FirstOrDefault(p =>
+                                string.Equals(p.Name, _settingsManager.Settings.SelectedAffixPreset, StringComparison.OrdinalIgnoreCase));
+                            var enchantAdvice = EnchantDecisionEvaluator.Evaluate(_currentTooltip, _affixManager, activePreset, isChineseUi);
+                            if (enchantAdvice.ShouldShow)
+                            {
+                                DrawGraphicsEnchantDecisionBanner(gfx, enchantAdvice, drewExtraTopBanner);
+                            }
                         }
 
                         // Trading
@@ -403,6 +428,42 @@ namespace D4Companion.Services
 
                 cursorX += size.X + 18;
             }
+        }
+
+        private void DrawGraphicsCrossClassRadarBanner(Graphics gfx, CrossClassValueHit hit)
+        {
+            float fontSize = Math.Max(13, _settingsManager.Settings.OverlayFontSize - 2);
+            var size = gfx.MeasureString(_fonts["consolasBold"], fontSize, hit.OverlayBadge);
+            float left = _currentTooltip.Location.X + _currentTooltip.OffsetX;
+            float visualTop = EstimateTooltipVisualTop();
+            bool hasMultiHits = _settingsManager.Settings.IsMultiBuildModeEnabled &&
+                ItemScreeningEvaluator.EvaluateMultiBuildHits(_currentTooltip, _settingsManager.Settings.MultiBuildList).Count > 0;
+            float baseTop = Math.Max(8, visualTop - 32);
+            float top = hasMultiHits ? (baseTop >= 38 ? baseTop - 30 : baseTop + size.Y + 12) : baseTop;
+
+            var goldBrush = _brushes.TryGetValue(Colors.Gold.ToString(), out var gb) ? gb : _brushes[Colors.Goldenrod.ToString()];
+            gfx.FillRectangle(_brushes[Colors.Black.ToString()], left - 4, top, left + size.X + 8, top + size.Y + 6);
+            gfx.DrawRectangle(goldBrush, left - 4, top, left + size.X + 8, top + size.Y + 6, 2.0f);
+            gfx.DrawText(_fonts["consolasBold"], fontSize, goldBrush, left + 2, top + 3, hit.OverlayBadge);
+        }
+
+        private void DrawGraphicsEnchantDecisionBanner(Graphics gfx, EnchantDecisionAdvice advice, bool hasAboveBanner)
+        {
+            float fontSize = Math.Max(12, _settingsManager.Settings.OverlayFontSize - 3);
+            var size = gfx.MeasureString(_fonts["consolasBold"], fontSize, advice.OverlayBanner);
+            float left = _currentTooltip.Location.X + _currentTooltip.OffsetX;
+            float visualTop = EstimateTooltipVisualTop();
+            float baseTop = Math.Max(8, visualTop - 32);
+            float top = hasAboveBanner
+                ? (baseTop >= 68 ? baseTop - 60 : baseTop + size.Y + 12)
+                : baseTop;
+
+            var accentBrush = advice.IsReadyKeep
+                ? (_brushes.TryGetValue(Colors.LimeGreen.ToString(), out var lg) ? lg : _brushes[Colors.Green.ToString()])
+                : (_brushes.TryGetValue(Colors.DeepSkyBlue.ToString(), out var sb) ? sb : _brushes[Colors.Goldenrod.ToString()]);
+            gfx.FillRectangle(_brushes[Colors.Black.ToString()], left - 4, top, left + size.X + 8, top + size.Y + 6);
+            gfx.DrawRectangle(accentBrush, left - 4, top, left + size.X + 8, top + size.Y + 6, 1.5f);
+            gfx.DrawText(_fonts["consolasBold"], fontSize, accentBrush, left + 2, top + 3, advice.OverlayBanner);
         }
 
         private void DrawGraphicsJunkScreeningBanner(Graphics gfx)

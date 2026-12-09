@@ -1,0 +1,156 @@
+{
+  "version": "s17-radar-v1",
+  "rules": [
+    {
+      "id": "cc-amulet-cdr-crit-as",
+      "slot": "amulet",
+      "hotClassesZh": "全职业通用（巫师 / 游侠 / 灵巫 / 死灵）",
+      "hotClassesEn": "All Classes (Sorc / Rogue / Spiritborn / Necro)",
+      "titleZh": "三攻 / 冷却护符极品胚子",
+      "titleEn": "BiS CDR / Crit / Attack Speed Amulet",
+      "requiredAffixTokens": [
+        "CooldownReductionCDR",
+        "CritChance",
+        "AttackSpeed",
+        "CoreStat_IntelligencePercent",
+        "CoreStat_DexterityPercent",
+        "CoreStat_StrengthPercent",
+        "CoreStat_WillpowerPercent",
+        "CoreStats_All"
+      ],
+      "keywordHints": ["冷却", "暴击几率", "攻击速度", "被动", "智力", "力量", "敏捷", "意力", "Cooldown", "Critical Strike Chance"],
+      "minMatches": 2,
+      "marketTierZh": "高价抢手胚子（别拆！挂市集）",
+      "marketTierEn": "High-Value Trade Base (Do NOT salvage!)"
+    },
+    {
+      "id": "cc-ring-triple-offense",
+      "slot": "ring",
+      "hotClassesZh": "全职业通用（毕业攻击戒指）",
+      "hotClassesEn": "All Classes (BiS Offensive Ring)",
+      "titleZh": "暴击 + 攻速 + 主属性/生命毕业戒指",
+      "titleEn": "Crit + Attack Speed + Core/Life Ring",
+      "requiredAffixTokens": [
+        "CritChance",
+        "AttackSpeed",
+        "Life",
+        "Luck",
+        "CoreStat_Intelligence",
+        "CoreStat_Strength",
+        "CoreStat_Dexterity",
+        "CoreStat_Willpower"
+      ],
+      "keywordHints": ["暴击几率", "攻击速度", "生命上限", "幸运一击", "Crit", "Attack Speed"],
+      "minMatches": 3,
+      "marketTierZh": "高价三攻戒指（别拆！）",
+      "marketTierEn": "High-Value Triple-Offense Ring"
+    },
+    {
+      "id": "cc-gloves-crit-as-core",
+      "slot": "gloves",
+      "hotClassesZh": "游侠 / 巫师 / 野蛮人 / 灵巫",
+      "hotClassesEn": "Rogue / Sorc / Barb / Spiritborn",
+      "titleZh": "攻速 + 暴击 + 主属性/技能等级手套",
+      "titleEn": "Attack Speed + Crit + Core/Skill Gloves",
+      "requiredAffixTokens": [
+        "CritChance",
+        "AttackSpeed",
+        "Luck",
+        "CoreStat_Intelligence",
+        "CoreStat_Strength",
+        "CoreStat_Dexterity",
+        "CoreStat_Willpower",
+        "SkillRankBonus_"
+      ],
+      "keywordHints": ["暴击几率", "攻击速度", "核心技能", "幸运一击", "Attack Speed", "Crit"],
+      "minMatches": 3,
+      "marketTierZh": "跨职业毕业手套胚子",
+      "marketTierEn": "Cross-Class BiS Gloves Base"
+    },
+    {
+      "id": "cc-helm-cdr-life",
+      "slot": "helm",
+      "hotClassesZh": "全职业通用（冷却 + 最大生命头盔）",
+      "hotClassesEn": "All Classes (CDR + Max Life Helm)",
+      "titleZh": "冷却缩减 + 最大生命毕业头盔",
+      "titleEn": "Cooldown Reduction + Max Life Helm",
+      "requiredAffixTokens": [
+        "CooldownReductionCDR",
+        "Life",
+        "Resource_MaxVigor",
+        "CoreStat_Intelligence",
+        "CoreStat_Strength",
+        "CoreStat_Dexterity",
+        "CoreStat_Willpower"
+      ],
+      "keywordHints": ["冷却", "生命上限", "精力上限", "Cooldown", "Maximum Life"],
+      "minMatches": 2,
+      "marketTierZh": "高价冷却头盔胚子",
+      "marketTierEn": "High-Value CDR Helm Base"
+    },
+    {
+      "id": "cc-overpower-barb-necro",
+      "slot": "any",
+      "hotClassesZh": "野蛮人 / 血潮死灵 / 压制灵巫",
+      "hotClassesEn": "Barbarian / Blood Necro / Overpower Spiritborn",
+      "titleZh": "压制流高血量 + 主属性/暴伤毕业胚",
+      "titleEn": "Overpower Max Life + Core + Crit/Resource Base",
+      "requiredAffixTokens": [
+        "Life",
+        "CoreStat_Strength",
+        "CoreStat_Intelligence",
+        "CoreStat_Dexterity",
+        "CritDamage",
+        "Resource_MaxVigor",
+        "Barrier_Strength_Percent"
+      ],
+      "keywordHints": ["生命上限", "压制", "精力上限", "屏障生成", "暴击伤害", "Maximum Life"],
+      "minMatches": 3,
+      "marketTierZh": "压制流天价胚子（别拆！）",
+      "marketTierEn": "Overpower Meta Trade Base"
+    },
+    {
+      "id": "cc-boots-move-core-life",
+      "slot": "boots",
+      "hotClassesZh": "全职业通用（移速 + 主属性 + 生命战靴）",
+      "hotClassesEn": "All Classes (Move Speed + Core + Life Boots)",
+      "titleZh": "高移速 + 主属性 + 生命上限战靴",
+      "titleEn": "Move Speed + Core Stat + Max Life Boots",
+      "requiredAffixTokens": [
+        "MovementSpeed",
+        "Life",
+        "CoreStat_Intelligence",
+        "CoreStat_Strength",
+        "CoreStat_Dexterity",
+        "CoreStat_Willpower",
+        "CoreStats_All"
+      ],
+      "keywordHints": ["移动速度", "生命上限", "Movement Speed", "Maximum Life"],
+      "minMatches": 3,
+      "marketTierZh": "热门高移速战靴胚子",
+      "marketTierEn": "Popular Speed Boots Base"
+    },
+    {
+      "id": "cc-offhand-focus-cdr-crit",
+      "slot": "offhand",
+      "hotClassesZh": "巫师 / 死灵 / 德鲁伊 / 圣骑士",
+      "hotClassesEn": "Sorc / Necro / Druid / Paladin",
+      "titleZh": "冷却 + 暴击 + 幸运/格挡毕业副手",
+      "titleEn": "CDR + Crit + Lucky/Block Offhand",
+      "requiredAffixTokens": [
+        "CooldownReductionCDR",
+        "CritChance",
+        "Luck",
+        "Life",
+        "Block",
+        "CoreStat_Intelligence",
+        "CoreStat_Willpower",
+        "CoreStat_Strength"
+      ],
+      "keywordHints": ["冷却", "暴击几率", "格挡几率", "幸运一击", "Cooldown", "Block"],
+      "minMatches": 3,
+      "marketTierZh": "高价毕业副手/盾牌胚子",
+      "marketTierEn": "High-Value Offhand/Shield Base"
+    }
+  ]
+}

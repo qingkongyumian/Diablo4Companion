@@ -1,0 +1,113 @@
+<mah:MetroWindow
+    x:Class="D4Companion.Views.ItemComparisonWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:mah="http://metro.mahapps.com/winfx/xaml/controls"
+    xmlns:iconPacks="http://metro.mahapps.com/winfx/xaml/iconpacks"
+    Title="两件装备对比器（留 A 还是留 B）"
+    Icon="pack://application:,,,/Images/app.ico"
+    Width="900" Height="590" MinWidth="720" MinHeight="480" TitleBarHeight="38"
+    Background="{StaticResource UiWindowSurface}" BorderBrush="{StaticResource UiBorder}"
+    WindowTitleBrush="{StaticResource UiRailSurface}" NonActiveWindowTitleBrush="{StaticResource UiRailSurface}"
+    TitleForeground="{StaticResource UiInk}" OverrideDefaultWindowCommandsBrush="{StaticResource UiInk}"
+    FontFamily="Segoe UI, Microsoft YaHei UI" Typography.NumeralAlignment="Tabular"
+    TextOptions.TextFormattingMode="Display" UseLayoutRounding="True" SnapsToDevicePixels="True"
+    WindowStartupLocation="CenterOwner"
+    PreviewKeyDown="WindowPreviewKeyDown">
+    <DockPanel Margin="14,12">
+        <!-- Top Action Strip -->
+        <Border DockPanel.Dock="Top" Style="{StaticResource UiWorkspacePanel}" Padding="12,10" Margin="0,0,0,10">
+            <DockPanel LastChildFill="True">
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button x:Name="ToggleAutoCaptureButton" Click="ToggleAutoCaptureClick"
+                            Style="{StaticResource UiPrimaryButton}" MinHeight="30" Padding="10,4" Margin="0,0,6,0"
+                            Tag="{x:Static iconPacks:PackIconMaterialKind.Radar}" Content="开始悬停对比采集 (A→B)" />
+                    <Button Click="SwapClick" Style="{StaticResource UiIconButton}" MinHeight="30" Padding="9,4" Margin="0,0,6,0"
+                            Tag="{x:Static iconPacks:PackIconMaterialKind.SwapHorizontal}" Content="互换 A/B" />
+                    <Button Click="ClearClick" Style="{StaticResource UiIconButton}" MinHeight="30" Padding="9,4"
+                            Tag="{x:Static iconPacks:PackIconMaterialKind.DeleteOutline}" Content="清空" />
+                </StackPanel>
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock Text="两件装备对比器（留 A 还是留 B）" Style="{StaticResource UiHeading}" FontSize="17" />
+                    <TextBlock x:Name="CaptureStatusText" Foreground="{StaticResource UiMuted}" FontSize="12" Margin="0,2,0,0"
+                               Text="点右侧「开始悬停对比采集」后，在游戏里依次把鼠标移到装备 A 和装备 B 即可自动算分。" />
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <!-- Verdict Banner -->
+        <Border DockPanel.Dock="Top" Background="{StaticResource UiInset}" BorderBrush="{StaticResource UiBronze}"
+                BorderThickness="1.2" CornerRadius="4" Padding="14,10" Margin="0,0,0,10">
+            <StackPanel>
+                <TextBlock x:Name="VerdictHeadlineText" Foreground="{StaticResource UiBronze}" FontSize="16" FontWeight="Bold" />
+                <TextBlock x:Name="VerdictDetailText" Foreground="{StaticResource UiInk}" FontSize="12.5" Margin="0,4,0,0" TextWrapping="Wrap" />
+                <TextBlock x:Name="VerdictEnchantText" Foreground="{StaticResource UiStatusSuccess}" FontSize="12.5" FontWeight="SemiBold" Margin="0,4,0,0" TextWrapping="Wrap" />
+            </StackPanel>
+        </Border>
+
+        <!-- Side by Side A vs B -->
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="10" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <!-- Slot A -->
+            <Border Grid.Column="0" Style="{StaticResource UiWorkspacePanel}">
+                <DockPanel>
+                    <Border DockPanel.Dock="Top" Style="{StaticResource UiWorkspaceHeader}">
+                        <DockPanel>
+                            <Button DockPanel.Dock="Right" Click="CaptureAClick" Style="{StaticResource UiIconButton}" MinHeight="24" Padding="8,2"
+                                    Tag="{x:Static iconPacks:PackIconMaterialKind.Target}" Content="重采 A" />
+                            <TextBlock x:Name="SlotAHeaderText" Style="{StaticResource UiHeading}" FontSize="14.5" Text="装备 A（等待采集）" VerticalAlignment="Center" />
+                        </DockPanel>
+                    </Border>
+                    <ListBox x:Name="SlotAList" Background="Transparent" BorderThickness="0" Padding="6"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <Border Background="{StaticResource UiInset}" BorderBrush="{StaticResource UiBorder}" BorderThickness="1"
+                                        CornerRadius="3" Padding="9,6" Margin="0,0,0,5">
+                                    <DockPanel>
+                                        <TextBlock DockPanel.Dock="Right" Text="{Binding TagLabel}" Foreground="{StaticResource UiBronze}"
+                                                   FontSize="11.5" FontWeight="SemiBold" Margin="8,0,0,0" VerticalAlignment="Center" />
+                                        <TextBlock Text="{Binding DisplayText}" Foreground="{StaticResource UiInk}" FontSize="12.5" TextWrapping="Wrap" />
+                                    </DockPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </DockPanel>
+            </Border>
+
+            <!-- Slot B -->
+            <Border Grid.Column="2" Style="{StaticResource UiWorkspacePanel}">
+                <DockPanel>
+                    <Border DockPanel.Dock="Top" Style="{StaticResource UiWorkspaceHeader}">
+                        <DockPanel>
+                            <Button DockPanel.Dock="Right" Click="CaptureBClick" Style="{StaticResource UiIconButton}" MinHeight="24" Padding="8,2"
+                                    Tag="{x:Static iconPacks:PackIconMaterialKind.Target}" Content="重采 B" />
+                            <TextBlock x:Name="SlotBHeaderText" Style="{StaticResource UiHeading}" FontSize="14.5" Text="装备 B（等待采集）" VerticalAlignment="Center" />
+                        </DockPanel>
+                    </Border>
+                    <ListBox x:Name="SlotBList" Background="Transparent" BorderThickness="0" Padding="6"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <Border Background="{StaticResource UiInset}" BorderBrush="{StaticResource UiBorder}" BorderThickness="1"
+                                        CornerRadius="3" Padding="9,6" Margin="0,0,0,5">
+                                    <DockPanel>
+                                        <TextBlock DockPanel.Dock="Right" Text="{Binding TagLabel}" Foreground="{StaticResource UiBronze}"
+                                                   FontSize="11.5" FontWeight="SemiBold" Margin="8,0,0,0" VerticalAlignment="Center" />
+                                        <TextBlock Text="{Binding DisplayText}" Foreground="{StaticResource UiInk}" FontSize="12.5" TextWrapping="Wrap" />
+                                    </DockPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </DockPanel>
+            </Border>
+        </Grid>
+    </DockPanel>
+</mah:MetroWindow>

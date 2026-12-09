@@ -323,9 +323,9 @@ namespace D4Companion.Views
 
         private void MarkTopActionDoneClick(object sender, RoutedEventArgs e)
         {
-            if (_guideService == null || sender is not Button btn || btn.Tag is not string id)
+            if (_guideService == null || sender is not FrameworkElement { DataContext: TopActionCard card })
                 return;
-            _guideService.SetCompleted(id, true);
+            _guideService.SetCompleted(card.Milestone.Id, true);
             RefreshRecommendationsAndChecklist();
         }
 
@@ -338,7 +338,8 @@ namespace D4Companion.Views
 
         private void JumpActionTargetClick(object sender, RoutedEventArgs e)
         {
-            if (sender is not Button btn || btn.Tag is not string target) return;
+            if (sender is not FrameworkElement { DataContext: TopActionCard card }) return;
+            string target = card.Milestone.ActionTarget;
             switch (target)
             {
                 case "EnchantPool":

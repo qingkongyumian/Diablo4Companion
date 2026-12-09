@@ -1870,7 +1870,7 @@
     <value>此刻最推荐先做（Top 3 高性价比 · 越早做越赚）</value>
   </data>
   <data name="rsSeasonGuideMarkDone" xml:space="preserve">
-    <value>已完成</value>
+    <value>标记完成</value>
   </data>
   <data name="rsSeasonGuideChecklistHeader" xml:space="preserve">
     <value>赛季全阶段成长清单（点击勾选自动重算下一步）</value>

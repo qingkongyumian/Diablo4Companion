@@ -72,13 +72,15 @@
                                                 BorderThickness="1" CornerRadius="4" Padding="10,9" Margin="4,0">
                                             <DockPanel LastChildFill="True">
                                                 <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="0,9,0,0">
-                                                    <Button Click="MarkTopActionDoneClick" Tag="{Binding Milestone.Id}"
-                                                            Style="{StaticResource UiPrimaryButton}" MinHeight="25" Padding="8,2" Margin="0,0,6,0"
+                                                    <Button Click="MarkTopActionDoneClick"
+                                                            Tag="{x:Static iconPacks:PackIconMaterialKind.Check}"
+                                                            Style="{StaticResource UiPrimaryButton}" MinHeight="26" Padding="9,3" Margin="0,0,6,0"
                                                             Content="{loc:LocExtension rsSeasonGuideMarkDone}"
                                                             ToolTip="{loc:LocExtension rsSeasonGuideMarkDone}" />
-                                                    <Button Click="JumpActionTargetClick" Tag="{Binding Milestone.ActionTarget}"
+                                                    <Button Click="JumpActionTargetClick"
+                                                            Tag="{x:Static iconPacks:PackIconMaterialKind.OpenInNew}"
                                                             Visibility="{Binding HasJumpAction, Converter={x:Static local:SeasonGuideView.BoolToVis}}"
-                                                            Style="{StaticResource UiIconButton}" MinHeight="25" Padding="7,2"
+                                                            Style="{StaticResource UiIconButton}" MinHeight="26" Padding="8,3"
                                                             Content="{Binding JumpButtonLabel}" />
                                                 </StackPanel>
                                                 <StackPanel>

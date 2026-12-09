@@ -78,9 +78,11 @@ namespace D4Companion.Services
                     "BossLootTables.json", "bosses", cancellationToken).ConfigureAwait(false);
                 var (seasonOk, seasonUpdated, _) = await SyncSingleFileAsync(
                     "SeasonGuide.json", "milestones", cancellationToken).ConfigureAwait(false);
+                var (radarOk, radarUpdated, _) = await SyncSingleFileAsync(
+                    "ValuableCrossClassAffixes.json", "rules", cancellationToken).ConfigureAwait(false);
 
-                bool success = curatedOk || bossOk || seasonOk;
-                bool anyUpdated = curatedUpdated || bossUpdated || seasonUpdated;
+                bool success = curatedOk || bossOk || seasonOk || radarOk;
+                bool anyUpdated = curatedUpdated || bossUpdated || seasonUpdated || radarUpdated;
 
                 string msg = !success
                     ? (isChinese ? "云端同步暂不可达，已继续使用本地数据" : "Cloud sync unreachable; using local data")

@@ -1,5 +1,9 @@
-﻿using D4Companion.ViewModels;
+﻿using D4Companion.Interfaces;
+using D4Companion.Services;
+using D4Companion.ViewModels;
 using Microsoft.Extensions.DependencyInjection;
+using System;
+using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 
@@ -15,6 +19,35 @@ namespace D4Companion.Views
             DataContext = App.Current.Services.GetRequiredService<SettingsViewModel>();
 
             InitializeComponent();
+        }
+
+        private void BuildMediumFontPresetClick(object sender, RoutedEventArgs e) => BuildCustomFontPreset("MF");
+        private void BuildLargeFontPresetClick(object sender, RoutedEventArgs e) => BuildCustomFontPreset("LF");
+
+        private void BuildCustomFontPreset(string fontTag)
+        {
+            var builder = App.Current.Services.GetRequiredService<CustomFontPresetBuilder>();
+            var settings = App.Current.Services.GetRequiredService<ISettingsManager>();
+            var feedback = App.Current.Services.GetRequiredService<OcrFeedbackRecorder>();
+
+            string imagesDir = Path.Combine(AppContext.BaseDirectory, "Images");
+            if (!Directory.Exists(imagesDir)) imagesDir = "Images";
+
+            var res = builder.BuildFromFeedbackSamples(
+                imagesDir,
+                settings.Settings.SelectedSystemPreset,
+                feedback.RootDirectory,
+                fontTag);
+
+            CustomFontPresetStatusText.Text = res.SummaryMessage;
+            CustomFontPresetStatusText.Visibility = Visibility.Visible;
+
+            if (res.Success && DataContext is SettingsViewModel vm)
+            {
+                if (!vm.SystemPresets.Contains(res.PresetName))
+                    vm.SystemPresets.Add(res.PresetName);
+                vm.SelectedSystemPreset = res.PresetName;
+            }
         }
 
         private void InspectSetting(object sender, RoutedEventArgs args)

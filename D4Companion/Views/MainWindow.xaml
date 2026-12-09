@@ -60,6 +60,19 @@
                             <MenuItem.Icon><iconPacks:PackIconMaterial Kind="Cog" Width="14" Height="14" /></MenuItem.Icon>
                         </MenuItem>
                         <Separator />
+                        <MenuItem Header="两件装备对比器（A vs B）" Click="OpenItemComparison">
+                            <MenuItem.Icon><iconPacks:PackIconMaterial Kind="ScaleBalance" Width="14" Height="14" /></MenuItem.Icon>
+                        </MenuItem>
+                        <MenuItem Header="巢穴首领 4 人 AA 车队条" Click="OpenBossPartyTracker">
+                            <MenuItem.Icon><iconPacks:PackIconMaterial Kind="TicketConfirmationOutline" Width="14" Height="14" /></MenuItem.Icon>
+                        </MenuItem>
+                        <MenuItem Header="巅峰盘置顶跟点助手" Click="OpenParagonOverlay">
+                            <MenuItem.Icon><iconPacks:PackIconMaterial Kind="CompassRose" Width="14" Height="14" /></MenuItem.Icon>
+                        </MenuItem>
+                        <MenuItem Header="符文之语 &amp; 3 合 1 缺口扫描" Click="OpenRunewordCraft">
+                            <MenuItem.Icon><iconPacks:PackIconMaterial Kind="DiamondStone" Width="14" Height="14" /></MenuItem.Icon>
+                        </MenuItem>
+                        <Separator />
                         <MenuItem Header="{loc:LocExtension rsToolTipGitHubWiki}" Command="{Binding LaunchGitHubWikiCommand}">
                             <MenuItem.Icon><iconPacks:PackIconMaterial Kind="BookSearchOutline" Width="14" Height="14" /></MenuItem.Icon>
                         </MenuItem>

@@ -171,6 +171,14 @@
                                       AutomationProperties.Name="{loc:LocExtension rsSettingsOcrEngine}" />
                         </HeaderedContentControl>
                         <HeaderedContentControl Style="{StaticResource SettingsRow}"
+                                              Header="跨职业值钱胚子防误拆雷达" Tag="掉落不命中当前 BD 但命中其他职业天价毕业词缀组合（如全职业冷却/三攻护符、压制高血量胚）时，悬停浮层亮金边防误拆并屏蔽「可分解」标记。">
+                            <CheckBox Style="{StaticResource UiSquareCheck}" IsChecked="{Binding IsCrossClassRadarEnabled}" />
+                        </HeaderedContentControl>
+                        <HeaderedContentControl Style="{StaticResource SettingsRow}"
+                                              Header="秘术师洗词缀 / 回火现场决策提示" Tag="悬停差 1 条词缀毕业或基础词缀已齐的装备时，直接在游戏内浮层提示建议洗第几条、部位词缀池大小与单次洗出参考概率。">
+                            <CheckBox Style="{StaticResource UiSquareCheck}" IsChecked="{Binding IsEnchantLiveHintEnabled}" />
+                        </HeaderedContentControl>
+                        <HeaderedContentControl Style="{StaticResource SettingsRow}"
                                               Header="{loc:LocExtension rsCapOverlayConfig}" Tag="{loc:LocExtension rsTooltipOverlayConfig}">
                             <Button Style="{StaticResource UiIconButton}" Command="{Binding SetOverlayConfigCommand}"
                                     Content="{loc:LocExtension rsSettingsConfigure}" AutomationProperties.Name="{loc:LocExtension rsCapOverlayConfig}"
@@ -244,6 +252,19 @@
                                                             Visibility="{Binding IsPresetUpdateReady, Converter={x:Static converters:BooleanToVisibilityConverter.Instance}}" />
                                 <Button Style="{StaticResource UiPrimaryButton}" Content="{Binding PresetDownloadButtonCaption}"
                                         Tag="{x:Static iconPacks:PackIconMaterialKind.ArrowDown}" Command="{Binding DownloadSystemPresetCommand}" />
+                            </StackPanel>
+                        </HeaderedContentControl>
+                        <HeaderedContentControl Style="{StaticResource SettingsRow}"
+                                              Header="自定义中 / 大字体一键建模板" Tag="不想用游戏小字体？先把游戏字体调成中/大号，悬停 2 件装备各按一次 Ctrl+Shift+F8 存图，再点右侧按钮自动生成专属 zhCN 预设并生效。">
+                            <StackPanel>
+                                <StackPanel Orientation="Horizontal">
+                                    <Button Click="BuildMediumFontPresetClick" Style="{StaticResource UiIconButton}" MinHeight="28" Padding="8,3" Margin="0,0,6,0"
+                                            Tag="{x:Static iconPacks:PackIconMaterialKind.FormatSize}" Content="生成中字体模板 (MF)" />
+                                    <Button Click="BuildLargeFontPresetClick" Style="{StaticResource UiIconButton}" MinHeight="28" Padding="8,3"
+                                            Tag="{x:Static iconPacks:PackIconMaterialKind.FormatSize}" Content="生成大字体模板 (LF)" />
+                                </StackPanel>
+                                <TextBlock x:Name="CustomFontPresetStatusText" Foreground="{StaticResource UiBronze}" FontSize="11.5"
+                                           TextWrapping="Wrap" Margin="0,4,0,0" Visibility="Collapsed" />
                             </StackPanel>
                         </HeaderedContentControl>
                         <HeaderedContentControl Style="{StaticResource SettingsRow}"

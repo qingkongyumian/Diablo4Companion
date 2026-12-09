@@ -171,6 +171,26 @@ namespace D4Companion.Views
                 : $"Lap #{snap.LapCount} · {snap.Elapsed:mm\\:ss} · {snap.KeeperItems} keepers", true);
         }
 
+        private void OpenCompareClick(object sender, RoutedEventArgs e)
+        {
+            if (Application.Current?.MainWindow is MainWindow main) main.OpenItemComparison();
+        }
+
+        private void OpenPartyTrackerClick(object sender, RoutedEventArgs e)
+        {
+            if (Application.Current?.MainWindow is MainWindow main) main.OpenBossPartyTracker();
+        }
+
+        private void OpenParagonOverlayClick(object sender, RoutedEventArgs e)
+        {
+            if (Application.Current?.MainWindow is MainWindow main) main.OpenParagonOverlay();
+        }
+
+        private void OpenRunewordClick(object sender, RoutedEventArgs e)
+        {
+            if (Application.Current?.MainWindow is MainWindow main) main.OpenRunewordCraft();
+        }
+
         private void SetStatus(string text, bool highlight)
         {
             QuickStatusText.Text = text;

@@ -183,6 +183,28 @@ namespace D4Companion.ViewModels
             }
         }
 
+        public bool IsCrossClassRadarEnabled
+        {
+            get => _settingsManager.Settings.IsCrossClassRadarEnabled;
+            set
+            {
+                _settingsManager.Settings.IsCrossClassRadarEnabled = value;
+                OnPropertyChanged(nameof(IsCrossClassRadarEnabled));
+                _settingsManager.SaveSettings();
+            }
+        }
+
+        public bool IsEnchantLiveHintEnabled
+        {
+            get => _settingsManager.Settings.IsEnchantLiveHintEnabled;
+            set
+            {
+                _settingsManager.Settings.IsEnchantLiveHintEnabled = value;
+                OnPropertyChanged(nameof(IsEnchantLiveHintEnabled));
+                _settingsManager.SaveSettings();
+            }
+        }
+
         public bool IsPerformanceMonitorEnabled
         {
             get => _settingsManager.Settings.IsPerformanceMonitorEnabled;
