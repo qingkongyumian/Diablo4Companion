@@ -1876,4 +1876,7 @@
   <data name="rsSeasonGuideStepsHeader" xml:space="preserve">
     <value>Recommended Priority Steps</value>
   </data>
+  <data name="rsSeasonGuideHowToUse" xml:space="preserve">
+    <value>How to use: 1) Pick your stage at top-right (or auto-detect via Gear Snapshot)  2) Do the Top 3 high-ROI cards below first  3) Click Mark Done and the next best step surfaces automatically.</value>
+  </data>
 </root>

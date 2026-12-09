@@ -54,6 +54,12 @@
                                 </StackPanel>
                             </DockPanel>
 
+                            <Border Background="{StaticResource UiInset}" BorderBrush="{StaticResource UiBorder}" BorderThickness="1"
+                                    CornerRadius="3" Padding="9,6" Margin="0,0,0,8">
+                                <TextBlock x:Name="HowToUseBannerText" Text="{loc:LocExtension rsSeasonGuideHowToUse}"
+                                           Foreground="{StaticResource UiMuted}" FontSize="11.5" TextWrapping="Wrap" />
+                            </Border>
+
                             <ItemsControl x:Name="TopActionsList">
                                 <ItemsControl.ItemsPanel>
                                     <ItemsPanelTemplate>

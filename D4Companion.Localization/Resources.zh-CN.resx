@@ -1896,4 +1896,7 @@
   <data name="rsSeasonGuideStepsHeader" xml:space="preserve">
     <value>高收益操作顺序</value>
   </data>
+  <data name="rsSeasonGuideHowToUse" xml:space="preserve">
+    <value>怎么用：① 右上角选当前阶段（或用「装备快照」自动识别） → ② 优先照着下面 3 张高性价比卡片做（狂潮/世界首领开启时会自动置顶） → ③ 做完点「已完成」，系统立刻推出下一步。</value>
+  </data>
 </root>

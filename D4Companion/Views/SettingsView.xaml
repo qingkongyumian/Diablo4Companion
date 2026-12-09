@@ -58,7 +58,7 @@
 
         <Style x:Key="SettingsCategory" TargetType="TabItem" BasedOn="{StaticResource UiRailNavTab}">
             <Setter Property="Margin" Value="4,2" />
-            <Setter Property="Padding" Value="10,9" />
+            <Setter Property="Padding" Value="8,9" />
             <Setter Property="HorizontalAlignment" Value="Stretch" />
         </Style>
         <Style x:Key="SettingsNavigation" TargetType="TabControl">
@@ -68,7 +68,7 @@
                 <Setter.Value>
                     <ControlTemplate TargetType="TabControl">
                         <DockPanel>
-                            <Border DockPanel.Dock="Left" Width="162" Style="{StaticResource UiWorkspacePanel}" Margin="0,0,10,0">
+                            <Border DockPanel.Dock="Left" Width="188" Style="{StaticResource UiWorkspacePanel}" Margin="0,0,10,0">
                                 <DockPanel>
                                     <Border DockPanel.Dock="Top" Style="{StaticResource UiWorkspaceHeader}">
                                         <TextBlock Text="{loc:LocExtension rsCapSettings}" Style="{StaticResource UiHeading}" FontSize="16" />

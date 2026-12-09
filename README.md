@@ -16,6 +16,7 @@
 
 [![en](https://img.shields.io/badge/lang-en-red.svg)](https://github.com/josdemmers/Diablo4Companion/blob/master/README.md)
 [![es](https://img.shields.io/badge/lang-es-yellow.svg)](https://github.com/josdemmers/Diablo4Companion/blob/master/README.esES.md)
+[![zh-CN](https://img.shields.io/badge/lang-%E7%AE%80%E4%BD%93%E4%B8%AD%E6%96%87-brightgreen.svg)](./README.zh-CN.md)
 
 A companion app for Diablo IV to help you find your perfect gear affixes.
 
