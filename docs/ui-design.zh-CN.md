@@ -246,6 +246,10 @@ Diablo4Companion 是一款面向《暗黑破坏神 IV》玩家的桌面伴侣工
   - 左侧导航新增「配装大厅」，切入加载 8 大职业 9 套精选流派卡片与详情：`423–532 ms`（含 300 ms 稳定等待）。
   - 切入「网站内嵌浏览」懒加载 Edge WebView2 并直连 `https://www.d2core.com/d4/builds` 完成初始化：`2579 ms`（占位层自动隐藏，日志零异常，5 站 URL 自动检测单测 10/10 与精选库全职业 ID 校验 1/1 全部通过，总计 31/31 通过）。
   - 「导入预设」7 页签已消除双地球图标、补全字段标签/空态引导并统一 `UiSettingsFooter` 页脚。
+- **Phase 3 验收（世界事件计时器 + 短码分享 + 样式模块化拆分）**：
+  - `JournalControls.xaml` 已拆分为 `JournalInputs` / `JournalButtons` / `JournalCards` / `JournalNavigation` / `JournalDialogs` 5 个职责字典，冷启动零 XAML 异常。
+  - 左侧底部 `WorldEventDock` 实时渲染地狱狂潮、世界首领与军团倒计时（实测可见 `39:08` / `阿煞巴 2:44:08` / `24:08`），点击弹出无边框置顶迷你条 `WorldEventOverlayWindow` 耗时 `628 ms`。
+  - 配装短码 `D4C1:` 编解码与世界事件调度器全部纳入测试，Windows 原生单测 **38/38 通过**。
 - **游戏内实机性能**：自适应截屏降频、OCR 帧去重与低置信度标黄提示已全部接入浮层设置并默认开启，游戏内 CPU、帧时间与 OCR 实机压测数据待单独在前台游戏中记录。
 
 ---

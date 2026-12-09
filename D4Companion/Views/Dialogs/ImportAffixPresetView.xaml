@@ -96,6 +96,43 @@
                             </Button>
                         </StackPanel>
                     </DockPanel>
+
+                    <!-- Share Code Copy / Import Card -->
+                    <Border Margin="0,6,0,0" Padding="12,10" CornerRadius="3"
+                            Background="{StaticResource UiInset}" BorderBrush="{StaticResource UiBorder}" BorderThickness="1">
+                        <StackPanel>
+                            <DockPanel Margin="0,0,0,8">
+                                <Button DockPanel.Dock="Right" Command="{Binding CopyShareCodeCommand}" Style="{StaticResource UiIconButton}"
+                                        Tag="{x:Static iconPacks:PackIconMaterialKind.ContentCopy}" MinHeight="28" Padding="10,4"
+                                        Content="{loc:LocExtension rsShareCodeCopyButton}" />
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock Text="{loc:LocExtension rsShareCodeTitle}" Foreground="{StaticResource UiBronze}" FontWeight="SemiBold" FontSize="13" />
+                                    <TextBlock Text="{loc:LocExtension rsShareCodeHelp}" Foreground="{StaticResource UiMuted}" FontSize="11.5" Margin="0,2,0,0" TextWrapping="Wrap" />
+                                </StackPanel>
+                            </DockPanel>
+                            <DockPanel LastChildFill="True">
+                                <Button DockPanel.Dock="Right" Command="{Binding ImportShareCodeCommand}" Style="{StaticResource UiPrimaryButton}"
+                                        Tag="{x:Static iconPacks:PackIconMaterialKind.Import}" MinHeight="30" Padding="12,4" Margin="8,0,0,0"
+                                        Content="{loc:LocExtension rsShareCodeImportButton}" />
+                                <TextBox x:Name="ShareCodeTextBox" MinHeight="30"
+                                         Text="{Binding ShareCodeInput, UpdateSourceTrigger=PropertyChanged}"
+                                         mah:TextBoxHelper.Watermark="{loc:LocExtension rsShareCodeWatermark}"
+                                         AutomationProperties.Name="{loc:LocExtension rsShareCodeTitle}" />
+                            </DockPanel>
+                            <TextBlock Text="{Binding ShareCodeStatus}" Margin="0,6,0,0" FontSize="12" TextWrapping="Wrap">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Foreground" Value="{StaticResource UiStatusSuccess}" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsShareCodeError}" Value="True">
+                                                <Setter Property="Foreground" Value="{StaticResource UiError}" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                        </StackPanel>
+                    </Border>
                 </StackPanel>
             </TabItem>
 

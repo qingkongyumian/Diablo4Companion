@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.Messaging;
 using D4Companion.Constants;
 using D4Companion.Entities;
 using D4Companion.Extensions;
+using D4Companion.Helpers;
 using D4Companion.Interfaces;
 using D4Companion.Localization;
 using D4Companion.Messages;
@@ -99,6 +100,7 @@ namespace D4Companion.ViewModels
             AspectConfigCommand = new RelayCommand(AspectConfigExecute);
             RemoveAffixPresetNameCommand = new RelayCommand(RemoveAffixPresetNameExecute, CanRemoveAffixPresetNameExecute);
             ImportAffixPresetCommand = new RelayCommand(ImportAffixPresetCommandExecute, CanImportAffixPresetCommandExecute);
+            CopyPresetShareCodeCommand = new RelayCommand(CopyPresetShareCodeExecute, CanRenameAffixPresetCommandExecute);
             EditAffixCommand = new RelayCommand<ItemAffix>(EditAffixExecute);
             RenameAffixPresetCommand = new RelayCommand(RenameAffixPresetCommandExecute, CanRenameAffixPresetCommandExecute);
             RemoveAffixCommand = new RelayCommand<ItemAffix>(RemoveAffixExecute);
@@ -189,6 +191,7 @@ namespace D4Companion.ViewModels
         public ICommand EditAffixCommand { get; }
         public ICommand RemoveAffixPresetNameCommand { get; }
         public ICommand ImportAffixPresetCommand { get; }
+        public ICommand CopyPresetShareCodeCommand { get; }
         public ICommand RenameAffixPresetCommand { get; }
         public ICommand RemoveAffixCommand { get; }
         public ICommand RemoveAspectCommand { get; }
@@ -339,6 +342,7 @@ namespace D4Companion.ViewModels
                 {
                     ((RelayCommand)RemoveAffixPresetNameCommand).NotifyCanExecuteChanged();
                     ((RelayCommand)RenameAffixPresetCommand).NotifyCanExecuteChanged();
+                    ((RelayCommand)CopyPresetShareCodeCommand).NotifyCanExecuteChanged();
                     ((RelayCommand<AffixInfoWanted>)SetAffixCommand).NotifyCanExecuteChanged();
                     ((RelayCommand<AspectInfoWanted>)SetAspectCommand).NotifyCanExecuteChanged();
                     ((RelayCommand<SigilInfoWanted>)SetSigilCommand).NotifyCanExecuteChanged();
@@ -1549,6 +1553,26 @@ namespace D4Companion.ViewModels
             //       Dispose using close button event in code behind instead.
             // Dispose VM to unregister message handlers
             //(dataContext as IDisposable)?.Dispose();
+        }
+
+        private void CopyPresetShareCodeExecute()
+        {
+            if (SelectedAffixPreset == null || string.IsNullOrWhiteSpace(SelectedAffixPreset.Name))
+                return;
+
+            try
+            {
+                string code = PresetShareCode.Encode(SelectedAffixPreset);
+                Clipboard.SetText(code);
+                WeakReferenceMessenger.Default.Send(new InfoOccurredMessage(new InfoOccurredMessageParams
+                {
+                    Message = string.Format(TranslationSource.Instance["rsShareCodeCopied"], SelectedAffixPreset.Name, code.Length)
+                }));
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Could not copy preset share code.");
+            }
         }
 
         private bool CanRenameAffixPresetCommandExecute()

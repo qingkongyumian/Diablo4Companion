@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
 using D4Companion.Entities;
 using D4Companion.Extensions;
+using D4Companion.Helpers;
 using D4Companion.Interfaces;
 using D4Companion.Localization;
 using D4Companion.Messages;
@@ -63,6 +64,9 @@ namespace D4Companion.ViewModels.Dialogs
         private string _buildIdMaxroll = string.Empty;
         private string _buildIdorUrlMaxroll = string.Empty;
         private string _buildIdMobalytics = string.Empty;
+        private string _shareCodeInput = string.Empty;
+        private string _shareCodeStatus = string.Empty;
+        private bool _isShareCodeError = false;
         private Color _colorBuild1 = Colors.Green;
         private Color _colorBuild2 = Colors.Green;
         private Color _colorBuild12 = Colors.Green;
@@ -103,6 +107,8 @@ namespace D4Companion.ViewModels.Dialogs
             // Init view commands
             CloseCommand = new RelayCommand<ImportAffixPresetViewModel>(closeHandler);
             ExportAffixPresetCommand = new RelayCommand(ExportAffixPresetCommandExecute, CanExportAffixPresetCommandExecute);
+            CopyShareCodeCommand = new RelayCommand(CopyShareCodeExecute, CanExportAffixPresetCommandExecute);
+            ImportShareCodeCommand = new RelayCommand(ImportShareCodeExecute, () => !string.IsNullOrWhiteSpace(ShareCodeInput));
             ImportAffixPresetDoneCommand = new RelayCommand(ImportAffixPresetDoneExecute);
             RemoveAffixPresetNameCommand = new RelayCommand(RemoveAffixPresetNameExecute, CanRemoveAffixPresetNameExecute);
             // Init view commands - Merge
@@ -212,7 +218,9 @@ namespace D4Companion.ViewModels.Dialogs
         public ICommand AddMobalyticsBuildAsPresetCommand { get; }
         public ICommand AddMobalyticsProfileBuildVariantCommand { get; }
         public ICommand CloseCommand { get; }
+        public ICommand CopyShareCodeCommand { get; }
         public ICommand ExportAffixPresetCommand { get; }
+        public ICommand ImportShareCodeCommand { get; }
         public ICommand ImportAffixPresetDoneCommand { get; }
         public ICommand MergeBuildsCommand { get; }
         public ICommand RemoveAffixPresetNameCommand { get; }
@@ -344,6 +352,37 @@ namespace D4Companion.ViewModels.Dialogs
         public bool ChangeColorBuild2 { get; set; } = false;
         public bool ChangeColorBuild12 { get; set; } = false;
 
+        public string ShareCodeInput
+        {
+            get => _shareCodeInput;
+            set
+            {
+                _shareCodeInput = value;
+                OnPropertyChanged(nameof(ShareCodeInput));
+                ((RelayCommand)ImportShareCodeCommand).NotifyCanExecuteChanged();
+            }
+        }
+
+        public string ShareCodeStatus
+        {
+            get => _shareCodeStatus;
+            set
+            {
+                _shareCodeStatus = value;
+                OnPropertyChanged(nameof(ShareCodeStatus));
+            }
+        }
+
+        public bool IsShareCodeError
+        {
+            get => _isShareCodeError;
+            set
+            {
+                _isShareCodeError = value;
+                OnPropertyChanged(nameof(IsShareCodeError));
+            }
+        }
+
         public Color ColorBuild1
         {
             get => _colorBuild1;
@@ -473,6 +512,7 @@ namespace D4Companion.ViewModels.Dialogs
                 Application.Current?.Dispatcher.Invoke(() =>
                 {
                     ((RelayCommand)ExportAffixPresetCommand).NotifyCanExecuteChanged();
+                    ((RelayCommand)CopyShareCodeCommand).NotifyCanExecuteChanged();
                     ((RelayCommand)RemoveAffixPresetNameCommand).NotifyCanExecuteChanged();
                 });
             }
@@ -650,6 +690,53 @@ namespace D4Companion.ViewModels.Dialogs
         // Start of Event handlers region
 
         #region Event handlers
+
+        private void CopyShareCodeExecute()
+        {
+            if (SelectedAffixPreset == null || string.IsNullOrWhiteSpace(SelectedAffixPreset.Name))
+                return;
+
+            string code = PresetShareCode.Encode(SelectedAffixPreset);
+            try
+            {
+                Clipboard.SetText(code);
+                IsShareCodeError = false;
+                ShareCodeStatus = string.Format(TranslationSource.Instance["rsShareCodeCopied"], SelectedAffixPreset.Name, code.Length);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Could not copy share code to clipboard.");
+                IsShareCodeError = true;
+                ShareCodeStatus = ex.Message;
+            }
+        }
+
+        private void ImportShareCodeExecute()
+        {
+            if (!PresetShareCode.TryDecode(ShareCodeInput, _settingsManager.Settings, out var decoded, out _) || decoded == null)
+            {
+                IsShareCodeError = true;
+                ShareCodeStatus = TranslationSource.Instance["rsShareCodeInvalid"];
+                return;
+            }
+
+            string baseName = decoded.Name;
+            string uniqueName = baseName;
+            int suffix = 2;
+            while (_affixManager.AffixPresets.Any(p => p.Name.Equals(uniqueName, StringComparison.OrdinalIgnoreCase)))
+            {
+                uniqueName = $"{baseName} ({suffix++})";
+            }
+            decoded.Name = uniqueName;
+
+            _settingsManager.Settings.SelectedAffixPreset = decoded.Name;
+            _settingsManager.SaveSettings();
+            _affixManager.AddAffixPreset(decoded);
+
+            ShareCodeInput = string.Empty;
+            IsShareCodeError = false;
+            ShareCodeStatus = string.Format(TranslationSource.Instance["rsShareCodeImported"], decoded.Name);
+        }
 
         private bool CanAddD2CoreBuildExecute()
         {

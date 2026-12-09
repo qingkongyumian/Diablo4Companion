@@ -1,0 +1,150 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:iconPacks="http://metro.mahapps.com/winfx/xaml/iconpacks"
+                    xmlns:loc="clr-namespace:D4Companion.Localization;assembly=D4Companion.Localization"
+                    xmlns:mah="http://metro.mahapps.com/winfx/xaml/controls"
+                    xmlns:views="clr-namespace:D4Companion.Views"
+                    xmlns:system="clr-namespace:System;assembly=mscorlib"
+                    xmlns:dialogs="clr-namespace:MahApps.Metro.Controls.Dialogs;assembly=MahApps.Metro">
+    <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="JournalPalette.xaml" />
+        <ResourceDictionary Source="JournalButtons.xaml" />
+    </ResourceDictionary.MergedDictionaries>
+
+    <!-- No DropShadowEffect on the container wrapping text! Shadow is placed on a sibling layer so ClearType stays 100% crisp. -->
+    <Style x:Key="UiDialogFrame" TargetType="Border">
+        <Setter Property="Background" Value="{StaticResource UiDialogSurface}" />
+        <Setter Property="BorderBrush" Value="{StaticResource UiGoldSubtle}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="3" />
+        <Setter Property="Padding" Value="1" />
+    </Style>
+
+    <Style x:Key="UiDialogShadowLayer" TargetType="Border">
+        <Setter Property="Background" Value="#09080A" />
+        <Setter Property="CornerRadius" Value="3" />
+        <Setter Property="IsHitTestVisible" Value="False" />
+        <Setter Property="Effect">
+            <Setter.Value>
+                <DropShadowEffect Color="#040304" Direction="270" ShadowDepth="16" BlurRadius="38" Opacity="0.9" />
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="UiSettingsFooter" TargetType="Border">
+        <Setter Property="BorderBrush" Value="{StaticResource UiRule}" />
+        <Setter Property="BorderThickness" Value="0,1,0,0" />
+        <Setter Property="Margin" Value="0,6,0,0" />
+        <Setter Property="Padding" Value="0,9,0,0" />
+    </Style>
+
+    <ControlTemplate x:Key="UiPanelDialogTemplate" TargetType="{x:Type dialogs:CustomDialog}">
+        <ContentPresenter ContentSource="Content" HorizontalAlignment="Center" VerticalAlignment="Center" />
+    </ControlTemplate>
+
+    <Storyboard x:Key="MahApps.Storyboard.Dialogs.Close">
+        <DoubleAnimationUsingKeyFrames Storyboard.TargetProperty="Opacity">
+            <SplineDoubleKeyFrame KeyTime="0:0:0.18" Value="0" KeySpline="0.4,0 1,1" />
+        </DoubleAnimationUsingKeyFrames>
+    </Storyboard>
+
+    <Style TargetType="{x:Type dialogs:CustomDialog}">
+        <Setter Property="views:UiMotion.EnterPanel" Value="True" />
+        <Setter Property="Foreground" Value="{StaticResource UiInk}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type dialogs:CustomDialog}">
+                    <Grid Margin="16" HorizontalAlignment="Center" VerticalAlignment="Center" UseLayoutRounding="True" SnapsToDevicePixels="True">
+                        <Border Style="{StaticResource UiDialogShadowLayer}" />
+                        <Border Style="{StaticResource UiDialogFrame}">
+                            <Grid>
+                                <!-- Subtle 1px Gothic Antique-Gold Corner Brackets -->
+                                <Path Data="M 0,10 V 0 H 10" Stroke="{StaticResource UiBronze}" StrokeThickness="1.2"
+                                      HorizontalAlignment="Left" VerticalAlignment="Top" Margin="4" IsHitTestVisible="False" Opacity="0.8" />
+                                <Path Data="M 0,0 H 10 V 10" Stroke="{StaticResource UiBronze}" StrokeThickness="1.2"
+                                      HorizontalAlignment="Right" VerticalAlignment="Top" Margin="4" IsHitTestVisible="False" Opacity="0.8" />
+                                <Path Data="M 0,0 V 10 H 10" Stroke="{StaticResource UiBronze}" StrokeThickness="1.2"
+                                      HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="4" IsHitTestVisible="False" Opacity="0.8" />
+                                <Path Data="M 0,10 H 10 V 0" Stroke="{StaticResource UiBronze}" StrokeThickness="1.2"
+                                      HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="4" IsHitTestVisible="False" Opacity="0.8" />
+                                <Border BorderBrush="{StaticResource UiInnerEdge}" BorderThickness="1" Padding="18,14">
+                                    <DockPanel KeyboardNavigation.TabNavigation="Cycle">
+                                        <StackPanel DockPanel.Dock="Top" Margin="0,0,0,12">
+                                            <TextBlock Text="{TemplateBinding Title}" FontSize="20" Style="{StaticResource UiHeading}" />
+                                            <Grid Margin="0,9,0,0">
+                                                <Border Height="1" Background="{StaticResource UiRule}" VerticalAlignment="Center" />
+                                                <Rectangle Width="5" Height="5" Fill="{StaticResource UiBronze}" HorizontalAlignment="Left" Margin="2,0,0,0"
+                                                           RenderTransformOrigin="0.5,0.5">
+                                                    <Rectangle.RenderTransform>
+                                                        <RotateTransform Angle="45" />
+                                                    </Rectangle.RenderTransform>
+                                                </Rectangle>
+                                            </Grid>
+                                        </StackPanel>
+                                        <ContentPresenter DockPanel.Dock="Top" ContentSource="DialogTop" />
+                                        <ContentPresenter DockPanel.Dock="Bottom" ContentSource="DialogBottom" />
+                                        <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
+                                            <ContentPresenter ContentSource="Content" />
+                                        </ScrollViewer>
+                                    </DockPanel>
+                                </Border>
+                            </Grid>
+                        </Border>
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="MahApps.Styles.Button.Dialogs" TargetType="Button" BasedOn="{StaticResource UiButton}">
+        <Setter Property="MinWidth" Value="88" />
+        <Setter Property="Margin" Value="5,0,0,0" />
+    </Style>
+
+    <Style x:Key="UiDangerDialogButton" TargetType="Button" BasedOn="{StaticResource UiDangerButton}">
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="MinWidth" Value="88" />
+    </Style>
+
+    <Style TargetType="{x:Type dialogs:MessageDialog}">
+        <Style.Resources>
+            <Style x:Key="MahApps.Styles.Button.Dialogs" TargetType="Button" BasedOn="{StaticResource UiButton}">
+                <Setter Property="VerticalAlignment" Value="Center" />
+                <Setter Property="MinWidth" Value="88" />
+            </Style>
+            <Style x:Key="MahApps.Styles.Button.Dialogs.Accent" TargetType="Button" BasedOn="{StaticResource UiButton}">
+                <Setter Property="BorderBrush" Value="{StaticResource UiBronze}" />
+                <Setter Property="VerticalAlignment" Value="Center" />
+                <Setter Property="MinWidth" Value="88" />
+            </Style>
+        </Style.Resources>
+        <Setter Property="Opacity" Value="1" />
+        <Setter Property="views:UiMotion.EnterPanel" Value="True" />
+        <Setter Property="DialogTitleFontSize" Value="20" />
+        <Setter Property="DialogMessageFontSize" Value="13" />
+        <Setter Property="Foreground" Value="{StaticResource UiInk}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type dialogs:MessageDialog}">
+                    <Grid Margin="16" MaxWidth="542" HorizontalAlignment="Center" VerticalAlignment="Center" UseLayoutRounding="True" SnapsToDevicePixels="True">
+                        <Border Style="{StaticResource UiDialogShadowLayer}" />
+                        <Border Style="{StaticResource UiDialogFrame}">
+                            <Border BorderBrush="{StaticResource UiInnerEdge}" BorderThickness="1" Padding="16,13,16,3">
+                                <DockPanel MinWidth="340" KeyboardNavigation.TabNavigation="Cycle">
+                                    <Border DockPanel.Dock="Top" BorderBrush="{StaticResource UiRule}" BorderThickness="0,0,0,1" Padding="0,0,0,9">
+                                        <TextBlock Text="{TemplateBinding Title}" FontSize="{TemplateBinding DialogTitleFontSize}"
+                                                   Style="{StaticResource UiHeading}" />
+                                    </Border>
+                                    <ContentPresenter x:Name="PART_Top" DockPanel.Dock="Top" ContentSource="DialogTop" />
+                                    <ContentPresenter x:Name="PART_Bottom" DockPanel.Dock="Bottom" ContentSource="DialogBottom" />
+                                    <ContentPresenter x:Name="PART_Content" ContentSource="Content" />
+                                </DockPanel>
+                            </Border>
+                        </Border>
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+</ResourceDictionary>

@@ -43,6 +43,7 @@ namespace D4Companion.Views
         private string? _pendingUrl;
         private DetectedCommunityBuild? _detectedBuild;
         private DetectedCommunityBuild? _pendingDownload;
+        private readonly DispatcherTimer _downloadWatchdog = new() { Interval = TimeSpan.FromSeconds(45) };
 
         public BuildsHubView()
         {
@@ -64,6 +65,21 @@ namespace D4Companion.Views
             {
                 _toastTimer.Stop();
                 ImportToast.Visibility = Visibility.Collapsed;
+            };
+            _downloadWatchdog.Tick += (_, _) =>
+            {
+                _downloadWatchdog.Stop();
+                if (_pendingDownload != null)
+                {
+                    var timedOut = _pendingDownload;
+                    _pendingDownload = null;
+                    UpdateDetectedBanner(AddressBox?.Text);
+                    DetectedStatusText.Foreground = (Brush)FindResource("UiError");
+                    DetectedStatusText.Text = string.Format(
+                        Text("rsBuildsHubDownloadTimeout"),
+                        timedOut.SourceDisplayName(_isChinese),
+                        timedOut.DisplayId);
+                }
             };
 
             WeakReferenceMessenger.Default.Register<ApplicationLoadedMessage>(this, (_, _) => Dispatcher.Invoke(LoadCuratedCatalog));
@@ -441,6 +457,8 @@ namespace D4Companion.Views
 
             var target = _detectedBuild;
             _pendingDownload = target;
+            _downloadWatchdog.Stop();
+            _downloadWatchdog.Start();
             AutoImportButton.IsEnabled = false;
             DetectedStatusText.Text = string.Format(
                 Text("rsBuildsHubDownloading"),
@@ -477,6 +495,7 @@ namespace D4Companion.Views
 
             var completed = _pendingDownload;
             _pendingDownload = null;
+            _downloadWatchdog.Stop();
             UpdateDetectedBanner(AddressBox?.Text);
 
             VariantsWrapPanel.Children.Clear();

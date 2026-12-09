@@ -622,9 +622,12 @@
                                     </ComboBox>
                                 </DockPanel>
                                 <WrapPanel>
-                                    <Button Command="{Binding RenameAffixPresetCommand}" Style="{StaticResource UiIconButton}" Margin="0,0,5,0"
+                                    <Button Command="{Binding CopyPresetShareCodeCommand}" Style="{StaticResource UiIconButton}" Margin="0,0,5,4"
+                                            Content="{loc:LocExtension rsShareCodeCopyShort}" Tag="{x:Static iconPacks:PackIconMaterialKind.ContentCopy}" MinHeight="28" Padding="6,4"
+                                            ToolTip="{loc:LocExtension rsShareCodeCopyButton}" />
+                                    <Button Command="{Binding RenameAffixPresetCommand}" Style="{StaticResource UiIconButton}" Margin="0,0,5,4"
                                             Content="{loc:LocExtension rsCapRenamePreset}" Tag="{x:Static iconPacks:PackIconMaterialKind.Pencil}" MinHeight="28" Padding="6,4" />
-                                    <Button Command="{Binding RemoveAffixPresetNameCommand}" Style="{StaticResource UiDangerButton}" Margin="0,0,5,0"
+                                    <Button Command="{Binding RemoveAffixPresetNameCommand}" Style="{StaticResource UiDangerButton}" Margin="0,0,5,4"
                                             Content="{loc:LocExtension rsAffixDeletePreset}" MinHeight="28" Padding="6,4" />
                                 </WrapPanel>
                             </StackPanel>

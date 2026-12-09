@@ -67,7 +67,10 @@ namespace D4Companion.Services
                     Progress = e.ProgressPercentage
                 }));
             };
-            _client = new HttpClient(progressMessageHandler);
+            _client = new HttpClient(progressMessageHandler)
+            {
+                Timeout = TimeSpan.FromSeconds(25)
+            };
 
             // Config client
             _client.DefaultRequestHeaders.CacheControl = new CacheControlHeaderValue
@@ -77,31 +80,55 @@ namespace D4Companion.Services
             _client.DefaultRequestHeaders.Add("User-Agent", "D4Companion");
         }
 
-        public async Task<string> GetRequest(string uri)
-        {
-            HttpResponseMessage? response = null;
-            string responseAsString = string.Empty;
-            try
-            {
-                if (_client == null) return responseAsString;
-                response = await _client.GetAsync(uri);
-                responseAsString = await response.Content.ReadAsStringAsync();
-                response.EnsureSuccessStatusCode();
-                return responseAsString;
-            }
-            catch (Exception ex)
-            {
-                if (response != null)
-                {
-                    _logger.LogError(ex, $"GetRequest({uri}). Response: {responseAsString}");
-                }
-                else
-                {
-                    _logger.LogError(ex, $"GetRequest({uri}).");
-                }
+        public Task<string> GetRequest(string uri) => GetRequest(uri, CancellationToken.None);
 
-                return responseAsString;
+        public async Task<string> GetRequest(string uri, CancellationToken cancellationToken)
+        {
+            if (_client == null) return string.Empty;
+
+            const int maxAttempts = 2;
+            string responseAsString = string.Empty;
+
+            for (int attempt = 1; attempt <= maxAttempts; attempt++)
+            {
+                HttpResponseMessage? response = null;
+                responseAsString = string.Empty;
+                try
+                {
+                    using var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+                    linkedCts.CancelAfter(TimeSpan.FromSeconds(25));
+
+                    response = await _client.GetAsync(uri, linkedCts.Token);
+                    responseAsString = await response.Content.ReadAsStringAsync(linkedCts.Token);
+                    response.EnsureSuccessStatusCode();
+                    return responseAsString;
+                }
+                catch (OperationCanceledException ex) when (!cancellationToken.IsCancellationRequested && attempt < maxAttempts)
+                {
+                    _logger.LogWarning(ex, $"GetRequest({uri}) timed out on attempt {attempt}, retrying...");
+                    await Task.Delay(600, cancellationToken);
+                }
+                catch (HttpRequestException ex) when (response == null && attempt < maxAttempts)
+                {
+                    _logger.LogWarning(ex, $"GetRequest({uri}) network error on attempt {attempt}, retrying...");
+                    await Task.Delay(600, cancellationToken);
+                }
+                catch (Exception ex)
+                {
+                    if (response != null)
+                    {
+                        _logger.LogError(ex, $"GetRequest({uri}). Response: {responseAsString}");
+                    }
+                    else
+                    {
+                        _logger.LogError(ex, $"GetRequest({uri}).");
+                    }
+
+                    return responseAsString;
+                }
             }
+
+            return responseAsString;
         }
 
         public async Task DownloadZip(string uri)

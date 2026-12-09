@@ -1,0 +1,232 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:iconPacks="http://metro.mahapps.com/winfx/xaml/iconpacks"
+                    xmlns:loc="clr-namespace:D4Companion.Localization;assembly=D4Companion.Localization"
+                    xmlns:mah="http://metro.mahapps.com/winfx/xaml/controls"
+                    xmlns:views="clr-namespace:D4Companion.Views"
+                    xmlns:system="clr-namespace:System;assembly=mscorlib"
+                    xmlns:dialogs="clr-namespace:MahApps.Metro.Controls.Dialogs;assembly=MahApps.Metro">
+    <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="JournalPalette.xaml" />
+        <ResourceDictionary Source="JournalInputs.xaml" />
+    </ResourceDictionary.MergedDictionaries>
+
+    <!-- Sculpted Gothic Panel with subtle top-lit bevel & antique gold corner ticks -->
+    <Style x:Key="UiWorkspacePanel" TargetType="Border">
+        <Setter Property="Background" Value="{StaticResource UiPanelSurface}" />
+        <Setter Property="BorderBrush" Value="{StaticResource UiPanelEdge}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="3" />
+    </Style>
+
+    <Style x:Key="UiWorkspaceHeader" TargetType="Border">
+        <Setter Property="Background" Value="{StaticResource UiIronFace}" />
+        <Setter Property="BorderBrush" Value="{StaticResource UiInnerEdge}" />
+        <Setter Property="BorderThickness" Value="0,0,0,1" />
+        <Setter Property="CornerRadius" Value="3,3,0,0" />
+        <Setter Property="Padding" Value="14,9" />
+        <Setter Property="MinHeight" Value="40" />
+    </Style>
+
+    <Style x:Key="UiSectionExpander" TargetType="Expander">
+        <Setter Property="IsTabStop" Value="False" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Expander">
+                    <DockPanel>
+                        <ToggleButton DockPanel.Dock="Top" Style="{DynamicResource UiToggle}"
+                                      HorizontalContentAlignment="Stretch" MinHeight="26" Padding="7,4"
+                                      IsChecked="{Binding IsExpanded, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}"
+                                      AutomationProperties.Name="{TemplateBinding Header}">
+                            <StackPanel Orientation="Horizontal">
+                                <Path Data="M 0,0 L 4,4 L 8,0" Stroke="{StaticResource UiBronze}" StrokeThickness="1.4"
+                                      Width="8" Height="5" Stretch="Uniform" Margin="0,0,6,0" VerticalAlignment="Center" />
+                                <ContentPresenter ContentSource="Header" />
+                            </StackPanel>
+                        </ToggleButton>
+                        <ContentPresenter x:Name="ExpandedContent" ContentSource="Content" Visibility="Collapsed" />
+                    </DockPanel>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsExpanded" Value="True">
+                            <Setter TargetName="ExpandedContent" Property="Visibility" Value="Visible" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="UiWorkspaceEmpty" TargetType="TextBlock">
+        <Setter Property="HorizontalAlignment" Value="Center" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Margin" Value="14" />
+        <Setter Property="Foreground" Value="{StaticResource UiMuted}" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+        <Setter Property="IsHitTestVisible" Value="False" />
+        <Setter Property="Visibility" Value="Collapsed" />
+        <Style.Triggers>
+            <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="False">
+                <Setter Property="Visibility" Value="Visible" />
+            </DataTrigger>
+        </Style.Triggers>
+    </Style>
+
+    <Style x:Key="UiSettingRow" TargetType="HeaderedContentControl">
+        <Setter Property="Background" Value="{StaticResource UiInset}" />
+        <Setter Property="Margin" Value="0,0,0,6" />
+        <Setter Property="Padding" Value="12,9" />
+        <Setter Property="IsTabStop" Value="False" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="HeaderedContentControl">
+                    <Border x:Name="Surface" Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}"
+                            BorderBrush="{StaticResource UiBorder}" BorderThickness="1" CornerRadius="5">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Margin="0,0,12,0" VerticalAlignment="Center">
+                                <TextBlock Text="{TemplateBinding Header}" Foreground="{StaticResource UiInk}"
+                                           FontWeight="SemiBold" TextWrapping="Wrap" />
+                                <TextBlock x:Name="Description" Text="{TemplateBinding Tag}" Foreground="{StaticResource UiMuted}"
+                                           Margin="0,3,0,0" FontSize="12" TextWrapping="Wrap" />
+                            </StackPanel>
+                            <ContentPresenter Grid.Column="1" ContentSource="Content" VerticalAlignment="Center" />
+                        </Grid>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="Tag" Value="{x:Null}">
+                            <Setter TargetName="Description" Property="Visibility" Value="Collapsed" />
+                        </Trigger>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Surface" Property="Background" Value="{StaticResource UiHover}" />
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                            <Setter TargetName="Surface" Property="BorderBrush" Value="{StaticResource UiBronze}" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <DataTemplate x:Key="UiSigilModeName">
+        <TextBlock>
+            <TextBlock.Style>
+                <Style TargetType="TextBlock">
+                    <Setter Property="Text" Value="{Binding}" />
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding}" Value="Whitelisting">
+                            <Setter Property="Text" Value="{loc:LocExtension rsTrackingSigilAllowlist}" />
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding}" Value="Blacklisting">
+                            <Setter Property="Text" Value="{loc:LocExtension rsTrackingSigilBlocklist}" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </TextBlock.Style>
+        </TextBlock>
+    </DataTemplate>
+
+    <Style x:Key="UiHeading" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="{StaticResource UiHeadingFont}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{StaticResource UiInk}" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+
+    <Style x:Key="UiStatusBadge" TargetType="Border">
+        <Setter Property="Background" Value="{StaticResource UiCardElevated}" />
+        <Setter Property="BorderBrush" Value="{StaticResource UiBorder}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="10" />
+        <Setter Property="Padding" Value="8,2" />
+    </Style>
+
+    <Style x:Key="UiCardRow" TargetType="Border">
+        <Setter Property="Background" Value="{StaticResource UiInset}" />
+        <Setter Property="BorderBrush" Value="{StaticResource UiBorder}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="5" />
+        <Setter Property="Margin" Value="0,0,0,6" />
+        <Setter Property="Padding" Value="10,7" />
+    </Style>
+
+    <Style x:Key="UiSectionCaption" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{StaticResource UiMuted}" />
+        <Setter Property="Margin" Value="0,8,0,4" />
+    </Style>
+
+    <!-- High-craft floating card row for Affix / Aspect / Sigil / Unique / Rune catalogs -->
+    <Style x:Key="UiCatalogCardItem" TargetType="ListBoxItem">
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="Margin" Value="6,3" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ListBoxItem">
+                    <Grid>
+                        <Border x:Name="Card" CornerRadius="3" Background="#1D1A20"
+                                BorderBrush="#2E292E" BorderThickness="1">
+                            <Grid>
+                                <Border x:Name="TopSpecular" Height="1" VerticalAlignment="Top"
+                                        Background="#14FFFFFF" IsHitTestVisible="False" />
+                                <Border x:Name="LeftBar" Width="3" HorizontalAlignment="Left" CornerRadius="2,0,0,2"
+                                        Background="Transparent" IsHitTestVisible="False" />
+                                <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" />
+                            </Grid>
+                        </Border>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Card" Property="Background" Value="#272229" />
+                            <Setter TargetName="Card" Property="BorderBrush" Value="#7A6546" />
+                            <Setter TargetName="LeftBar" Property="Background" Value="{StaticResource UiBronze}" />
+                        </Trigger>
+                        <Trigger Property="IsSelected" Value="True">
+                            <Setter TargetName="Card" Property="Background" Value="#301C20" />
+                            <Setter TargetName="Card" Property="BorderBrush" Value="{StaticResource UiBronze}" />
+                            <Setter TargetName="LeftBar" Property="Background" Value="{StaticResource UiFocus}" />
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="Card" Property="BorderBrush" Value="{StaticResource UiFocus}" />
+                            <Setter TargetName="LeftBar" Property="Background" Value="{StaticResource UiFocus}" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="UiJournalListItem" TargetType="ListBoxItem">
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="Margin" Value="2,1" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ListBoxItem">
+                    <Border x:Name="Row" Background="Transparent" BorderBrush="Transparent" BorderThickness="3,0,0,0" CornerRadius="4">
+                        <Border BorderBrush="#14FFFFFF" BorderThickness="0,0,0,1">
+                            <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" />
+                        </Border>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Row" Property="Background" Value="{StaticResource UiHover}" />
+                        </Trigger>
+                        <Trigger Property="IsSelected" Value="True">
+                            <Setter TargetName="Row" Property="Background" Value="{StaticResource UiSelected}" />
+                            <Setter TargetName="Row" Property="BorderBrush" Value="{StaticResource UiBronze}" />
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="Row" Property="BorderBrush" Value="{StaticResource UiFocus}" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+</ResourceDictionary>

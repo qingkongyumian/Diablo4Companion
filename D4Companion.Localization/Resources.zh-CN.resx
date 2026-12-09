@@ -1590,4 +1590,55 @@
   <data name="rsImportEmptyVariants" xml:space="preserve">
     <value>点击左侧已下载的配装后，此处将显示可导入的流派方案。</value>
   </data>
+  <data name="rsWorldEventsTitle" xml:space="preserve">
+    <value>圣休亚瑞事件</value>
+  </data>
+  <data name="rsWorldEventHelltide" xml:space="preserve">
+    <value>地狱狂潮</value>
+  </data>
+  <data name="rsWorldEventWorldBoss" xml:space="preserve">
+    <value>世界首领</value>
+  </data>
+  <data name="rsWorldEventLegion" xml:space="preserve">
+    <value>军团事件</value>
+  </data>
+  <data name="rsWorldEventReminderToggle" xml:space="preserve">
+    <value>开启/关闭世界首领与军团事件开场前桌面提醒</value>
+  </data>
+  <data name="rsWorldEventMiniBar" xml:space="preserve">
+    <value>打开可置顶世界事件迷你倒计时条</value>
+  </data>
+  <data name="rsWorldEventSoonToast" xml:space="preserve">
+    <value>{0}（{1}）将在 {2} 后开启</value>
+  </data>
+  <data name="rsShareCodeTitle" xml:space="preserve">
+    <value>配装预设短码（一键复制 / 导入）</value>
+  </data>
+  <data name="rsShareCodeHelp" xml:space="preserve">
+    <value>将当前预设压缩为单行 D4C1:... 短码，方便在微信群、NGA、贴吧直接粘贴分享，无需传输 JSON 文件。</value>
+  </data>
+  <data name="rsShareCodeCopyButton" xml:space="preserve">
+    <value>复制当前预设短码</value>
+  </data>
+  <data name="rsShareCodeCopyShort" xml:space="preserve">
+    <value>复制短码</value>
+  </data>
+  <data name="rsShareCodeImportButton" xml:space="preserve">
+    <value>导入短码</value>
+  </data>
+  <data name="rsShareCodeWatermark" xml:space="preserve">
+    <value>在此粘贴 D4C1:... 配装短码</value>
+  </data>
+  <data name="rsShareCodeCopied" xml:space="preserve">
+    <value>已复制「{0}」配装短码到剪贴板（共 {1} 字符）。</value>
+  </data>
+  <data name="rsShareCodeImported" xml:space="preserve">
+    <value>已通过短码成功导入预设：{0}</value>
+  </data>
+  <data name="rsShareCodeInvalid" xml:space="preserve">
+    <value>短码格式无效或内容不完整，请确认粘贴了完整的 D4C1:... 短码。</value>
+  </data>
+  <data name="rsBuildsHubDownloadTimeout" xml:space="preserve">
+    <value>下载 {0} 配装（{1}）超时，请检查网络或代理后重试。</value>
+  </data>
 </root>

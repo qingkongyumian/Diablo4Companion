@@ -1570,4 +1570,55 @@
   <data name="rsImportEmptyVariants" xml:space="preserve">
     <value>Select a downloaded build on the left to choose a variant to add as a preset.</value>
   </data>
+  <data name="rsWorldEventsTitle" xml:space="preserve">
+    <value>Sanctuary Events</value>
+  </data>
+  <data name="rsWorldEventHelltide" xml:space="preserve">
+    <value>Helltide</value>
+  </data>
+  <data name="rsWorldEventWorldBoss" xml:space="preserve">
+    <value>World Boss</value>
+  </data>
+  <data name="rsWorldEventLegion" xml:space="preserve">
+    <value>Legion</value>
+  </data>
+  <data name="rsWorldEventReminderToggle" xml:space="preserve">
+    <value>Toggle desktop reminders before World Boss and Legion events</value>
+  </data>
+  <data name="rsWorldEventMiniBar" xml:space="preserve">
+    <value>Open topmost World Events mini bar</value>
+  </data>
+  <data name="rsWorldEventSoonToast" xml:space="preserve">
+    <value>{0} ({1}) starts in {2}</value>
+  </data>
+  <data name="rsShareCodeTitle" xml:space="preserve">
+    <value>Preset Share Code (One-Line Copy / Import)</value>
+  </data>
+  <data name="rsShareCodeHelp" xml:space="preserve">
+    <value>Share your build as a compact D4C1:... code in WeChat, NGA, or Discord without sending JSON files.</value>
+  </data>
+  <data name="rsShareCodeCopyButton" xml:space="preserve">
+    <value>Copy Share Code</value>
+  </data>
+  <data name="rsShareCodeCopyShort" xml:space="preserve">
+    <value>Share Code</value>
+  </data>
+  <data name="rsShareCodeImportButton" xml:space="preserve">
+    <value>Import Code</value>
+  </data>
+  <data name="rsShareCodeWatermark" xml:space="preserve">
+    <value>Paste D4C1:... share code here</value>
+  </data>
+  <data name="rsShareCodeCopied" xml:space="preserve">
+    <value>Copied share code for “{0}” ({1} chars) to clipboard.</value>
+  </data>
+  <data name="rsShareCodeImported" xml:space="preserve">
+    <value>Imported preset from share code: {0}</value>
+  </data>
+  <data name="rsShareCodeInvalid" xml:space="preserve">
+    <value>Invalid share code. Please paste a complete D4C1:... code.</value>
+  </data>
+  <data name="rsBuildsHubDownloadTimeout" xml:space="preserve">
+    <value>Timed out downloading {0} build ({1}). Check your connection or try again.</value>
+  </data>
 </root>

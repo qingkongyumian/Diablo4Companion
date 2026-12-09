@@ -148,19 +148,8 @@
                                     </Grid>
                                 </StackPanel>
 
-                                <!-- Battle.net-style Bottom Companion Status Dock -->
-                                <Border DockPanel.Dock="Bottom" Margin="10,8,10,12" Padding="10,9" CornerRadius="3"
-                                        Background="#171419" BorderBrush="{StaticResource UiBorder}" BorderThickness="1">
-                                    <StackPanel>
-                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                            <Ellipse Width="7" Height="7" Fill="{StaticResource UiStatusSuccess}" Margin="0,0,7,0" VerticalAlignment="Center" />
-                                            <TextBlock Text="{loc:LocExtension rsLootWorkspace}" FontSize="12" FontWeight="Bold"
-                                                       Foreground="{StaticResource UiInk}" VerticalAlignment="Center" />
-                                        </StackPanel>
-                                        <TextBlock Text="Sanctuary UI · PerMonitorV2" FontSize="10.5"
-                                                   Foreground="{StaticResource UiMuted}" Margin="0,4,0,0" TextTrimming="CharacterEllipsis" />
-                                    </StackPanel>
-                                </Border>
+                                <!-- Spacer reserved for accessible WorldEventDock overlayed at bottom-left -->
+                                <Border DockPanel.Dock="Bottom" Height="118" IsHitTestVisible="False" />
 
                                 <StackPanel IsItemsHost="True" KeyboardNavigation.TabIndex="0" />
                             </DockPanel>
@@ -200,6 +189,9 @@
                 <local:SettingsView />
             </TabItem>
         </TabControl>
+
+        <!-- Accessible World Events & Status Dock anchored to bottom of Left Rail -->
+        <local:WorldEventDock HorizontalAlignment="Left" VerticalAlignment="Bottom" Width="170" Margin="10,0,0,12" />
     </Grid>
 
 </mah:MetroWindow>
