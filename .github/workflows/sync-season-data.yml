@@ -1,0 +1,59 @@
+name: Sync season data
+
+on:
+  workflow_dispatch:
+    inputs:
+      season_version:
+        description: '可选：更新赛季数据版本号（如 s17-v1，留空则保持原版本）'
+        required: false
+        default: ''
+      sync_upstream_game_data:
+        description: '同时从上游拉取最新 Affixes/Aspects/Uniques/Sigils/Runes 数据表'
+        type: boolean
+        default: true
+  schedule:
+    # 每周一 04:00 UTC（北京时间周一 12:00）自动检查一次新赛季/热修数据
+    - cron: '0 4 * * 1'
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: zh-cn-loot-guide
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Sync upstream data and validate season tables
+        run: |
+          ARGS="--data-dir D4Companion/Data --summary-file sync-summary.md"
+          if [ "${{ inputs.sync_upstream_game_data }}" != "false" ]; then
+            ARGS="$ARGS --sync-upstream"
+          fi
+          if [ -n "${{ inputs.season_version }}" ]; then
+            ARGS="$ARGS --season-version ${{ inputs.season_version }}"
+          fi
+          python3 scripts/sync_season_data.py $ARGS
+
+      - name: Create Pull Request if data changed
+        uses: peter-evans/create-pull-request@v7
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          base: zh-cn-loot-guide
+          branch: chore/sync-season-data
+          delete-branch: true
+          commit-message: 'chore(data): sync latest Diablo IV season data tables'
+          title: 'chore(data): 同步暗黑 4 最新赛季数据表'
+          body-path: sync-summary.md
+          labels: |
+            data-sync
