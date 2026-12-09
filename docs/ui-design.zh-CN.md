@@ -268,6 +268,7 @@ Diablo4Companion 是一款面向《暗黑破坏神 IV》玩家的桌面伴侣工
 - **Phase 4.9 赛季成长路线与全能养成指南验证**：
   - 左侧导航新增「赛季指南」（`SeasonGuideSection`）三页签工作区：页签 1「下一步做啥 & 进度清单」（动态 Top 3 最高性价比行动卡 + 17 项分阶段可勾选里程碑，支持一键跳转装备快照/刷装手册/附魔词缀池）、页签 2「8 职业技能 / 雕文 / 洗词缀 / 战争计划速查」、页签 3「卡奈魔盒 / 战争计划 / 泰瑞尔 / 狂潮 / 附魔回火防砖五大机制百科」，并接入 `RemoteDataSyncService` 支持云端 `SeasonGuide.json` 热更新。
   - Windows 实机 UIA 检查默认尺寸 `1220×742` 与最小尺寸 `760×520` 布局无重叠裁切（`MIN_NO_CLIP=True`）：首次切入「赛季指南」耗时 `621 ms`（含 180 ms 稳定等待，自动显示 `赛季进度 0/17（0%）` 与 `1–60 级 · 极速开荒期`），切换「技能与雕文」页签耗时 `315 ms`（含 120 ms 等待），切换「赛季机制百科」耗时 `342 ms`（含 120 ms 等待）；Windows 原生单测 **57/57 通过**。
+  - **Windows 11 任务栏图标彻底根治（[WindowIconHelper.cs](../D4Companion/Helpers/WindowIconHelper.cs)）**：修复 WPF 注册 `HwndWrapper` 窗口类 `GCLP_HICON=0` 导致冷启动重负载时 `explorer.exe` 拉取 `WM_GETICON` 超时并锁死默认白图标的竞态缺陷；新增进程 `AppUserModelID` + 从 `#32512` 资源原生注入 `GCLP_HICON`/`GCLP_HICONSM`（`≥48px` 高清）+ `ContentRendered`/`ApplicationIdle` 二次推送信令。在 Windows 11 任务栏实机连续冷启动 3 次像素采样验证，`Shell_TrayWnd` 对应按钮中心色稳定为血红灵魂石 `RGB(236,55,31)`（`3/3 PASS`）。
 - **游戏内实机性能**：内置性能采样器（`Logging/perf_ingame.csv`）与一键 OCR 复盘采集（`Ctrl+Shift+F8`）已就绪，具体游戏内实战 CPU/帧时间与三引擎对比精度待今晚前台进游戏记录后写入。
 
 ---

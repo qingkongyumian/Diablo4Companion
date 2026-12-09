@@ -1,4 +1,5 @@
-﻿using D4Companion.Interfaces;
+﻿using D4Companion.Helpers;
+using D4Companion.Interfaces;
 using D4Companion.Services;
 using D4Companion.ViewModels;
 using MahApps.Metro.Controls.Dialogs;
@@ -29,6 +30,16 @@ namespace D4Companion
         static App()
         {
             ToolTipService.InitialShowDelayProperty.OverrideMetadata(typeof(FrameworkElement), new FrameworkPropertyMetadata(100));
+            EventManager.RegisterClassHandler(
+                typeof(Window),
+                FrameworkElement.LoadedEvent,
+                new RoutedEventHandler((sender, _) =>
+                {
+                    if (sender is Window w && w.ShowInTaskbar)
+                    {
+                        WindowIconHelper.ApplyNativeIcons(w);
+                    }
+                }));
         }
 
         public App()
@@ -67,6 +78,8 @@ namespace D4Companion
 
         protected override void OnStartup(StartupEventArgs e)
         {
+            WindowIconHelper.SetProcessAppUserModelId();
+
             const string appName = "D4Companion";
 
             bool createdNew;

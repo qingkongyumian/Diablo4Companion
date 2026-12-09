@@ -1,4 +1,5 @@
-﻿using D4Companion.ViewModels;
+﻿using D4Companion.Helpers;
+using D4Companion.ViewModels;
 using Microsoft.Extensions.DependencyInjection;
 using System;
 using System.ComponentModel;
@@ -21,6 +22,7 @@ namespace D4Companion.Views
             }
 
             InitializeComponent();
+            WindowIconHelper.Attach(this);
             ApplyDialogMotion();
             SystemParameters.StaticPropertyChanged += UpdateDialogMotion;
         }
