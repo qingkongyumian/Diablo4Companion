@@ -1752,4 +1752,67 @@
   <data name="rsPresetSyncTooltip" xml:space="preserve">
     <value>按绑定来源重新拉取作者最新配装，同时保留刷装清单勾选进度</value>
   </data>
+  <data name="rsTelemetryShort" xml:space="preserve">
+    <value>刷图监控/OCR</value>
+  </data>
+  <data name="rsTelemetryWindowTitle" xml:space="preserve">
+    <value>刷图收益计时、内置性能监控与 OCR 复盘</value>
+  </data>
+  <data name="rsTelemetrySubtitle" xml:space="preserve">
+    <value>纯视觉静默记录（无语音）：内置 CPU/内存/OCR 耗时监控、一键记录识别异常（Ctrl+Shift+F8）及刷图产出统计。</value>
+  </data>
+  <data name="rsTelemetryLapButton" xml:space="preserve">
+    <value>记一圈</value>
+  </data>
+  <data name="rsTelemetrySaveSession" xml:space="preserve">
+    <value>结束并保存</value>
+  </data>
+  <data name="rsTelemetryKpiInspected" xml:space="preserve">
+    <value>本轮审阅装备</value>
+  </data>
+  <data name="rsTelemetryKpiKeepers" xml:space="preserve">
+    <value>命中极品件数</value>
+  </data>
+  <data name="rsTelemetryKpiUniques" xml:space="preserve">
+    <value>发现暗金 / 神话</value>
+  </data>
+  <data name="rsTelemetryKpiUniquesHint" xml:space="preserve">
+    <value>本轮已悬停暗金数</value>
+  </data>
+  <data name="rsTelemetryKpiJunk" xml:space="preserve">
+    <value>冗余可分解</value>
+  </data>
+  <data name="rsTelemetryKpiJunkHint" xml:space="preserve">
+    <value>低于命中阈值装备</value>
+  </data>
+  <data name="rsTelemetryPerfHeader" xml:space="preserve">
+    <value>内置性能监控（自动写 CSV）</value>
+  </data>
+  <data name="rsTelemetryPerfCpu" xml:space="preserve">
+    <value>CPU 均值 / P95 峰值</value>
+  </data>
+  <data name="rsTelemetryPerfRam" xml:space="preserve">
+    <value>内存占用</value>
+  </data>
+  <data name="rsTelemetryPerfOcr" xml:space="preserve">
+    <value>OCR 耗时 P50 / P95</value>
+  </data>
+  <data name="rsTelemetryOcrHeader" xml:space="preserve">
+    <value>OCR 引擎切换与一键复盘采集</value>
+  </data>
+  <data name="rsOcrEngineLabel" xml:space="preserve">
+    <value>识别引擎</value>
+  </data>
+  <data name="rsTelemetryRecordFeedback" xml:space="preserve">
+    <value>记录当前识别异常 (Ctrl+Shift+F8)</value>
+  </data>
+  <data name="rsTelemetryOpenFeedbackDir" xml:space="preserve">
+    <value>打开复盘目录</value>
+  </data>
+  <data name="rsTelemetryHistoryHeader" xml:space="preserve">
+    <value>历史刷图场次记录</value>
+  </data>
+  <data name="rsTelemetryHistoryEmpty" xml:space="preserve">
+    <value>暂无已保存场次。开始计时或在游戏内悬停装备后，点击右上角「结束并保存」即可留档复盘。</value>
+  </data>
 </root>

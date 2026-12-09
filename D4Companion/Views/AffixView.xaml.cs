@@ -25,6 +25,7 @@ namespace D4Companion.Views
     {
         private EnchantPoolWindow? _enchantPoolWindow;
         private CharacterSnapshotWindow? _snapshotWindow;
+        private FarmingTelemetryWindow? _telemetryWindow;
         private AffixPreset? _pendingSyncPreset;
         private readonly DispatcherTimer _syncWatchdog = new() { Interval = TimeSpan.FromSeconds(45) };
 
@@ -270,6 +271,29 @@ namespace D4Companion.Views
                 if (_snapshotWindow.WindowState == WindowState.Minimized)
                     _snapshotWindow.WindowState = WindowState.Normal;
                 _snapshotWindow.Activate();
+            }
+        }
+
+        private void OpenFarmingTelemetryClick(object sender, RoutedEventArgs e)
+        {
+            if (_telemetryWindow == null || !_telemetryWindow.IsLoaded)
+            {
+                var telemetry = App.Current.Services.GetRequiredService<FarmingTelemetryService>();
+                var perf = App.Current.Services.GetRequiredService<PerformanceMonitorService>();
+                var feedback = App.Current.Services.GetRequiredService<OcrFeedbackRecorder>();
+                var settingsManager = App.Current.Services.GetRequiredService<ISettingsManager>();
+                _telemetryWindow = new FarmingTelemetryWindow(telemetry, perf, feedback, settingsManager)
+                {
+                    Owner = Window.GetWindow(this)
+                };
+                _telemetryWindow.Closed += (_, _) => _telemetryWindow = null;
+                _telemetryWindow.Show();
+            }
+            else
+            {
+                if (_telemetryWindow.WindowState == WindowState.Minimized)
+                    _telemetryWindow.WindowState = WindowState.Normal;
+                _telemetryWindow.Activate();
             }
         }
 

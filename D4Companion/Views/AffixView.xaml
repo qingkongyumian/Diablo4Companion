@@ -549,14 +549,20 @@
                 <Border IsHitTestVisible="False" Background="{StaticResource UiWorkbenchVeil}" />
                 <DockPanel Margin="16,6" LastChildFill="True">
                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button x:Name="TelemetryButton" Click="OpenFarmingTelemetryClick" Style="{StaticResource UiIconButton}"
+                                Margin="0,0,6,0" MinHeight="32" Padding="8,4"
+                                Content="{loc:LocExtension rsTelemetryShort}"
+                                Tag="{x:Static iconPacks:PackIconMaterialKind.ChartTimelineVariant}"
+                                ToolTip="{loc:LocExtension rsTelemetryWindowTitle}"
+                                AutomationProperties.Name="{loc:LocExtension rsTelemetryWindowTitle}" />
                         <Button x:Name="SnapshotButton" Click="OpenCharacterSnapshotClick" Style="{StaticResource UiIconButton}"
-                                Margin="0,0,8,0" MinHeight="32" Padding="10,4"
+                                Margin="0,0,6,0" MinHeight="32" Padding="8,4"
                                 Content="{loc:LocExtension rsSnapshotShort}"
                                 Tag="{x:Static iconPacks:PackIconMaterialKind.ShieldAccountOutline}"
                                 ToolTip="{loc:LocExtension rsSnapshotWindowTitle}"
                                 AutomationProperties.Name="{loc:LocExtension rsSnapshotWindowTitle}" />
                         <Button x:Name="EnchantPoolButton" Click="OpenEnchantPoolClick" Style="{StaticResource UiIconButton}"
-                                Margin="0,0,8,0" MinHeight="32" Padding="10,4"
+                                Margin="0,0,8,0" MinHeight="32" Padding="8,4"
                                 Content="{loc:LocExtension rsEnchantPoolShort}"
                                 Tag="{x:Static iconPacks:PackIconMaterialKind.AutoFix}"
                                 ToolTip="{loc:LocExtension rsEnchantPoolTitle}"

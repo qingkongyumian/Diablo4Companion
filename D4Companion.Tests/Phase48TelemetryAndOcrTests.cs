@@ -1,0 +1,176 @@
+using D4Companion.Constants;
+using D4Companion.Entities;
+using D4Companion.Services;
+using NUnit.Framework;
+using System;
+using System.Collections.Generic;
+using System.Drawing;
+using System.IO;
+using System.Windows.Media;
+
+namespace D4Companion.Tests
+{
+    [TestFixture]
+    public class Phase48TelemetryAndOcrTests
+    {
+        private string _tempDir = string.Empty;
+
+        [SetUp]
+        public void SetUp()
+        {
+            _tempDir = Path.Combine(Path.GetTempPath(), "d4c_p48_" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(_tempDir);
+        }
+
+        [TearDown]
+        public void TearDown()
+        {
+            try { if (Directory.Exists(_tempDir)) Directory.Delete(_tempDir, recursive: true); } catch { }
+        }
+
+        [Test]
+        public void DefaultOcrEngineRemainsTesseract_AndCjkNormalizerCleansSpuriousSpaces()
+        {
+            var settings = new SettingsD4();
+            Assert.That(settings.OcrEngineType, Is.EqualTo("Tesseract"));
+            Assert.That(settings.KeyBindingConfigRecordOcrFeedback.IsEnabled, Is.True);
+
+            string rawZh = "＋１２.５％  冷 却 时 间 缩 短 【8.0 - 12.5】%";
+            string cleaned = OcrTextNormalizer.CleanForAffixMatch(rawZh);
+            Assert.That(cleaned, Is.EqualTo("冷却时间缩短"));
+
+            string rawEn = "+12.5% Cooldown Reduction [8.0 - 12.5%]";
+            Assert.That(OcrTextNormalizer.CleanForAffixMatch(rawEn), Is.EqualTo("Cooldown Reduction"));
+        }
+
+        [Test]
+        public void PaddleOcrV5OnnxEngine_InitializesAndRecognizesRenderedChineseText()
+        {
+            string modelPath = Path.Combine(AppContext.BaseDirectory, "Data", "OcrModels", "ch_PP-OCRv5_rec_mobile.onnx");
+            if (!File.Exists(modelPath))
+            {
+                modelPath = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "D4Companion", "Data", "OcrModels", "ch_PP-OCRv5_rec_mobile.onnx"));
+            }
+            Assert.That(File.Exists(modelPath), Is.True, $"Missing ONNX model at {modelPath}");
+
+            using var engine = new PaddleOcrOnnxEngine(null, modelPath);
+            Assert.That(engine.EnsureInitialized(), Is.True);
+
+            using var bmp = new Bitmap(360, 48);
+            using (var g = Graphics.FromImage(bmp))
+            {
+                g.Clear(System.Drawing.Color.FromArgb(18, 16, 14));
+                g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
+                using var font = new Font("Microsoft YaHei UI", 18, System.Drawing.FontStyle.Regular, GraphicsUnit.Pixel);
+                using var brush = new SolidBrush(System.Drawing.Color.FromArgb(235, 230, 215));
+                g.DrawString("冷却时间缩短", font, brush, new PointF(16, 10));
+            }
+
+            string text = engine.RecognizeText(bmp, preserveNewLines: false);
+            Assert.That(text, Does.Contain("冷却"));
+            Assert.That(text, Does.Contain("缩短"));
+        }
+
+        [Test]
+        public void PerformanceMonitor_RecordsOcrLatenciesAndSamplesCpuRamCsv()
+        {
+            string csvPath = Path.Combine(_tempDir, "perf_ingame.csv");
+            using var mon = new PerformanceMonitorService(csvPath);
+            mon.Start();
+            mon.RecordOcrLatencyMs(28);
+            mon.RecordOcrLatencyMs(42);
+            mon.RecordOcrLatencyMs(95);
+            System.Threading.Thread.Sleep(120);
+            mon.SampleNow();
+            mon.Stop();
+
+            var summary = mon.GetSummary();
+            Assert.That(summary.OcrSampleCount, Is.EqualTo(3));
+            Assert.That(summary.OcrP50Ms, Is.EqualTo(42));
+            Assert.That(summary.OcrP95Ms, Is.EqualTo(95));
+            Assert.That(summary.CurrentRamMb, Is.GreaterThan(0));
+            Assert.That(File.Exists(csvPath), Is.True);
+        }
+
+        [Test]
+        public void OcrFeedbackRecorder_SavesFullBundleWithScreenshotsAndJson()
+        {
+            string feedbackDir = Path.Combine(_tempDir, "OcrFeedback");
+            using var recorder = new OcrFeedbackRecorder(null, feedbackDir);
+
+            using var fakeScreen = new Bitmap(300, 200);
+            using (var g = Graphics.FromImage(fakeScreen)) { g.Clear(System.Drawing.Color.Black); }
+
+            var tooltip = new ItemTooltipDescriptor
+            {
+                ItemType = ItemTypeConstants.Helm,
+                ItemPower = 800,
+                Location = new Rectangle(20, 20, 120, 100),
+                OcrResultAffixes = new()
+                {
+                    new() { AreaIndex = 0, OcrResult = new() { Text = "冷 却", TextClean = "冷却", AffixId = "cdr_1", Similarity = 72, IsLowConfidence = true } }
+                }
+            };
+            recorder.InjectSnapshotForTest(tooltip, fakeScreen);
+
+            var res = recorder.RecordCurrentSample("测试错字样本", sendOverlayNotification: false);
+            Assert.That(res.Success, Is.True);
+            Assert.That(res.TotalRecordedCount, Is.EqualTo(1));
+            Assert.That(File.Exists(Path.Combine(res.BundleDirectory, "screen.png")), Is.True);
+            Assert.That(File.Exists(Path.Combine(res.BundleDirectory, "tooltip.png")), Is.True);
+            string json = File.ReadAllText(Path.Combine(res.BundleDirectory, "ocr_result.json"));
+            Assert.That(json, Does.Contain("cdr_1"));
+            Assert.That(json, Does.Contain("测试错字样本"));
+        }
+
+        [Test]
+        public void FarmingTelemetryService_CountsDistinctItemsAndPersistsSessionHistory()
+        {
+            string histPath = Path.Combine(_tempDir, "FarmingSessions.json");
+            using var telemetry = new FarmingTelemetryService(null, histPath);
+
+            var keeper = new ItemTooltipDescriptor
+            {
+                ItemType = ItemTypeConstants.Gloves,
+                ItemPower = 800,
+                ItemAffixLocations = [new(), new(), new()],
+                ItemAffixes =
+                [
+                    Tuple.Create(0, new ItemAffix { Id = "A1", Color = Colors.Green }),
+                    Tuple.Create(1, new ItemAffix { Id = "A2", Color = Colors.Green })
+                ],
+                OcrResultAffixes =
+                [
+                    new() { OcrResult = new() { AffixId = "A1" } },
+                    new() { OcrResult = new() { AffixId = "A2" } }
+                ]
+            };
+
+            // Same item twice -> counted once
+            telemetry.ProcessTooltip(keeper);
+            telemetry.ProcessTooltip(keeper);
+
+            var uniqueItem = new ItemTooltipDescriptor
+            {
+                ItemType = ItemTypeConstants.Ring,
+                ItemPower = 800,
+                IsUniqueItem = true,
+                ItemAspect = new ItemAffix { Id = "Ring_Unique_Sorc_102", Color = Colors.Gold },
+                ItemAffixLocations = [new()],
+                OcrResultAffixes = [new() { OcrResult = new() { AffixId = "U1" } }]
+            };
+            telemetry.ProcessTooltip(uniqueItem);
+            telemetry.RecordLap();
+
+            var snap = telemetry.GetSnapshot();
+            Assert.That(snap.InspectedItems, Is.EqualTo(2));
+            Assert.That(snap.KeeperItems, Is.EqualTo(2));
+            Assert.That(snap.UniqueItems, Is.EqualTo(1));
+            Assert.That(snap.LapCount, Is.EqualTo(1));
+
+            var saved = telemetry.FinishAndSaveSession();
+            Assert.That(saved, Is.Not.Null);
+            Assert.That(File.Exists(histPath), Is.True);
+        }
+    }
+}

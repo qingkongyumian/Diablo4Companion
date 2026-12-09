@@ -51,6 +51,8 @@ namespace D4Companion.Services
 
         private ObjectPool<Engine> _engines;
         private Language _language = Language.English;
+        private readonly PaddleOcrOnnxEngine _paddleOcr;
+        private readonly WindowsNativeOcrEngine _windowsOcr;
 
         [GeneratedRegex(@"<span[^>]*class=['""]ocr_line['""][^>]*id=['""](?<id>[^'""]+)['""][^>]*title=['""]bbox (?<x1>\d+) (?<y1>\d+) (?<x2>\d+) (?<y2>\d+)[^'""]*['""][^>]*>(?<content>.*?)</span>", RegexOptions.Singleline)]
         private static partial Regex LineRegex();
@@ -81,6 +83,8 @@ namespace D4Companion.Services
 
             SetLanguage();
             _engines = new ObjectPool<Engine>(() => new Engine(@"./tessdata", _language, EngineMode.Default));
+            _paddleOcr = new PaddleOcrOnnxEngine(logger);
+            _windowsOcr = new WindowsNativeOcrEngine(logger);
         }
 
         #endregion
@@ -129,18 +133,26 @@ namespace D4Companion.Services
         public OcrResultAffix ConvertToAffix(string rawText)
         {
             OcrResultAffix result = new OcrResultAffix();
-            string textClean = rawText.Replace("\n", " ");
-            textClean = String.Concat(textClean.Where(c =>
-                        (c < '0' || c > '9') &&
-                        (c != '[') &&
-                        (c != ']') &&
-                        (c != '(') &&
-                        (c != ')') &&
-                        (c != '+') &&
-                        (c != '-') &&
-                        (c != '.') &&
-                        (c != ',') &&
-                        (c != '%'))).Trim();
+            string textClean;
+            if (_settingsManager.Settings.SelectedAffixLanguage.StartsWith("zh", StringComparison.OrdinalIgnoreCase))
+            {
+                textClean = OcrTextNormalizer.CleanForAffixMatch(rawText);
+            }
+            else
+            {
+                textClean = rawText.Replace("\n", " ");
+                textClean = String.Concat(textClean.Where(c =>
+                            (c < '0' || c > '9') &&
+                            (c != '[') &&
+                            (c != ']') &&
+                            (c != '(') &&
+                            (c != ')') &&
+                            (c != '+') &&
+                            (c != '-') &&
+                            (c != '.') &&
+                            (c != ',') &&
+                            (c != '%'))).Trim();
+            }
 
             var affixResult = TextToAffixCached(textClean);
             double textValue = TextToAffixValue(rawText);
@@ -462,6 +474,24 @@ namespace D4Companion.Services
         /// </summary>
         public string ConvertToText(Image image)
         {
+            string engineType = _settingsManager.Settings.OcrEngineType;
+            if (string.Equals(engineType, "PaddleOcrV5", StringComparison.OrdinalIgnoreCase))
+            {
+                string paddleText = _paddleOcr.RecognizeText(image, preserveNewLines: false);
+                if (!string.IsNullOrWhiteSpace(paddleText))
+                    return paddleText;
+            }
+            else if (string.Equals(engineType, "WindowsOcr", StringComparison.OrdinalIgnoreCase))
+            {
+                string winText = _windowsOcr.RecognizeText(
+                    image,
+                    _settingsManager.Settings.SelectedAffixLanguage,
+                    preserveNewLines: false,
+                    filterRightAligned: true);
+                if (!string.IsNullOrWhiteSpace(winText))
+                    return winText;
+            }
+
             MemoryStream memoryStream = new MemoryStream();
             image.Save(memoryStream, System.Drawing.Imaging.ImageFormat.Bmp);
 
@@ -513,6 +543,24 @@ namespace D4Companion.Services
         /// </summary>
         public string ConvertToTextUpperTooltipSection(Image image)
         {
+            string engineType = _settingsManager.Settings.OcrEngineType;
+            if (string.Equals(engineType, "PaddleOcrV5", StringComparison.OrdinalIgnoreCase))
+            {
+                string paddleText = _paddleOcr.RecognizeText(image, preserveNewLines: true);
+                if (!string.IsNullOrWhiteSpace(paddleText))
+                    return paddleText;
+            }
+            else if (string.Equals(engineType, "WindowsOcr", StringComparison.OrdinalIgnoreCase))
+            {
+                string winText = _windowsOcr.RecognizeText(
+                    image,
+                    _settingsManager.Settings.SelectedAffixLanguage,
+                    preserveNewLines: true,
+                    filterRightAligned: false);
+                if (!string.IsNullOrWhiteSpace(winText))
+                    return winText;
+            }
+
             MemoryStream memoryStream = new MemoryStream();
             image.Save(memoryStream, System.Drawing.Imaging.ImageFormat.Bmp);
             memoryStream.Position = 0;

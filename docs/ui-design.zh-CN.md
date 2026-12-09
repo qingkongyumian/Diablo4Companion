@@ -260,7 +260,10 @@ Diablo4Companion 是一款面向《暗黑破坏神 IV》玩家的桌面伴侣工
 - **窗口图标与两层配装同步验证**：
   - 修复 `MainWindow` / `LootGuideWindow` / `EnchantPoolWindow` / `CharacterSnapshotWindow` 显式 `Icon="pack://application:,,,/Images/app.ico"` 与 `biSizeImage=0` Win32 DIB 头规范；Windows 实机对运行中主窗 HWND 调用 `WM_GETICON` 验证 `ICON_BIG`（`32×32` 中心 `RGB(239,63,34)`）与 `ICON_SMALL`（`16×16` 中心 `RGB(227,59,35)`）均已生效。
   - 配装大厅接入云端数据热更新（`DataVersionBadge` 实时显示 `赛季数据 s16-v1` + `CloudSyncButton`），配装工作台预设栏新增 `SyncPresetButton`（绑定 5 大社区站及精选流派来源并保留刷装进度），Windows 原生单测 **49/49 通过**。
-- **游戏内实机性能**：自适应截屏降频、OCR 帧去重、低置信度标黄提示、多配装命中汇总与冗余装备筛查均已接入浮层设置，游戏内 CPU、帧时间与 OCR 实机压测数据待单独在前台游戏中记录。
+- **Phase 4.8 三引擎 OCR + 内置性能监控 + 一键复盘采集 + 静默刷图统计验证**：
+  - 保留原默认 `Tesseract` 引擎为默认项（未删改），新增 `Windows 原生 WinRT OCR` 与离线 `PaddleOCR v5 ONNX`（内置 16MB `ch_PP-OCRv5_rec_mobile.onnx`，内嵌完整字典，Windows CPU 实测精准识别中文词缀），叠加简中空格与全角标点清洗 `OcrTextNormalizer`。
+  - 新增静默「刷图收益计时、内置性能监控与 OCR 复盘」窗口 `FarmingTelemetryWindow`（默认 `920×640`，最小 `700×480`，零语音输出）：Windows 实机首次打开耗时 `547 ms`，内置 CPU/内存/OCR 耗时监控自动写入 `Logging/perf_ingame.csv`，全局快捷键 `Ctrl+Shift+F8` 一键保存原屏图+提示框裁剪图+`ocr_result.json` 到 `Logging/OcrFeedback/`；Windows 原生单测 **54/54 通过**。
+- **游戏内实机性能**：内置性能采样器（`Logging/perf_ingame.csv`）与一键 OCR 复盘采集（`Ctrl+Shift+F8`）已就绪，具体游戏内实战 CPU/帧时间与三引擎对比精度待今晚前台进游戏记录后写入。
 
 ---
 

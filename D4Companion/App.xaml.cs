@@ -116,6 +116,9 @@ namespace D4Companion
             services.AddSingleton<ITradeItemManager, TradeItemManager>();
             services.AddSingleton<CharacterSnapshotService>();
             services.AddSingleton<RemoteDataSyncService>();
+            services.AddSingleton<PerformanceMonitorService>();
+            services.AddSingleton<OcrFeedbackRecorder>();
+            services.AddSingleton<FarmingTelemetryService>();
 
             // ViewModels
             services.AddTransient<AffixViewModel>();

@@ -167,5 +167,21 @@ namespace D4Companion.Entities
             KeyGestureKey = Key.F11,
             KeyGestureModifier = ModifierKeys.Control
         };
+
+        /// <summary>
+        /// Active OCR engine: "Tesseract" (default, battle-tested), "WindowsOcr", or "PaddleOcrV5".
+        /// Always falls back safely to Tesseract if an optional engine is unavailable.
+        /// </summary>
+        public string OcrEngineType { get; set; } = "Tesseract";
+
+        public bool IsPerformanceMonitorEnabled { get; set; } = true;
+
+        public KeyBindingConfig KeyBindingConfigRecordOcrFeedback { get; set; } = new KeyBindingConfig
+        {
+            IsEnabled = true,
+            Name = "Record OCR Feedback",
+            KeyGestureKey = Key.F8,
+            KeyGestureModifier = ModifierKeys.Control | ModifierKeys.Shift
+        };
     }
 }

@@ -1732,4 +1732,67 @@
   <data name="rsPresetSyncTooltip" xml:space="preserve">
     <value>Re-fetch latest build from its original website while preserving your loot checklist progress</value>
   </data>
+  <data name="rsTelemetryShort" xml:space="preserve">
+    <value>Telemetry / OCR</value>
+  </data>
+  <data name="rsTelemetryWindowTitle" xml:space="preserve">
+    <value>Farming Telemetry, Performance Monitor &amp; OCR Review</value>
+  </data>
+  <data name="rsTelemetrySubtitle" xml:space="preserve">
+    <value>Silent visual tracking: built-in CPU/RAM/OCR profiler, 1-key misread sample recorder (Ctrl+Shift+F8), and farming efficiency timer.</value>
+  </data>
+  <data name="rsTelemetryLapButton" xml:space="preserve">
+    <value>Lap</value>
+  </data>
+  <data name="rsTelemetrySaveSession" xml:space="preserve">
+    <value>Finish &amp; Save</value>
+  </data>
+  <data name="rsTelemetryKpiInspected" xml:space="preserve">
+    <value>Items Inspected</value>
+  </data>
+  <data name="rsTelemetryKpiKeepers" xml:space="preserve">
+    <value>High-Match Keepers</value>
+  </data>
+  <data name="rsTelemetryKpiUniques" xml:space="preserve">
+    <value>Uniques / Mythics</value>
+  </data>
+  <data name="rsTelemetryKpiUniquesHint" xml:space="preserve">
+    <value>Unique tooltips detected</value>
+  </data>
+  <data name="rsTelemetryKpiJunk" xml:space="preserve">
+    <value>Redundant / Salvage</value>
+  </data>
+  <data name="rsTelemetryKpiJunkHint" xml:space="preserve">
+    <value>Below threshold items</value>
+  </data>
+  <data name="rsTelemetryPerfHeader" xml:space="preserve">
+    <value>Built-In Performance Monitor</value>
+  </data>
+  <data name="rsTelemetryPerfCpu" xml:space="preserve">
+    <value>CPU Avg / P95</value>
+  </data>
+  <data name="rsTelemetryPerfRam" xml:space="preserve">
+    <value>Memory (Working Set)</value>
+  </data>
+  <data name="rsTelemetryPerfOcr" xml:space="preserve">
+    <value>OCR Latency P50 / P95</value>
+  </data>
+  <data name="rsTelemetryOcrHeader" xml:space="preserve">
+    <value>OCR Engine &amp; Misread Recorder</value>
+  </data>
+  <data name="rsOcrEngineLabel" xml:space="preserve">
+    <value>Engine</value>
+  </data>
+  <data name="rsTelemetryRecordFeedback" xml:space="preserve">
+    <value>Record Current Misread (Ctrl+Shift+F8)</value>
+  </data>
+  <data name="rsTelemetryOpenFeedbackDir" xml:space="preserve">
+    <value>Open Folder</value>
+  </data>
+  <data name="rsTelemetryHistoryHeader" xml:space="preserve">
+    <value>Farming Session History</value>
+  </data>
+  <data name="rsTelemetryHistoryEmpty" xml:space="preserve">
+    <value>No saved farming sessions yet. Start timing or hover items in-game, then click Finish &amp; Save.</value>
+  </data>
 </root>

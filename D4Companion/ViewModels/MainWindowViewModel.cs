@@ -129,6 +129,13 @@ namespace D4Companion.ViewModels
         {
             _logger.LogInformation(WindowTitle);
 
+            // Eagerly activate built-in silent performance monitor, OCR feedback recorder (Ctrl+Shift+F8), and farming telemetry
+            var perf = App.Current.Services.GetService(typeof(D4Companion.Services.PerformanceMonitorService)) as D4Companion.Services.PerformanceMonitorService;
+            if (perf != null && _settingsManager.Settings.IsPerformanceMonitorEnabled)
+                perf.Start();
+            _ = App.Current.Services.GetService(typeof(D4Companion.Services.OcrFeedbackRecorder));
+            _ = App.Current.Services.GetService(typeof(D4Companion.Services.FarmingTelemetryService));
+
             if (_settingsManager.Settings.LaunchMinimized && !_releaseManager.UpdateAvailable)
             {
                 Application.Current.MainWindow.WindowState = WindowState.Minimized;
@@ -309,6 +316,13 @@ namespace D4Companion.ViewModels
             WeakReferenceMessenger.Default.Send(new TakeScreenshotRequestedMessage());
         }
 
+        private void RecordOcrFeedbackKeyBindingExecute(object? sender, HotkeyEventArgs hotkeyEventArgs)
+        {
+            hotkeyEventArgs.Handled = true;
+            var recorder = App.Current.Services.GetService(typeof(D4Companion.Services.OcrFeedbackRecorder)) as D4Companion.Services.OcrFeedbackRecorder;
+            recorder?.RecordCurrentSample(userNote: "Hotkey Ctrl+Shift+F8", sendOverlayNotification: true);
+        }
+
         private void ToggleControllerKeyBindingExecute(object? sender, HotkeyEventArgs hotkeyEventArgs)
         {
             hotkeyEventArgs.Handled = true;
@@ -422,6 +436,7 @@ namespace D4Companion.ViewModels
             UpdateHotkey(settings.KeyBindingConfigToggleOverlay, ToggleOverlayKeyBindingExecute);
             UpdateHotkey(settings.KeyBindingConfigToggleDebugLockScreencapture, ToggleDebugLockScreencaptureKeyBindingExecute);
             UpdateHotkey(settings.KeyBindingConfigLootGuide, ToggleLootGuide);
+            UpdateHotkey(settings.KeyBindingConfigRecordOcrFeedback, RecordOcrFeedbackKeyBindingExecute);
 
             void UpdateHotkey(KeyBindingConfig config, EventHandler<HotkeyEventArgs> execute)
             {
