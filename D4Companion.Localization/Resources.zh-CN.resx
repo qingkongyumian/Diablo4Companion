@@ -1854,4 +1854,46 @@
   <data name="rsHotkeyRecordOcrFeedbackHelp" xml:space="preserve">
     <value>游戏中悬停认错或漏标装备时按下此快捷键，立即保存原屏图、提示框裁剪图与 OCR 详情 JSON 到 Logging/OcrFeedback/。</value>
   </data>
+  <data name="rsCapSeasonGuide" xml:space="preserve">
+    <value>赛季指南</value>
+  </data>
+  <data name="rsSeasonGuideTabRoadmap" xml:space="preserve">
+    <value>下一步推荐与成长路线</value>
+  </data>
+  <data name="rsSeasonGuideTabSkills" xml:space="preserve">
+    <value>技能 / 雕文 / 附魔加点</value>
+  </data>
+  <data name="rsSeasonGuideTabSystems" xml:space="preserve">
+    <value>魔盒 / 战争计划 / 泰瑞尔机制百科</value>
+  </data>
+  <data name="rsSeasonGuideNextBestHeader" xml:space="preserve">
+    <value>此刻最推荐先做（Top 3 高性价比 · 越早做越赚）</value>
+  </data>
+  <data name="rsSeasonGuideMarkDone" xml:space="preserve">
+    <value>已完成</value>
+  </data>
+  <data name="rsSeasonGuideChecklistHeader" xml:space="preserve">
+    <value>赛季全阶段成长清单（点击勾选自动重算下一步）</value>
+  </data>
+  <data name="rsSeasonGuideResetProgress" xml:space="preserve">
+    <value>重置进度</value>
+  </data>
+  <data name="rsSeasonGuideActiveSkills" xml:space="preserve">
+    <value>6 主动技能、关键被动与职业专精</value>
+  </data>
+  <data name="rsSeasonGuideGlyphOrder" xml:space="preserve">
+    <value>巅峰雕文升级顺序（先全 15 级 → 再冲 46 级传奇）</value>
+  </data>
+  <data name="rsSeasonGuideEnchantPriority" xml:space="preserve">
+    <value>秘术师附魔与铁匠回火必洗词缀速查</value>
+  </data>
+  <data name="rsSeasonGuideWarPlanTip" xml:space="preserve">
+    <value>战争计划与当前赛季路线建议</value>
+  </data>
+  <data name="rsSeasonGuideSystemsList" xml:space="preserve">
+    <value>核心赛季玩法与机制</value>
+  </data>
+  <data name="rsSeasonGuideStepsHeader" xml:space="preserve">
+    <value>高收益操作顺序</value>
+  </data>
 </root>

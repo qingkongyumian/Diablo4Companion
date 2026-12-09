@@ -1834,4 +1834,46 @@
   <data name="rsHotkeyRecordOcrFeedbackHelp" xml:space="preserve">
     <value>Save full screen capture, cropped tooltip, and OCR JSON into Logging/OcrFeedback/ for accuracy tuning.</value>
   </data>
+  <data name="rsCapSeasonGuide" xml:space="preserve">
+    <value>Season Guide</value>
+  </data>
+  <data name="rsSeasonGuideTabRoadmap" xml:space="preserve">
+    <value>Next Best Actions &amp; Progression</value>
+  </data>
+  <data name="rsSeasonGuideTabSkills" xml:space="preserve">
+    <value>Skills, Glyphs &amp; War Plan</value>
+  </data>
+  <data name="rsSeasonGuideTabSystems" xml:space="preserve">
+    <value>Season Systems (Cube / War Plan / Tyrael)</value>
+  </data>
+  <data name="rsSeasonGuideNextBestHeader" xml:space="preserve">
+    <value>Top 3 Highest-ROI Actions Right Now</value>
+  </data>
+  <data name="rsSeasonGuideMarkDone" xml:space="preserve">
+    <value>Mark Done</value>
+  </data>
+  <data name="rsSeasonGuideChecklistHeader" xml:space="preserve">
+    <value>Full Season Progression Checklist</value>
+  </data>
+  <data name="rsSeasonGuideResetProgress" xml:space="preserve">
+    <value>Reset</value>
+  </data>
+  <data name="rsSeasonGuideActiveSkills" xml:space="preserve">
+    <value>Active Skills, Key Passive &amp; Class Specialization</value>
+  </data>
+  <data name="rsSeasonGuideGlyphOrder" xml:space="preserve">
+    <value>Paragon Glyph Priority (Rank 15 -&gt; 46)</value>
+  </data>
+  <data name="rsSeasonGuideEnchantPriority" xml:space="preserve">
+    <value>Enchanting &amp; Tempering Priority</value>
+  </data>
+  <data name="rsSeasonGuideWarPlanTip" xml:space="preserve">
+    <value>War Plan &amp; Seasonal Route Strategy</value>
+  </data>
+  <data name="rsSeasonGuideSystemsList" xml:space="preserve">
+    <value>Core Season Mechanics</value>
+  </data>
+  <data name="rsSeasonGuideStepsHeader" xml:space="preserve">
+    <value>Recommended Priority Steps</value>
+  </data>
 </root>

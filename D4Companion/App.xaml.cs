@@ -119,6 +119,7 @@ namespace D4Companion
             services.AddSingleton<PerformanceMonitorService>();
             services.AddSingleton<OcrFeedbackRecorder>();
             services.AddSingleton<FarmingTelemetryService>();
+            services.AddSingleton<SeasonGuideService>();
 
             // ViewModels
             services.AddTransient<AffixViewModel>();

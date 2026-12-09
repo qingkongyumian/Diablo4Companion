@@ -265,6 +265,9 @@ Diablo4Companion 是一款面向《暗黑破坏神 IV》玩家的桌面伴侣工
   - 新增静默「刷图收益计时、内置性能监控与 OCR 复盘」窗口 `FarmingTelemetryWindow`（默认 `920×640`，最小 `700×480`，零语音输出）：Windows 实机首次打开耗时 `547 ms`，并已将副标题调整至标题行下方全宽自动换行消除与计时器重叠；内置 CPU/内存/OCR 耗时监控自动写入 `Logging/perf_ingame.csv`，全局快捷键 `Ctrl+Shift+F8` 一键保存原屏图+提示框裁剪图+`ocr_result.json` 到 `Logging/OcrFeedback/`；Windows 原生单测 **54/54 通过**。
   - 重打包 `app.ico` / `tray.ico` 为纯 32-bit DIB BMP（`16/24/32/48/64/128` 零非标 PNG 帧）修复 Win11 任务栏图标显示，并新增游戏内免切屏置顶快捷控制面板 `InGameQuickPanelWindow`（`Ctrl+Shift+F9`，`332×366`，首次呼出耗时 `365 ms`）。
   - 将 OCR 识别引擎、世界事件桌面提醒、内置性能监控及新增快捷键（`Ctrl+Shift+F8` / `Ctrl+Shift+F9`）统一收归至左侧 `SettingsView` 与 `HotkeysConfigView`，精简 `FarmingTelemetryWindow` 为纯状态展示+一键跳转设置（实机验证跳转生效），并增加首启按主屏物理高度自动匹配 4K/2K/1080p 预设逻辑（本机已预装并验证切换 `2160p_HSF` 4K HDR 预设）。
+- **Phase 4.9 赛季成长路线与全能养成指南验证**：
+  - 左侧导航新增「赛季指南」（`SeasonGuideSection`）三页签工作区：页签 1「下一步做啥 & 进度清单」（动态 Top 3 最高性价比行动卡 + 17 项分阶段可勾选里程碑，支持一键跳转装备快照/刷装手册/附魔词缀池）、页签 2「8 职业技能 / 雕文 / 洗词缀 / 战争计划速查」、页签 3「卡奈魔盒 / 战争计划 / 泰瑞尔 / 狂潮 / 附魔回火防砖五大机制百科」，并接入 `RemoteDataSyncService` 支持云端 `SeasonGuide.json` 热更新。
+  - Windows 实机 UIA 检查默认尺寸 `1220×742` 与最小尺寸 `760×520` 布局无重叠裁切（`MIN_NO_CLIP=True`）：首次切入「赛季指南」耗时 `621 ms`（含 180 ms 稳定等待，自动显示 `赛季进度 0/17（0%）` 与 `1–60 级 · 极速开荒期`），切换「技能与雕文」页签耗时 `315 ms`（含 120 ms 等待），切换「赛季机制百科」耗时 `342 ms`（含 120 ms 等待）；Windows 原生单测 **57/57 通过**。
 - **游戏内实机性能**：内置性能采样器（`Logging/perf_ingame.csv`）与一键 OCR 复盘采集（`Ctrl+Shift+F8`）已就绪，具体游戏内实战 CPU/帧时间与三引擎对比精度待今晚前台进游戏记录后写入。
 
 ---

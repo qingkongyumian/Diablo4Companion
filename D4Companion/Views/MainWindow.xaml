@@ -171,6 +171,10 @@
                      Tag="{StaticResource UiGlyphBuildsHub}">
                 <local:BuildsHubView />
             </TabItem>
+            <TabItem x:Name="SeasonGuideSection" Header="{loc:LocExtension rsCapSeasonGuide}" Style="{StaticResource UiRailNavTab}"
+                     Tag="{StaticResource UiGlyphSeasonGuide}">
+                <local:SeasonGuideView />
+            </TabItem>
             <TabItem Header="{loc:LocExtension rsCapDashboard}" Style="{StaticResource UiRailNavTab}"
                      Tag="{StaticResource UiGlyphDashboard}">
                 <local:DashboardView />
