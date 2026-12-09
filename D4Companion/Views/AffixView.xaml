@@ -603,8 +603,19 @@
                 <DockPanel LastChildFill="True">
                     <StackPanel DockPanel.Dock="Top" Margin="10,9,10,7">
                         <Label Target="{Binding ElementName=PresetPicker}" Content="{loc:LocExtension rsCapGearAffixPresets}" Padding="0,0,0,5" />
-                        <ComboBox x:Name="PresetPicker" MinHeight="32" DisplayMemberPath="Name" ItemsSource="{Binding AffixPresets}"
-                                  SelectedItem="{Binding SelectedAffixPreset}" AutomationProperties.Name="{loc:LocExtension rsCapGearAffixPresets}" />
+                        <DockPanel LastChildFill="True">
+                            <Button x:Name="SyncPresetButton" DockPanel.Dock="Right" Click="SyncSelectedPresetClick"
+                                    Style="{StaticResource TermAction}" Width="32" Height="32" Margin="5,0,0,0"
+                                    ToolTip="{loc:LocExtension rsPresetSyncTooltip}"
+                                    AutomationProperties.Name="{loc:LocExtension rsPresetSyncButton}">
+                                <iconPacks:PackIconMaterial Kind="CloudRefreshOutline" Width="15" Height="15" />
+                            </Button>
+                            <ComboBox x:Name="PresetPicker" MinHeight="32" DisplayMemberPath="Name" ItemsSource="{Binding AffixPresets}"
+                                      SelectedItem="{Binding SelectedAffixPreset}" SelectionChanged="PresetPickerSelectionChanged"
+                                      AutomationProperties.Name="{loc:LocExtension rsCapGearAffixPresets}" />
+                        </DockPanel>
+                        <TextBlock x:Name="PresetSyncStatusText" Foreground="{StaticResource UiMuted}" FontSize="11" Margin="0,4,0,0"
+                                   TextTrimming="CharacterEllipsis" Visibility="Collapsed" />
                         <Expander Header="{loc:LocExtension rsWorkspaceManagePresets}" Style="{StaticResource UiSectionExpander}" Margin="0,6,0,0">
                             <StackPanel Margin="0,6,0,3">
                                 <DockPanel Margin="0,0,0,4">

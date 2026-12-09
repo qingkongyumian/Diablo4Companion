@@ -33,6 +33,8 @@ namespace D4Companion.Views
         private readonly IBuildsManagerInfinityBuilds? _buildsManagerInfinityBuilds;
         private readonly IBuildsManagerMaxroll? _buildsManagerMaxroll;
         private readonly IBuildsManagerMobalytics? _buildsManagerMobalytics;
+        private readonly RemoteDataSyncService? _remoteDataSyncService;
+        private bool _autoSyncTriggered;
 
         private readonly List<CuratedBuildCardView> _allCards = new();
         private readonly DispatcherTimer _toastTimer = new() { Interval = TimeSpan.FromSeconds(4) };
@@ -60,6 +62,7 @@ namespace D4Companion.Views
             _buildsManagerInfinityBuilds = services.GetRequiredService<IBuildsManagerInfinityBuilds>();
             _buildsManagerMaxroll = services.GetRequiredService<IBuildsManagerMaxroll>();
             _buildsManagerMobalytics = services.GetRequiredService<IBuildsManagerMobalytics>();
+            _remoteDataSyncService = services.GetRequiredService<RemoteDataSyncService>();
 
             _toastTimer.Tick += (_, _) =>
             {
@@ -89,11 +92,23 @@ namespace D4Companion.Views
             WeakReferenceMessenger.Default.Register<InfinityBuildsBuildsLoadedMessage>(this, (_, _) => Dispatcher.Invoke(() => OnCommunityBuildsLoaded(CommunityBuildSource.InfinityBuilds)));
             WeakReferenceMessenger.Default.Register<MaxrollBuildsLoadedMessage>(this, (_, _) => Dispatcher.Invoke(() => OnCommunityBuildsLoaded(CommunityBuildSource.Maxroll)));
             WeakReferenceMessenger.Default.Register<MobalyticsBuildsLoadedMessage>(this, (_, _) => Dispatcher.Invoke(() => OnCommunityBuildsLoaded(CommunityBuildSource.Mobalytics)));
+            WeakReferenceMessenger.Default.Register<RemoteDataSyncedMessage>(this, (_, m) => Dispatcher.Invoke(() =>
+            {
+                LoadCuratedCatalog();
+                UpdateDataVersionBadge();
+                if (m.AnyFileUpdated) ShowToast(m.Message);
+            }));
 
             Loaded += (_, _) =>
             {
                 if (_allCards.Count == 0)
                     LoadCuratedCatalog();
+                UpdateDataVersionBadge();
+                if (!_autoSyncTriggered && _remoteDataSyncService != null)
+                {
+                    _autoSyncTriggered = true;
+                    _ = Task.Run(() => _remoteDataSyncService.SyncNowAsync(_isChinese));
+                }
             };
         }
 
@@ -636,6 +651,32 @@ namespace D4Companion.Views
         private void CloseVariantsDrawerClick(object sender, RoutedEventArgs e)
         {
             DownloadedVariantsDrawer.Visibility = Visibility.Collapsed;
+        }
+
+        private void UpdateDataVersionBadge()
+        {
+            if (DataVersionBadge == null || _remoteDataSyncService == null) return;
+            string ver = _remoteDataSyncService.GetLocalCuratedVersion();
+            DataVersionBadge.Text = _isChinese ? $"赛季数据 {ver}" : $"Data {ver}";
+        }
+
+        private async void SyncRemoteDataClick(object sender, RoutedEventArgs e)
+        {
+            if (_remoteDataSyncService == null) return;
+            CloudSyncButton.IsEnabled = false;
+            try
+            {
+                DataVersionBadge.Text = _isChinese ? "正在同步..." : "Syncing...";
+                var result = await _remoteDataSyncService.SyncNowAsync(_isChinese);
+                UpdateDataVersionBadge();
+                if (result.AnyFileUpdated)
+                    LoadCuratedCatalog();
+                ShowToast(result.Message);
+            }
+            finally
+            {
+                CloudSyncButton.IsEnabled = true;
+            }
         }
 
         private void ShowToast(string message)

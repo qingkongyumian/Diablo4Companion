@@ -419,11 +419,18 @@ namespace D4Companion.Services
         {
             buildName = string.IsNullOrWhiteSpace(buildName) ? buildNameOriginal : buildName;
 
-            // Note: Only allow one Mobalytics build. Update if already exists.
+            // Note: Only allow one Mobalytics build. Update if already exists while preserving checklist progress.
+            var previous = _affixManager.AffixPresets.FirstOrDefault(p => p.Name.Equals(buildName));
             _affixManager.AffixPresets.RemoveAll(p => p.Name.Equals(buildName));
 
+            var parentBuild = _mobalyticsBuilds.FirstOrDefault(b => b.Variants.Contains(mobalyticsBuild));
             var affixPreset = mobalyticsBuild.AffixPreset.Clone();
             affixPreset.Name = buildName;
+            affixPreset.SourceSite = "Mobalytics";
+            affixPreset.SourceBuildId = !string.IsNullOrWhiteSpace(parentBuild?.Url) ? parentBuild.Url : (parentBuild?.Id ?? previous?.SourceBuildId);
+            affixPreset.SourceVariantName = buildNameOriginal;
+            affixPreset.LastSyncedAt = DateTimeOffset.UtcNow;
+            affixPreset.PreserveProgressFrom(previous);
 
             _affixManager.AddAffixPreset(affixPreset);
         }

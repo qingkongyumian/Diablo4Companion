@@ -14,7 +14,7 @@
     mah:DialogParticipation.Register="{Binding}"
     mc:Ignorable="d"
     d:DataContext="{d:DesignInstance Type=viewModels:MainWindowViewModel}"
-    Title="{Binding WindowTitle}" Height="742" Width="1220" TitleBarHeight="40" MinWidth="740" MinHeight="480"
+    Title="{Binding WindowTitle}" Icon="pack://application:,,,/Images/app.ico" Height="742" Width="1220" TitleBarHeight="40" MinWidth="740" MinHeight="480"
     Background="{StaticResource UiWindowSurface}" BorderBrush="{StaticResource UiBorder}"
     WindowTitleBrush="{StaticResource UiRailSurface}" NonActiveWindowTitleBrush="{StaticResource UiRailSurface}"
     OverlayBrush="{StaticResource UiBackdrop}" OverlayOpacity="0.86" OverlayFadeOut="{x:Null}"

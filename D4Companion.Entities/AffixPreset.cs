@@ -21,6 +21,37 @@ namespace D4Companion.Entities
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public Guid? LootChecklistId { get; set; }
 
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? SourceSite { get; set; }
+
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? SourceBuildId { get; set; }
+
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? SourceVariantName { get; set; }
+
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public DateTimeOffset? LastSyncedAt { get; set; }
+
+        [JsonIgnore]
+        public bool HasSyncSource => !string.IsNullOrWhiteSpace(SourceSite) && !string.IsNullOrWhiteSpace(SourceBuildId);
+
+        public void PreserveProgressFrom(AffixPreset? previous)
+        {
+            if (previous == null) return;
+            if ((AcquiredLootTargets == null || AcquiredLootTargets.Count == 0) && previous.AcquiredLootTargets is { Count: > 0 })
+                AcquiredLootTargets = new List<string>(previous.AcquiredLootTargets);
+            if ((PinnedFarmingTargets == null || PinnedFarmingTargets.Count == 0) && previous.PinnedFarmingTargets is { Count: > 0 })
+                PinnedFarmingTargets = new List<string>(previous.PinnedFarmingTargets);
+            LootChecklistId ??= previous.LootChecklistId;
+            if (string.IsNullOrWhiteSpace(SourceSite) && !string.IsNullOrWhiteSpace(previous.SourceSite))
+                SourceSite = previous.SourceSite;
+            if (string.IsNullOrWhiteSpace(SourceBuildId) && !string.IsNullOrWhiteSpace(previous.SourceBuildId))
+                SourceBuildId = previous.SourceBuildId;
+            if (string.IsNullOrWhiteSpace(SourceVariantName) && !string.IsNullOrWhiteSpace(previous.SourceVariantName))
+                SourceVariantName = previous.SourceVariantName;
+        }
+
         public AffixPreset Clone()
         {
             return (AffixPreset)this.MemberwiseClone();

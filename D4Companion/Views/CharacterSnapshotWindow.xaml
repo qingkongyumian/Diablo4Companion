@@ -4,7 +4,7 @@
     xmlns:mah="http://metro.mahapps.com/winfx/xaml/controls"
     xmlns:iconPacks="http://metro.mahapps.com/winfx/xaml/iconpacks"
     xmlns:loc="clr-namespace:D4Companion.Localization;assembly=D4Companion.Localization"
-    Title="{loc:LocExtension rsSnapshotWindowTitle}"
+    Title="{loc:LocExtension rsSnapshotWindowTitle}" Icon="pack://application:,,,/Images/app.ico"
     Width="980" Height="660"
     MinWidth="720" MinHeight="500"
     WindowStartupLocation="CenterOwner"

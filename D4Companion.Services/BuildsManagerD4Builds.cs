@@ -269,11 +269,18 @@ namespace D4Companion.Services
         {
             buildName = string.IsNullOrWhiteSpace(buildName) ? buildNameOriginal : buildName;
 
-            // Note: Only allow one D4Builds build. Update if already exists.
+            // Note: Only allow one D4Builds build. Update if already exists while preserving checklist progress.
+            var previous = _affixManager.AffixPresets.FirstOrDefault(p => p.Name.Equals(buildName));
             _affixManager.AffixPresets.RemoveAll(p => p.Name.Equals(buildName));
 
+            var parentBuild = _d4BuildsBuilds.FirstOrDefault(b => b.Variants.Contains(d4BuildsBuild));
             var affixPreset = d4BuildsBuild.AffixPreset.Clone();
             affixPreset.Name = buildName;
+            affixPreset.SourceSite = "D4Builds";
+            affixPreset.SourceBuildId = parentBuild?.Id ?? previous?.SourceBuildId;
+            affixPreset.SourceVariantName = buildNameOriginal;
+            affixPreset.LastSyncedAt = DateTimeOffset.UtcNow;
+            affixPreset.PreserveProgressFrom(previous);
 
             _affixManager.AddAffixPreset(affixPreset);
         }

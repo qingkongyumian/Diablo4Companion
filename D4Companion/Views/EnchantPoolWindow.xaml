@@ -4,7 +4,7 @@
     xmlns:mah="http://metro.mahapps.com/winfx/xaml/controls"
     xmlns:iconPacks="http://metro.mahapps.com/winfx/xaml/iconpacks"
     xmlns:loc="clr-namespace:D4Companion.Localization;assembly=D4Companion.Localization"
-    Title="{loc:LocExtension rsEnchantPoolTitle}"
+    Title="{loc:LocExtension rsEnchantPoolTitle}" Icon="pack://application:,,,/Images/app.ico"
     Width="860" Height="600"
     MinWidth="640" MinHeight="460"
     WindowStartupLocation="CenterOwner"

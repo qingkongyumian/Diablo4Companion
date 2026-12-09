@@ -1720,4 +1720,16 @@
   <data name="rsSnapshotDisposableHeader" xml:space="preserve">
     <value>Disposable Affixes (Safe to Reroll at Occultist)</value>
   </data>
+  <data name="rsCloudSyncButton" xml:space="preserve">
+    <value>Sync Season Data</value>
+  </data>
+  <data name="rsCloudSyncTooltip" xml:space="preserve">
+    <value>Hot-update CuratedBuilds.json &amp; BossLootTables.json from cloud without reinstalling</value>
+  </data>
+  <data name="rsPresetSyncButton" xml:space="preserve">
+    <value>Sync Latest</value>
+  </data>
+  <data name="rsPresetSyncTooltip" xml:space="preserve">
+    <value>Re-fetch latest build from its original website while preserving your loot checklist progress</value>
+  </data>
 </root>

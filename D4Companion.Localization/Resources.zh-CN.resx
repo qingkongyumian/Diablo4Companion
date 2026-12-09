@@ -1740,4 +1740,16 @@
   <data name="rsSnapshotDisposableHeader" xml:space="preserve">
     <value>冗余词缀（可在秘术师安全洗掉）</value>
   </data>
+  <data name="rsCloudSyncButton" xml:space="preserve">
+    <value>同步云端数据</value>
+  </data>
+  <data name="rsCloudSyncTooltip" xml:space="preserve">
+    <value>从云端热更新精选流派库与首领掉落表，换赛季无需重装客户端</value>
+  </data>
+  <data name="rsPresetSyncButton" xml:space="preserve">
+    <value>同步作者最新</value>
+  </data>
+  <data name="rsPresetSyncTooltip" xml:space="preserve">
+    <value>按绑定来源重新拉取作者最新配装，同时保留刷装清单勾选进度</value>
+  </data>
 </root>

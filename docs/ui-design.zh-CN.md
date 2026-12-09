@@ -257,6 +257,9 @@ Diablo4Companion 是一款面向《暗黑破坏神 IV》玩家的桌面伴侣工
 - **Phase 4.5 角色装备快照与离线升级诊断验证**：
   - 新增「角色装备快照与离线升级诊断」窗口 `CharacterSnapshotWindow`（默认 `980×660`，最小 `720×500`，支持 `Esc` 关闭、零内存读取复用 `TooltipDataReadyMessage` 录制全身 10–12 部位并落盘 `Config/CharacterSnapshot.json`）。
   - Windows 实机检查默认尺寸 `980×660` 与最小尺寸 `720×500` 布局无重叠裁切，首次打开耗时 `476–690 ms`，空快照成型度显示 `0%`，录制开关状态实时切换正常；Windows 原生单测 **46/46 通过**。
+- **窗口图标与两层配装同步验证**：
+  - 修复 `MainWindow` / `LootGuideWindow` / `EnchantPoolWindow` / `CharacterSnapshotWindow` 显式 `Icon="pack://application:,,,/Images/app.ico"` 与 `biSizeImage=0` Win32 DIB 头规范；Windows 实机对运行中主窗 HWND 调用 `WM_GETICON` 验证 `ICON_BIG`（`32×32` 中心 `RGB(239,63,34)`）与 `ICON_SMALL`（`16×16` 中心 `RGB(227,59,35)`）均已生效。
+  - 配装大厅接入云端数据热更新（`DataVersionBadge` 实时显示 `赛季数据 s16-v1` + `CloudSyncButton`），配装工作台预设栏新增 `SyncPresetButton`（绑定 5 大社区站及精选流派来源并保留刷装进度），Windows 原生单测 **49/49 通过**。
 - **游戏内实机性能**：自适应截屏降频、OCR 帧去重、低置信度标黄提示、多配装命中汇总与冗余装备筛查均已接入浮层设置，游戏内 CPU、帧时间与 OCR 实机压测数据待单独在前台游戏中记录。
 
 ---

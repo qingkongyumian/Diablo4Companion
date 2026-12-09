@@ -115,6 +115,7 @@ namespace D4Companion
             services.AddSingleton<ISystemPresetManager, SystemPresetManager>();
             services.AddSingleton<ITradeItemManager, TradeItemManager>();
             services.AddSingleton<CharacterSnapshotService>();
+            services.AddSingleton<RemoteDataSyncService>();
 
             // ViewModels
             services.AddTransient<AffixViewModel>();

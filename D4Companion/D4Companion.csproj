@@ -94,6 +94,7 @@
     <None Remove="Images\rune_icon.png" />
     <None Remove="Images\torso_icon.png" />
     <None Remove="Images\totem_icon.png" />
+    <None Remove="Images\app.ico" />
     <None Remove="Images\tray.ico" />
     <None Remove="Images\twohandedbludgeoning_icon.png" />
     <None Remove="Images\twohandedslashing_icon.png" />
@@ -109,6 +110,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Resource Include="Images\app.ico" />
     <Resource Include="Images\affix_tempered.png" />
     <Resource Include="Images\aspect_codex.png" />
     <Resource Include="Images\aspect_drop.png" />

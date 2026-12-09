@@ -69,6 +69,15 @@
                             <TextBlock x:Name="ImportToastText" Foreground="{StaticResource UiInk}" FontSize="12" VerticalAlignment="Center" />
                         </StackPanel>
                     </Border>
+                    <Border Style="{StaticResource UiStatusBadge}" Padding="8,4" Margin="0,0,8,0" VerticalAlignment="Center">
+                        <TextBlock x:Name="DataVersionBadge" Foreground="{StaticResource UiMuted}" FontSize="11.5" />
+                    </Border>
+                    <Button x:Name="CloudSyncButton" Click="SyncRemoteDataClick" Style="{StaticResource UiIconButton}"
+                            MinHeight="29" Padding="10,4"
+                            Content="{loc:LocExtension rsCloudSyncButton}"
+                            Tag="{x:Static iconPacks:PackIconMaterialKind.CloudSyncOutline}"
+                            ToolTip="{loc:LocExtension rsCloudSyncTooltip}"
+                            AutomationProperties.Name="{loc:LocExtension rsCloudSyncButton}" />
                 </StackPanel>
                 <StackPanel VerticalAlignment="Center">
                     <TextBlock Text="{loc:LocExtension rsCapBuildsHub}" Style="{StaticResource UiHeading}" FontSize="20" />

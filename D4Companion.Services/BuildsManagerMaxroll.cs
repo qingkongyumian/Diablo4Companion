@@ -68,13 +68,19 @@ namespace D4Companion.Services
         {
             name = string.IsNullOrWhiteSpace(name) ? maxrollBuild.Name : name;
 
-            // Note: Only allow one Maxroll build. Update if already exists.
+            // Note: Only allow one Maxroll build. Update if already exists while preserving checklist progress.
+            var previous = _affixManager.AffixPresets.FirstOrDefault(p => p.Name.Equals(name));
             _affixManager.AffixPresets.RemoveAll(p => p.Name.Equals(name));
 
             var affixPreset = new AffixPreset
             {
-                Name = name
+                Name = name,
+                SourceSite = "Maxroll",
+                SourceBuildId = maxrollBuild.Id,
+                SourceVariantName = profile,
+                LastSyncedAt = DateTimeOffset.UtcNow
             };
+            affixPreset.PreserveProgressFrom(previous);
 
             var maxrollBuildDataProfileJson = maxrollBuild.Data.Profiles.FirstOrDefault(p => p.Name.Equals(profile));
             if (maxrollBuildDataProfileJson != null)

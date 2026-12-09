@@ -405,11 +405,18 @@ namespace D4Companion.Services
         {
             buildName = string.IsNullOrWhiteSpace(buildName) ? buildNameOriginal : buildName;
 
-            // Note: Only allow one InfinityBuilds build. Update if already exists.
+            // Note: Only allow one InfinityBuilds build. Update if already exists while preserving checklist progress.
+            var previous = _affixManager.AffixPresets.FirstOrDefault(p => p.Name.Equals(buildName));
             _affixManager.AffixPresets.RemoveAll(p => p.Name.Equals(buildName));
 
+            var parentBuild = _infinityBuildsBuilds.FirstOrDefault(b => b.Variants.Contains(infinityBuildsBuild));
             var affixPreset = infinityBuildsBuild.AffixPreset.Clone();
             affixPreset.Name = buildName;
+            affixPreset.SourceSite = "InfinityBuilds";
+            affixPreset.SourceBuildId = !string.IsNullOrWhiteSpace(parentBuild?.Url) ? parentBuild.Url : (parentBuild?.Id ?? previous?.SourceBuildId);
+            affixPreset.SourceVariantName = buildNameOriginal;
+            affixPreset.LastSyncedAt = DateTimeOffset.UtcNow;
+            affixPreset.PreserveProgressFrom(previous);
 
             _affixManager.AddAffixPreset(affixPreset);
         }

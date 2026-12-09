@@ -5,7 +5,7 @@
     xmlns:mah="http://metro.mahapps.com/winfx/xaml/controls"
     xmlns:iconPacks="http://metro.mahapps.com/winfx/xaml/iconpacks"
     xmlns:loc="clr-namespace:D4Companion.Localization;assembly=D4Companion.Localization"
-    Title="{loc:LocExtension rsLootWorkspace}" Width="940" Height="666"
+    Title="{loc:LocExtension rsLootWorkspace}" Icon="pack://application:,,,/Images/app.ico" Width="940" Height="666"
     MinWidth="640" MinHeight="470" ShowInTaskbar="False"
     Background="{StaticResource UiWindowSurface}" FontFamily="Segoe UI, Microsoft YaHei UI" Typography.NumeralAlignment="Tabular" BorderBrush="{StaticResource UiBorder}" NonActiveBorderBrush="{StaticResource UiBorder}"
     TextOptions.TextFormattingMode="Display" TextOptions.TextRenderingMode="ClearType" TextOptions.TextHintingMode="Fixed"

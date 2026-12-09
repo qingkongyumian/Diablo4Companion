@@ -92,7 +92,10 @@ namespace D4Companion.Services
             var preset = new AffixPreset
             {
                 Name = uniqueName,
-                LootChecklistId = Guid.NewGuid()
+                LootChecklistId = Guid.NewGuid(),
+                SourceSite = "Curated",
+                SourceBuildId = build.Id,
+                LastSyncedAt = DateTimeOffset.UtcNow
             };
 
             foreach (string uniqueId in build.CoreUniques)
