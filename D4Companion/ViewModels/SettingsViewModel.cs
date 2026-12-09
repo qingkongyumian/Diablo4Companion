@@ -13,6 +13,7 @@ using Emgu.CV;
 using MahApps.Metro.Controls.Dialogs;
 using Microsoft.Extensions.Logging;
 using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.IO;
 using System.Linq;
@@ -139,6 +140,64 @@ namespace D4Companion.ViewModels
                 OnPropertyChanged(nameof(IsDebugModeEnabled));
 
                 _settingsManager.SaveSettings();
+            }
+        }
+
+        public sealed record OcrEngineOption(string Value, string Label);
+
+        public IReadOnlyList<OcrEngineOption> OcrEngineOptions { get; } =
+        [
+            new("Tesseract", TranslationSource.Instance.CurrentCulture?.TwoLetterISOLanguageName == "zh"
+                ? "Tesseract 5（默认 · 已充分验证）"
+                : "Tesseract 5 (Default · Battle-Tested)"),
+            new("WindowsOcr", TranslationSource.Instance.CurrentCulture?.TwoLetterISOLanguageName == "zh"
+                ? "Windows 原生 OCR（极速 · 零体积）"
+                : "Windows Native OCR (Fast · Zero Footprint)"),
+            new("PaddleOcrV5", TranslationSource.Instance.CurrentCulture?.TwoLetterISOLanguageName == "zh"
+                ? "PaddleOCR v5 ONNX（简中高精度 · 离线）"
+                : "PaddleOCR v5 ONNX (High-Accuracy ZH · Offline)")
+        ];
+
+        public OcrEngineOption SelectedOcrEngine
+        {
+            get => OcrEngineOptions.FirstOrDefault(o =>
+                string.Equals(o.Value, _settingsManager.Settings.OcrEngineType, StringComparison.OrdinalIgnoreCase))
+                ?? OcrEngineOptions[0];
+            set
+            {
+                if (value == null) return;
+                _settingsManager.Settings.OcrEngineType = value.Value;
+                OnPropertyChanged(nameof(SelectedOcrEngine));
+                _settingsManager.SaveSettings();
+            }
+        }
+
+        public bool IsWorldEventRemindersEnabled
+        {
+            get => _settingsManager.Settings.IsWorldEventRemindersEnabled;
+            set
+            {
+                _settingsManager.Settings.IsWorldEventRemindersEnabled = value;
+                OnPropertyChanged(nameof(IsWorldEventRemindersEnabled));
+                _settingsManager.SaveSettings();
+            }
+        }
+
+        public bool IsPerformanceMonitorEnabled
+        {
+            get => _settingsManager.Settings.IsPerformanceMonitorEnabled;
+            set
+            {
+                _settingsManager.Settings.IsPerformanceMonitorEnabled = value;
+                OnPropertyChanged(nameof(IsPerformanceMonitorEnabled));
+                _settingsManager.SaveSettings();
+
+                var perf = App.Current.Services.GetService(typeof(D4Companion.Services.PerformanceMonitorService)) as D4Companion.Services.PerformanceMonitorService;
+                if (perf != null)
+                {
+                    if (value) perf.Start();
+                    else perf.Stop();
+                }
             }
         }
 

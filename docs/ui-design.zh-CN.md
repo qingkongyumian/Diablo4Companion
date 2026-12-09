@@ -264,6 +264,7 @@ Diablo4Companion 是一款面向《暗黑破坏神 IV》玩家的桌面伴侣工
   - 保留原默认 `Tesseract` 引擎为默认项（未删改），新增 `Windows 原生 WinRT OCR` 与离线 `PaddleOCR v5 ONNX`（内置 16MB `ch_PP-OCRv5_rec_mobile.onnx`，内嵌完整字典，Windows CPU 实测精准识别中文词缀），叠加简中空格与全角标点清洗 `OcrTextNormalizer`。
   - 新增静默「刷图收益计时、内置性能监控与 OCR 复盘」窗口 `FarmingTelemetryWindow`（默认 `920×640`，最小 `700×480`，零语音输出）：Windows 实机首次打开耗时 `547 ms`，并已将副标题调整至标题行下方全宽自动换行消除与计时器重叠；内置 CPU/内存/OCR 耗时监控自动写入 `Logging/perf_ingame.csv`，全局快捷键 `Ctrl+Shift+F8` 一键保存原屏图+提示框裁剪图+`ocr_result.json` 到 `Logging/OcrFeedback/`；Windows 原生单测 **54/54 通过**。
   - 重打包 `app.ico` / `tray.ico` 为纯 32-bit DIB BMP（`16/24/32/48/64/128` 零非标 PNG 帧）修复 Win11 任务栏图标显示，并新增游戏内免切屏置顶快捷控制面板 `InGameQuickPanelWindow`（`Ctrl+Shift+F9`，`332×366`，首次呼出耗时 `365 ms`）。
+  - 将 OCR 识别引擎、世界事件桌面提醒、内置性能监控及新增快捷键（`Ctrl+Shift+F8` / `Ctrl+Shift+F9`）统一收归至左侧 `SettingsView` 与 `HotkeysConfigView`，精简 `FarmingTelemetryWindow` 为纯状态展示+一键跳转设置（实机验证跳转生效），并增加首启按主屏物理高度自动匹配 4K/2K/1080p 预设逻辑（本机已预装并验证切换 `2160p_HSF` 4K HDR 预设）。
 - **游戏内实机性能**：内置性能采样器（`Logging/perf_ingame.csv`）与一键 OCR 复盘采集（`Ctrl+Shift+F8`）已就绪，具体游戏内实战 CPU/帧时间与三引擎对比精度待今晚前台进游戏记录后写入。
 
 ---

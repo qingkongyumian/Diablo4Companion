@@ -1830,4 +1830,28 @@
   <data name="rsQuickHudHint" xml:space="preserve">
     <value>游戏中随时按 Ctrl+Shift+F9 呼出/隐藏（无需切出游戏）· Esc 关闭。</value>
   </data>
+  <data name="rsSettingsOcrEngine" xml:space="preserve">
+    <value>OCR 识别引擎</value>
+  </data>
+  <data name="rsSettingsOcrEngineHelp" xml:space="preserve">
+    <value>选择本地离线 OCR 引擎：Tesseract 5（默认 · 已充分验证）、Windows 原生 OCR（极速 · 零体积）或 PaddleOCR v5 ONNX（国服简中艺术字精度最高）。任一可选引擎异常时均自动安全回退至 Tesseract。</value>
+  </data>
+  <data name="rsSettingsWorldEventReminders" xml:space="preserve">
+    <value>世界事件桌面提醒</value>
+  </data>
+  <data name="rsSettingsWorldEventRemindersHelp" xml:space="preserve">
+    <value>在地狱狂潮、世界首领或军团事件开场前 5 分钟弹出桌面提醒通知。</value>
+  </data>
+  <data name="rsSettingsPerfMonitor" xml:space="preserve">
+    <value>内置性能自动采样（写 CSV）</value>
+  </data>
+  <data name="rsSettingsPerfMonitorHelp" xml:space="preserve">
+    <value>后台每 2 秒自动记录 CPU 占用、内存与 OCR P95 耗时到 Logging/perf_ingame.csv，方便进游戏实测后直接复盘。</value>
+  </data>
+  <data name="rsHotkeyRecordOcrFeedback" xml:space="preserve">
+    <value>一键记录 OCR 识别异常</value>
+  </data>
+  <data name="rsHotkeyRecordOcrFeedbackHelp" xml:space="preserve">
+    <value>游戏中悬停认错或漏标装备时按下此快捷键，立即保存原屏图、提示框裁剪图与 OCR 详情 JSON 到 Logging/OcrFeedback/。</value>
+  </data>
 </root>

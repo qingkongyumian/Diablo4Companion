@@ -153,8 +153,16 @@
                     </DockPanel>
 
                     <DockPanel Margin="0,0,0,8">
-                        <TextBlock DockPanel.Dock="Left" Text="{loc:LocExtension rsOcrEngineLabel}" Foreground="{StaticResource UiMuted}" FontSize="12" VerticalAlignment="Center" Margin="0,0,8,0" />
-                        <ComboBox x:Name="OcrEngineCombo" MinHeight="28" DisplayMemberPath="Label" SelectionChanged="OcrEngineChanged" />
+                        <Button x:Name="OpenOcrSettingsButton" DockPanel.Dock="Right" Click="OpenOcrSettingsClick"
+                                Style="{StaticResource UiIconButton}" MinHeight="26" Padding="8,2"
+                                Content="{loc:LocExtension rsCapSettings}"
+                                Tag="{x:Static iconPacks:PackIconMaterialKind.CogOutline}" />
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock Text="{loc:LocExtension rsOcrEngineLabel}" Foreground="{StaticResource UiMuted}" FontSize="12" VerticalAlignment="Center" Margin="0,0,8,0" />
+                            <Border Style="{StaticResource UiStatusBadge}" Padding="8,3" VerticalAlignment="Center">
+                                <TextBlock x:Name="ActiveOcrEngineBadge" Foreground="{StaticResource UiInk}" FontSize="12" FontWeight="SemiBold" />
+                            </Border>
+                        </StackPanel>
                     </DockPanel>
 
                     <WrapPanel>

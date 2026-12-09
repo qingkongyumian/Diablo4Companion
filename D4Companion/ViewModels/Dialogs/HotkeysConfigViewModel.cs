@@ -34,11 +34,13 @@ namespace D4Companion.ViewModels.Dialogs
                 Entry(settings.KeyBindingConfigToggleOverlay, "rsCapToggleOverlay", "rsTooltipToggleOverlay"),
                 Entry(settings.KeyBindingConfigSwitchOverlay, "rsCapSwitchOverlay", "rsTooltipSwitchOverlay"),
                 Entry(settings.KeyBindingConfigSwitchPreset, "rsCapSwitchPreset", "rsTooltipSwitchPreset"),
+                Entry(settings.KeyBindingConfigQuickHud, "rsQuickHudTitle", "rsQuickHudHint"),
                 Entry(settings.KeyBindingConfigToggleTuningPrismHints, "rsCapToggleTuningPrismHints", "rsTooltipTuningPrismHints"),
                 Entry(settings.KeyBindingConfigLootGuide, "rsLootGuide", "rsHotkeyLootGuideHelp")
             ];
             Tools =
             [
+                Entry(settings.KeyBindingConfigRecordOcrFeedback, "rsHotkeyRecordOcrFeedback", "rsHotkeyRecordOcrFeedbackHelp"),
                 Entry(settings.KeyBindingConfigToggleController, "rsCapToggleController", "rsHotkeyControllerHelp"),
                 Entry(settings.KeyBindingConfigTakeScreenshot, "rsCapTakeScreenshot", "rsTooltipTakeScreenshot"),
                 Entry(settings.KeyBindingConfigToggleDebugLockScreencapture, "rsCapToggleDebugLockScreencapture", "rsTooltipToggleDebugLockScreencapture")

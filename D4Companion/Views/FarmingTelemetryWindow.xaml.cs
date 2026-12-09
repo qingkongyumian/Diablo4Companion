@@ -17,7 +17,6 @@ namespace D4Companion.Views
 {
     public partial class FarmingTelemetryWindow : MetroWindow
     {
-        private sealed record EngineChoice(string Value, string Label);
         private sealed record HistoryRow(string TitleLine, string SubLine, string MetricsLine);
 
         private readonly FarmingTelemetryService _telemetryService;
@@ -26,7 +25,6 @@ namespace D4Companion.Views
         private readonly ISettingsManager _settingsManager;
         private readonly DispatcherTimer _uiTimer;
         private readonly bool _isChinese;
-        private bool _suppressEngineEvent;
 
         public FarmingTelemetryWindow(
             FarmingTelemetryService telemetryService,
@@ -51,7 +49,7 @@ namespace D4Companion.Views
 
         private void OnLoaded(object sender, RoutedEventArgs e)
         {
-            InitOcrEngineCombo();
+            RefreshActiveEngineBadge();
 
             _telemetryService.Updated += OnTelemetryUpdated;
             _perfMonitor.Updated += OnPerfUpdated;
@@ -85,41 +83,25 @@ namespace D4Companion.Views
             }
         }
 
-        private void InitOcrEngineCombo()
+        private void RefreshActiveEngineBadge()
         {
-            _suppressEngineEvent = true;
-            try
+            string current = _settingsManager.Settings.OcrEngineType ?? "Tesseract";
+            ActiveOcrEngineBadge.Text = current switch
             {
-                var choices = new List<EngineChoice>
-                {
-                    new("Tesseract", _isChinese ? "Tesseract 5（默认 · 已充分验证）" : "Tesseract 5 (Default · Battle-Tested)"),
-                    new("WindowsOcr", _isChinese ? "Windows 原生 OCR（极速 · 零体积）" : "Windows Native OCR (Fast · Zero Footprint)"),
-                    new("PaddleOcrV5", _isChinese ? "PaddleOCR v5 ONNX（简中高精度 · 离线）" : "PaddleOCR v5 ONNX (High-Accuracy ZH · Offline)")
-                };
-                OcrEngineCombo.ItemsSource = choices;
-
-                string current = _settingsManager.Settings.OcrEngineType;
-                OcrEngineCombo.SelectedItem = choices.FirstOrDefault(c =>
-                    string.Equals(c.Value, current, StringComparison.OrdinalIgnoreCase)) ?? choices[0];
-            }
-            finally
-            {
-                _suppressEngineEvent = false;
-            }
+                "WindowsOcr" => _isChinese ? "Windows 原生 OCR" : "Windows Native OCR",
+                "PaddleOcrV5" => _isChinese ? "PaddleOCR v5 ONNX" : "PaddleOCR v5 ONNX",
+                _ => _isChinese ? "Tesseract 5（默认）" : "Tesseract 5 (Default)"
+            };
         }
 
-        private void OcrEngineChanged(object sender, SelectionChangedEventArgs e)
+        private void OpenOcrSettingsClick(object sender, RoutedEventArgs e)
         {
-            if (_suppressEngineEvent || OcrEngineCombo.SelectedItem is not EngineChoice choice)
-                return;
-
-            _settingsManager.Settings.OcrEngineType = choice.Value;
-            _settingsManager.SaveSettings();
-
-            FeedbackStatusText.Foreground = TryFindResource("UiStatusSuccess") as Brush ?? Brushes.LightGreen;
-            FeedbackStatusText.Text = _isChinese
-                ? $"已切换 OCR 引擎：{choice.Label}（异常时自动回退 Tesseract）"
-                : $"OCR engine switched: {choice.Label} (auto-fallback to Tesseract)";
+            if (Application.Current?.MainWindow is MainWindow main)
+            {
+                main.MainSections.SelectedItem = main.SettingsSection;
+                main.Activate();
+            }
+            Close();
         }
 
         private void ToggleSessionClick(object sender, RoutedEventArgs e)

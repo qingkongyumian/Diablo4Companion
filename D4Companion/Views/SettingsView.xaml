@@ -136,6 +136,16 @@
                             <CheckBox Style="{StaticResource UiSquareCheck}" IsChecked="{Binding IsMinimizeToTrayEnabled}"
                                       AutomationProperties.Name="{loc:LocExtension rsMinimizeToTray}" />
                         </HeaderedContentControl>
+                        <HeaderedContentControl Style="{StaticResource SettingsRow}"
+                                              Header="{loc:LocExtension rsSettingsWorldEventReminders}" Tag="{loc:LocExtension rsSettingsWorldEventRemindersHelp}">
+                            <CheckBox Style="{StaticResource UiSquareCheck}" IsChecked="{Binding IsWorldEventRemindersEnabled}"
+                                      AutomationProperties.Name="{loc:LocExtension rsSettingsWorldEventReminders}" />
+                        </HeaderedContentControl>
+                        <HeaderedContentControl Style="{StaticResource SettingsRow}"
+                                              Header="{loc:LocExtension rsSettingsPerfMonitor}" Tag="{loc:LocExtension rsSettingsPerfMonitorHelp}">
+                            <CheckBox Style="{StaticResource UiSquareCheck}" IsChecked="{Binding IsPerformanceMonitorEnabled}"
+                                      AutomationProperties.Name="{loc:LocExtension rsSettingsPerfMonitor}" />
+                        </HeaderedContentControl>
                     </StackPanel>
                 </ScrollViewer>
             </TabItem>
@@ -153,6 +163,12 @@
                                         Content="{loc:LocExtension rsSettingsConfigure}"
                                         AutomationProperties.Name="{loc:LocExtension rsTooltipParagonMode}" Command="{Binding SetParagonConfigCommand}" />
                             </StackPanel>
+                        </HeaderedContentControl>
+                        <HeaderedContentControl Style="{StaticResource SettingsRow}"
+                                              Header="{loc:LocExtension rsSettingsOcrEngine}" Tag="{loc:LocExtension rsSettingsOcrEngineHelp}">
+                            <ComboBox x:Name="SettingsOcrEngineCombo" MinWidth="220" DisplayMemberPath="Label"
+                                      ItemsSource="{Binding OcrEngineOptions}" SelectedItem="{Binding SelectedOcrEngine}"
+                                      AutomationProperties.Name="{loc:LocExtension rsSettingsOcrEngine}" />
                         </HeaderedContentControl>
                         <HeaderedContentControl Style="{StaticResource SettingsRow}"
                                               Header="{loc:LocExtension rsCapOverlayConfig}" Tag="{loc:LocExtension rsTooltipOverlayConfig}">

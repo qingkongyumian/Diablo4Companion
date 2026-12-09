@@ -1810,4 +1810,28 @@
   <data name="rsQuickHudHint" xml:space="preserve">
     <value>Press Ctrl+Shift+F9 in-game to toggle this HUD without Alt-Tabbing · Esc to hide.</value>
   </data>
+  <data name="rsSettingsOcrEngine" xml:space="preserve">
+    <value>OCR Engine</value>
+  </data>
+  <data name="rsSettingsOcrEngineHelp" xml:space="preserve">
+    <value>Choose the local offline OCR engine: Tesseract 5 (default, battle-tested), Windows Native OCR (fast, zero footprint), or PaddleOCR v5 ONNX (highest Chinese game font accuracy). Automatically falls back to Tesseract if unavailable.</value>
+  </data>
+  <data name="rsSettingsWorldEventReminders" xml:space="preserve">
+    <value>World Event Desktop Reminders</value>
+  </data>
+  <data name="rsSettingsWorldEventRemindersHelp" xml:space="preserve">
+    <value>Show desktop notifications 5 minutes before Helltide, World Boss, or Legion events start.</value>
+  </data>
+  <data name="rsSettingsPerfMonitor" xml:space="preserve">
+    <value>Built-In Performance Monitor (CSV)</value>
+  </data>
+  <data name="rsSettingsPerfMonitorHelp" xml:space="preserve">
+    <value>Automatically sample CPU %, RAM MB, and OCR P95 latency every 2 seconds into Logging/perf_ingame.csv.</value>
+  </data>
+  <data name="rsHotkeyRecordOcrFeedback" xml:space="preserve">
+    <value>Record OCR Misread Sample</value>
+  </data>
+  <data name="rsHotkeyRecordOcrFeedbackHelp" xml:space="preserve">
+    <value>Save full screen capture, cropped tooltip, and OCR JSON into Logging/OcrFeedback/ for accuracy tuning.</value>
+  </data>
 </root>
