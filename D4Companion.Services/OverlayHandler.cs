@@ -169,11 +169,18 @@ namespace D4Companion.Services
                         {
                             DrawGraphicsAffixesMulti(sender, e, itemPowerLimitCheckOk);
                             DrawGraphicsAspectsMulti(sender, e, itemPowerLimitCheckOk);
+                            DrawGraphicsMultiBuildSummaryBanner(gfx);
                         }
                         else
                         {
                             DrawGraphicsAffixes(sender, e, itemPowerLimitCheckOk);
                             DrawGraphicsAspects(sender, e, itemPowerLimitCheckOk);
+                        }
+
+                        // Junk / redundant gear screening badge (P2-3)
+                        if (_settingsManager.Settings.IsJunkScreeningEnabled)
+                        {
+                            DrawGraphicsJunkScreeningBanner(gfx);
                         }
 
                         // Trading
@@ -351,6 +358,55 @@ namespace D4Companion.Services
             {
                 DrawGraphicsAffixesMulti(sender, e, itemPowerLimitCheckOk, _currentTooltip.ItemAffixesBuildList[i], _currentTooltip.ItemAspectBuildList[i], 5 - (i * 20));
             }
+        }
+
+        private void DrawGraphicsMultiBuildSummaryBanner(Graphics gfx)
+        {
+            var hits = ItemScreeningEvaluator.EvaluateMultiBuildHits(_currentTooltip, _settingsManager.Settings.MultiBuildList);
+            if (hits.Count == 0) return;
+
+            bool isChinese = _settingsManager.Settings.SelectedAppLanguage.StartsWith("zh", StringComparison.OrdinalIgnoreCase);
+            float fontSize = Math.Max(13, _settingsManager.Settings.OverlayFontSize - 2);
+            float cursorX = _currentTooltip.Location.X + _currentTooltip.OffsetX;
+            float top = Math.Max(8, _currentTooltip.Location.Y - 30);
+
+            foreach (var hit in hits.Take(3))
+            {
+                string label = hit.FormatBadge(isChinese);
+                var size = gfx.MeasureString(_fonts["consolasBold"], fontSize, label);
+                string colorKey = hit.BuildColor.ToString();
+                var borderBrush = _brushes.TryGetValue(colorKey, out var b) ? b : _brushes[Colors.Goldenrod.ToString()];
+
+                gfx.FillRectangle(_brushes[Colors.Black.ToString()], cursorX - 4, top, cursorX + size.X + 8, top + size.Y + 6);
+                gfx.DrawRectangle(borderBrush, cursorX - 4, top, cursorX + size.X + 8, top + size.Y + 6, 1.5f);
+                gfx.DrawText(_fonts["consolasBold"], fontSize, borderBrush, cursorX + 2, top + 3, label);
+
+                cursorX += size.X + 18;
+            }
+        }
+
+        private void DrawGraphicsJunkScreeningBanner(Graphics gfx)
+        {
+            var result = ItemScreeningEvaluator.EvaluateJunkScreening(
+                _currentTooltip,
+                _settingsManager.Settings.IsMultiBuildModeEnabled,
+                _settingsManager.Settings.JunkScreeningMinAffixMatches);
+            if (!result.IsJunk) return;
+
+            bool isChinese = _settingsManager.Settings.SelectedAppLanguage.StartsWith("zh", StringComparison.OrdinalIgnoreCase);
+            string label = isChinese
+                ? $"可分解 / 可出售 ({result.BestMatchedAffixes}/{result.TotalAffixes})"
+                : $"Salvage / Sell ({result.BestMatchedAffixes}/{result.TotalAffixes})";
+
+            float fontSize = Math.Max(13, _settingsManager.Settings.OverlayFontSize - 2);
+            var size = gfx.MeasureString(_fonts["consolasBold"], fontSize, label);
+            float left = _currentTooltip.Location.X + _currentTooltip.OffsetX;
+            float top = Math.Max(8, _currentTooltip.Location.Y - (_settingsManager.Settings.IsMultiBuildModeEnabled ? 58 : 30));
+
+            var warnBrush = _brushes.TryGetValue(Colors.OrangeRed.ToString(), out var ob) ? ob : _brushes[Colors.Red.ToString()];
+            gfx.FillRectangle(_brushes[Colors.Black.ToString()], left - 4, top, left + size.X + 8, top + size.Y + 6);
+            gfx.DrawRectangle(warnBrush, left - 4, top, left + size.X + 8, top + size.Y + 6, 1.5f);
+            gfx.DrawText(_fonts["consolasBold"], fontSize, warnBrush, left + 2, top + 3, label);
         }
 
         private void DrawGraphicsAffixesMulti(object? sender, DrawGraphicsEventArgs e, bool itemPowerLimitCheckOk, List<Tuple<int, ItemAffix>> itemAffixes, ItemAffix itemAspect, int offset)

@@ -38,7 +38,23 @@
                     <ListBox.Resources>
                         <DataTemplate DataType="{x:Type vmentities:TradeItemCurrent}">
                             <StackPanel Margin="10,8">
-                                <TextBlock Text="{loc:LocExtension rsCapCurrentItem}" Style="{StaticResource UiHeading}" FontSize="15" />
+                                <DockPanel>
+                                    <WrapPanel DockPanel.Dock="Right" VerticalAlignment="Center">
+                                        <Button Style="{StaticResource UiIconButton}" MinHeight="26" Padding="8,3" Margin="0,0,5,0" FontSize="11.5"
+                                                Content="{loc:LocExtension rsTradeCopySummary}" Tag="{x:Static iconPacks:PackIconMaterialKind.ContentCopy}"
+                                                Command="{Binding DataContext.CopyCurrentTradeSummaryCommand, RelativeSource={RelativeSource AncestorType=local:TradeView}}"
+                                                CommandParameter="{Binding}" />
+                                        <Button Style="{StaticResource UiIconButton}" MinHeight="26" Padding="8,3" Margin="0,0,5,0" FontSize="11.5"
+                                                Content="{loc:LocExtension rsTradeD2CoreMarket}" Tag="{x:Static iconPacks:PackIconMaterialKind.StoreOutline}"
+                                                Command="{Binding DataContext.OpenD2CoreMarketCommand, RelativeSource={RelativeSource AncestorType=local:TradeView}}"
+                                                CommandParameter="{Binding}" />
+                                        <Button Style="{StaticResource UiIconButton}" MinHeight="26" Padding="8,3" FontSize="11.5"
+                                                Content="Diablo.trade" Tag="{x:Static iconPacks:PackIconMaterialKind.OpenInNew}"
+                                                Command="{Binding DataContext.OpenDiabloTradeCommand, RelativeSource={RelativeSource AncestorType=local:TradeView}}"
+                                                CommandParameter="{Binding}" />
+                                    </WrapPanel>
+                                    <TextBlock Text="{loc:LocExtension rsCapCurrentItem}" Style="{StaticResource UiHeading}" FontSize="15" VerticalAlignment="Center" />
+                                </DockPanel>
                                 <WrapPanel Margin="0,4">
                                     <TextBlock Text="{Binding ItemType}" Margin="0,0,10,0" />
                                     <TextBlock Text="{Binding ItemPower}" Foreground="{StaticResource UiBronze}" />

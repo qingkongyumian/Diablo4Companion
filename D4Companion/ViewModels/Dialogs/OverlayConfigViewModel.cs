@@ -118,6 +118,30 @@ namespace D4Companion.ViewModels.Dialogs
             }
         }
 
+        public bool IsJunkScreeningEnabled
+        {
+            get => _settingsManager.Settings.IsJunkScreeningEnabled;
+            set
+            {
+                _settingsManager.Settings.IsJunkScreeningEnabled = value;
+                OnPropertyChanged(nameof(IsJunkScreeningEnabled));
+
+                _settingsManager.SaveSettings();
+            }
+        }
+
+        public int JunkScreeningMinAffixMatches
+        {
+            get => _settingsManager.Settings.JunkScreeningMinAffixMatches;
+            set
+            {
+                _settingsManager.Settings.JunkScreeningMinAffixMatches = value;
+                OnPropertyChanged(nameof(JunkScreeningMinAffixMatches));
+
+                _settingsManager.SaveSettings();
+            }
+        }
+
         public bool IsItemPowerLimitEnabled
         {
             get => _settingsManager.Settings.IsItemPowerLimitEnabled;

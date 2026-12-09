@@ -5,6 +5,7 @@ using D4Companion.Extensions;
 using D4Companion.Interfaces;
 using D4Companion.Localization;
 using D4Companion.Messages;
+using D4Companion.Services;
 using D4Companion.ViewModels.Dialogs;
 using D4Companion.ViewModels.Entities;
 using D4Companion.Views;
@@ -13,6 +14,7 @@ using MahApps.Metro.Controls.Dialogs;
 using Microsoft.Extensions.Logging;
 using System;
 using System.Collections.ObjectModel;
+using System.Diagnostics;
 using System.Linq;
 using System.Windows;
 using System.Windows.Data;
@@ -54,6 +56,9 @@ namespace D4Companion.ViewModels
             EditTradeItemCommand = new RelayCommand<TradeItemWanted>(EditTradeItemExecute);
             RemoveTradeItemCommand = new RelayCommand<TradeItemWanted>(RemoveTradeItemExecute);
             TradeConfigCommand = new RelayCommand(TradeConfigExecute);
+            CopyCurrentTradeSummaryCommand = new RelayCommand<TradeItemCurrent>(CopyCurrentTradeSummaryExecute);
+            OpenDiabloTradeCommand = new RelayCommand<TradeItemCurrent>(OpenDiabloTradeExecute);
+            OpenD2CoreMarketCommand = new RelayCommand<TradeItemCurrent>(OpenD2CoreMarketExecute);
 
             // Init trading
             InitTradeItems();
@@ -81,6 +86,9 @@ namespace D4Companion.ViewModels
         public ICommand EditTradeItemCommand { get; }
         public ICommand RemoveTradeItemCommand { get; }
         public ICommand TradeConfigCommand { get; }
+        public ICommand CopyCurrentTradeSummaryCommand { get; }
+        public ICommand OpenDiabloTradeCommand { get; }
+        public ICommand OpenD2CoreMarketCommand { get; }
 
         public int? BadgeCount { get => _badgeCount; set => _badgeCount = value; }
 
@@ -89,6 +97,39 @@ namespace D4Companion.ViewModels
         // Start of Event handlers region
 
         #region Event handlers
+
+        private void CopyCurrentTradeSummaryExecute(TradeItemCurrent? item)
+        {
+            if (item == null) return;
+            bool isChinese = TranslationSource.Instance.CurrentCulture?.TwoLetterISOLanguageName == "zh";
+            string summary = TradeMarketHelper.FormatItemSummary(item.ItemType, item.ItemPower, item.Affixes, isChinese);
+            try
+            {
+                Clipboard.SetText(summary);
+                WeakReferenceMessenger.Default.Send(new InfoOccurredMessage(new InfoOccurredMessageParams
+                {
+                    Message = TranslationSource.Instance["rsTradeSummaryCopied"]
+                }));
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Could not copy trade item summary.");
+            }
+        }
+
+        private void OpenDiabloTradeExecute(TradeItemCurrent? item)
+        {
+            string url = TradeMarketHelper.BuildDiabloTradeUrl(item?.ItemType);
+            try { Process.Start(new ProcessStartInfo(url) { UseShellExecute = true }); }
+            catch (Exception ex) { _logger.LogWarning(ex, "Could not open Diablo.trade."); }
+        }
+
+        private void OpenD2CoreMarketExecute(TradeItemCurrent? item)
+        {
+            string url = TradeMarketHelper.BuildD2CoreMarketUrl(item?.ItemType);
+            try { Process.Start(new ProcessStartInfo(url) { UseShellExecute = true }); }
+            catch (Exception ex) { _logger.LogWarning(ex, "Could not open D2Core market."); }
+        }
 
         private async void AddTradeItemExecute()
         {

@@ -12,14 +12,15 @@
             <!-- Dock Header -->
             <DockPanel Margin="0,0,0,6">
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                    <ToggleButton x:Name="ReminderToggle" Click="ReminderToggleClick" Style="{StaticResource UiIconToggle}"
-                                  Width="22" Height="22" Padding="0" Margin="0,0,3,0"
-                                  ToolTip="{loc:LocExtension rsWorldEventReminderToggle}"
-                                  AutomationProperties.Name="{loc:LocExtension rsWorldEventReminderToggle}">
-                        <iconPacks:PackIconMaterial x:Name="ReminderIcon" Kind="BellRingOutline" Width="12" Height="12" />
-                    </ToggleButton>
+                    <Button x:Name="ReminderToggle" Click="ReminderToggleClick" Style="{StaticResource UiCompactActionButton}"
+                            Width="22" Height="22" MinHeight="0" Padding="0" Margin="0,0,4,0"
+                            ToolTip="{loc:LocExtension rsWorldEventReminderToggle}"
+                            AutomationProperties.Name="{loc:LocExtension rsWorldEventReminderToggle}">
+                        <iconPacks:PackIconMaterial x:Name="ReminderIcon" Kind="BellRingOutline" Width="12" Height="12"
+                                                    Foreground="{StaticResource UiBronze}" />
+                    </Button>
                     <Button x:Name="PopoutMiniBarButton" Click="OpenMiniBarClick" Style="{StaticResource UiCompactActionButton}"
-                            Width="22" Height="22" Padding="0"
+                            Width="22" Height="22" MinHeight="0" Padding="0"
                             ToolTip="{loc:LocExtension rsWorldEventMiniBar}"
                             AutomationProperties.Name="{loc:LocExtension rsWorldEventMiniBar}">
                         <iconPacks:PackIconMaterial Kind="PictureInPictureTopRight" Width="12" Height="12" />

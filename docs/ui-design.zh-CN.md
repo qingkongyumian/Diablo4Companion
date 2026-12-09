@@ -250,7 +250,11 @@ Diablo4Companion 是一款面向《暗黑破坏神 IV》玩家的桌面伴侣工
   - `JournalControls.xaml` 已拆分为 `JournalInputs` / `JournalButtons` / `JournalCards` / `JournalNavigation` / `JournalDialogs` 5 个职责字典，冷启动零 XAML 异常。
   - 左侧底部 `WorldEventDock` 实时渲染地狱狂潮、世界首领与军团倒计时（实测可见 `39:08` / `阿煞巴 2:44:08` / `24:08`），点击弹出无边框置顶迷你条 `WorldEventOverlayWindow` 耗时 `628 ms`。
   - 配装短码 `D4C1:` 编解码与世界事件调度器全部纳入测试，Windows 原生单测 **38/38 通过**。
-- **游戏内实机性能**：自适应截屏降频、OCR 帧去重与低置信度标黄提示已全部接入浮层设置并默认开启，游戏内 CPU、帧时间与 OCR 实机压测数据待单独在前台游戏中记录。
+- **Phase 4 五项功能 + 铃铛图标修复验证**：
+  - 修复 `WorldEventDock` 提醒铃铛按钮与 `LootChecklistView` 置顶图标在 `UiIconToggle` 下的空框拉高缺陷：改用 `UiCompactActionButton`（`MinHeight=0`）与 `UiToggle`，Windows 实机检查默认尺寸 `1220×742` 与最小尺寸 `760×520` 下 `ReminderToggle` 与 `PopoutMiniBarButton` 均稳定对齐为 `26×22`。
+  - 新增秘术师「附魔与回火词缀池助手」窗口 `EnchantPoolWindow`（默认 `860×600`，支持 `Esc` 关闭、部位/职业过滤与互斥分组概率估算），实测首次打开耗时 `1066 ms`，实时加载头盔常规附魔池 `79` 条（单洗出目标约 `2.6%`）与回火池 `39` 条。
+  - 多配装命中提示、冗余装备筛查横幅、交易估价摘要/市集联动、`d4-loot-filter-v1` 原生过滤规则导出均完成实装并通过 Windows 原生单测 **43/43**。
+- **游戏内实机性能**：自适应截屏降频、OCR 帧去重、低置信度标黄提示、多配装命中汇总与冗余装备筛查均已接入浮层设置，游戏内 CPU、帧时间与 OCR 实机压测数据待单独在前台游戏中记录。
 
 ---
 

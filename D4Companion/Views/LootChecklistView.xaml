@@ -69,8 +69,8 @@
                                                FontSize="14.5" FontWeight="SemiBold" TextWrapping="Wrap" />
                                     <TextBlock Text="{Binding Summary}" Foreground="{StaticResource UiMuted}" FontSize="12.5" Margin="0,3,0,0" />
                                 </StackPanel>
-                                <ToggleButton Grid.Column="1" Style="{StaticResource UiIconToggle}"
-                                              Width="28" Height="28" Padding="0" VerticalAlignment="Center" HorizontalAlignment="Center"
+                                <ToggleButton Grid.Column="1" Style="{StaticResource UiToggle}"
+                                              Width="28" Height="28" MinHeight="0" Padding="0" VerticalAlignment="Center" HorizontalAlignment="Center"
                                               IsChecked="{Binding IsPinned, Mode=OneWay}" Click="PinnedChanged"
                                               ToolTip="{loc:LocExtension rsLootFarmingPinTarget}"
                                               AutomationProperties.Name="{loc:LocExtension rsLootFarmingPinTarget}">

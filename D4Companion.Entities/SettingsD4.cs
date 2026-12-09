@@ -35,6 +35,8 @@ namespace D4Companion.Entities
         public bool IsImportParagonMaxrollEnabled { get; set; } = true;
         public bool IsImportParagonMobalyticsEnabled { get; set; } = true;
         public bool IsItemPowerLimitEnabled { get; set; } = false;
+        public bool IsJunkScreeningEnabled { get; set; } = true;
+        public int JunkScreeningMinAffixMatches { get; set; } = 2;
         public bool IsMinimalAffixValueFilterEnabled { get; set; } = false;
         public bool IsMultiBuildModeEnabled { get; set; } = false;
         public bool IsParagonModeActive { get; set; } = false;

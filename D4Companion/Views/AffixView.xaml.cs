@@ -1,3 +1,4 @@
+using D4Companion.Interfaces;
 using D4Companion.ViewModels;
 using D4Companion.ViewModels.Entities;
 using MahApps.Metro.Controls;
@@ -12,10 +13,32 @@ namespace D4Companion.Views
 {
     public partial class AffixView : UserControl
     {
+        private EnchantPoolWindow? _enchantPoolWindow;
+
         public AffixView()
         {
             DataContext = App.Current.Services.GetRequiredService<AffixViewModel>();
             InitializeComponent();
+        }
+
+        private void OpenEnchantPoolClick(object sender, RoutedEventArgs e)
+        {
+            if (_enchantPoolWindow == null || !_enchantPoolWindow.IsLoaded)
+            {
+                var affixManager = App.Current.Services.GetRequiredService<IAffixManager>();
+                _enchantPoolWindow = new EnchantPoolWindow(affixManager)
+                {
+                    Owner = Window.GetWindow(this)
+                };
+                _enchantPoolWindow.Closed += (_, _) => _enchantPoolWindow = null;
+                _enchantPoolWindow.Show();
+            }
+            else
+            {
+                if (_enchantPoolWindow.WindowState == WindowState.Minimized)
+                    _enchantPoolWindow.WindowState = WindowState.Normal;
+                _enchantPoolWindow.Activate();
+            }
         }
 
         private void UpdateWorkbenchSize(object sender, SizeChangedEventArgs e)

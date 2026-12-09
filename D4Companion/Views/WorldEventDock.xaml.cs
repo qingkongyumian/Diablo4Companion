@@ -20,6 +20,7 @@ namespace D4Companion.Views
         private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromSeconds(1) };
         private readonly HashSet<string> _notifiedCycles = new(StringComparer.Ordinal);
         private WorldEventOverlayWindow? _overlayWindow;
+        private bool _remindersEnabled = true;
 
         public WorldEventDock()
         {
@@ -29,7 +30,7 @@ namespace D4Companion.Views
                 return;
 
             _settingsManager = App.Current.Services.GetRequiredService<ISettingsManager>();
-            ReminderToggle.IsChecked = _settingsManager.Settings.IsWorldEventRemindersEnabled;
+            _remindersEnabled = _settingsManager.Settings.IsWorldEventRemindersEnabled;
             UpdateReminderIcon();
 
             _timer.Tick += (_, _) => RefreshCountdowns();
@@ -102,15 +103,16 @@ namespace D4Companion.Views
             if (_settingsManager == null)
                 return;
 
-            _settingsManager.Settings.IsWorldEventRemindersEnabled = ReminderToggle.IsChecked == true;
+            _remindersEnabled = !_remindersEnabled;
+            _settingsManager.Settings.IsWorldEventRemindersEnabled = _remindersEnabled;
             _settingsManager.SaveSettings();
             UpdateReminderIcon();
         }
 
         private void UpdateReminderIcon()
         {
-            bool enabled = ReminderToggle.IsChecked == true;
-            ReminderIcon.Kind = enabled ? PackIconMaterialKind.BellRingOutline : PackIconMaterialKind.BellOffOutline;
+            ReminderIcon.Kind = _remindersEnabled ? PackIconMaterialKind.BellRingOutline : PackIconMaterialKind.BellOffOutline;
+            ReminderIcon.Foreground = (Brush)FindResource(_remindersEnabled ? "UiBronze" : "UiMuted");
         }
 
         private void OpenMiniBarClick(object sender, RoutedEventArgs e)

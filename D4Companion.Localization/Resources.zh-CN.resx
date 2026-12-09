@@ -1641,4 +1641,55 @@
   <data name="rsBuildsHubDownloadTimeout" xml:space="preserve">
     <value>下载 {0} 配装（{1}）超时，请检查网络或代理后重试。</value>
   </data>
+  <data name="rsCapJunkScreening" xml:space="preserve">
+    <value>冗余装备快速筛查</value>
+  </data>
+  <data name="rsTooltipJunkScreening" xml:space="preserve">
+    <value>当装备在所有启用预设中命中的词缀数低于设定阈值（且非追踪暗金/威能）时，浮层自动标出「可分解 / 可出售」。</value>
+  </data>
+  <data name="rsEnchantPoolTitle" xml:space="preserve">
+    <value>秘术师附魔词缀池与洗词缀助手</value>
+  </data>
+  <data name="rsEnchantPoolShort" xml:space="preserve">
+    <value>附魔词缀池</value>
+  </data>
+  <data name="rsEnchantPoolSubtitle" xml:space="preserve">
+    <value>按部位与职业查看秘术师可附魔词缀池、互斥词条分组与回火池，洗词缀前先确认再花金币。</value>
+  </data>
+  <data name="rsEnchantPoolSlot" xml:space="preserve">
+    <value>装备部位</value>
+  </data>
+  <data name="rsEnchantPoolClass" xml:space="preserve">
+    <value>职业筛选</value>
+  </data>
+  <data name="rsEnchantPoolSearchHint" xml:space="preserve">
+    <value>搜索目标词缀（如 暴击、冷却、移速）...</value>
+  </data>
+  <data name="rsEnchantPoolNormalHeader" xml:space="preserve">
+    <value>可附魔词缀池</value>
+  </data>
+  <data name="rsEnchantPoolTemperHeader" xml:space="preserve">
+    <value>可回火词缀池</value>
+  </data>
+  <data name="rsEnchantPoolCount" xml:space="preserve">
+    <value>共 {0} 条</value>
+  </data>
+  <data name="rsEnchantPoolOdds" xml:space="preserve">
+    <value>候选池 {0} 条 · 单次洗出参考约 {1:F1}%</value>
+  </data>
+  <data name="rsNativeFilterExportButton" xml:space="preserve">
+    <value>导出过滤规则</value>
+  </data>
+  <data name="rsNativeFilterCopied" xml:space="preserve">
+    <value>已复制「{0}」战利品过滤规则 JSON（d4-loot-filter-v1）到剪贴板。</value>
+  </data>
+  <data name="rsTradeCopySummary" xml:space="preserve">
+    <value>复制估价摘要</value>
+  </data>
+  <data name="rsTradeD2CoreMarket" xml:space="preserve">
+    <value>暗黑核市集</value>
+  </data>
+  <data name="rsTradeSummaryCopied" xml:space="preserve">
+    <value>已复制当前装备估价摘要到剪贴板。</value>
+  </data>
 </root>

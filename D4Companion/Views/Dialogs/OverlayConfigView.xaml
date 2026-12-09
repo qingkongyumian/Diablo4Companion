@@ -134,6 +134,14 @@
                                                 Header="{loc:LocExtension rsCapTradeOverlay}" Tag="{loc:LocExtension rsTooltipTradeOverlay}">
                             <CheckBox Style="{StaticResource OverlayCheck}" IsChecked="{Binding IsTradeOverlayEnabled}" />
                         </HeaderedContentControl>
+                        <HeaderedContentControl Style="{StaticResource UiSettingRow}"
+                                                Header="{loc:LocExtension rsCapJunkScreening}" Tag="{loc:LocExtension rsTooltipJunkScreening}">
+                            <StackPanel Orientation="Horizontal">
+                                <CheckBox Style="{StaticResource OverlayCheck}" IsChecked="{Binding IsJunkScreeningEnabled}" />
+                                <mah:NumericUpDown Style="{StaticResource OverlayNumberField}" Minimum="1" Maximum="4"
+                                                   Value="{Binding JunkScreeningMinAffixMatches, UpdateSourceTrigger=PropertyChanged}" />
+                            </StackPanel>
+                        </HeaderedContentControl>
                     </StackPanel>
                 </ScrollViewer>
             </TabItem>

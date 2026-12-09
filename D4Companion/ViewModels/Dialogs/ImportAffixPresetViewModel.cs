@@ -108,6 +108,7 @@ namespace D4Companion.ViewModels.Dialogs
             CloseCommand = new RelayCommand<ImportAffixPresetViewModel>(closeHandler);
             ExportAffixPresetCommand = new RelayCommand(ExportAffixPresetCommandExecute, CanExportAffixPresetCommandExecute);
             CopyShareCodeCommand = new RelayCommand(CopyShareCodeExecute, CanExportAffixPresetCommandExecute);
+            ExportNativeFilterCommand = new RelayCommand(ExportNativeFilterExecute, CanExportAffixPresetCommandExecute);
             ImportShareCodeCommand = new RelayCommand(ImportShareCodeExecute, () => !string.IsNullOrWhiteSpace(ShareCodeInput));
             ImportAffixPresetDoneCommand = new RelayCommand(ImportAffixPresetDoneExecute);
             RemoveAffixPresetNameCommand = new RelayCommand(RemoveAffixPresetNameExecute, CanRemoveAffixPresetNameExecute);
@@ -220,6 +221,7 @@ namespace D4Companion.ViewModels.Dialogs
         public ICommand CloseCommand { get; }
         public ICommand CopyShareCodeCommand { get; }
         public ICommand ExportAffixPresetCommand { get; }
+        public ICommand ExportNativeFilterCommand { get; }
         public ICommand ImportShareCodeCommand { get; }
         public ICommand ImportAffixPresetDoneCommand { get; }
         public ICommand MergeBuildsCommand { get; }
@@ -513,6 +515,7 @@ namespace D4Companion.ViewModels.Dialogs
                 {
                     ((RelayCommand)ExportAffixPresetCommand).NotifyCanExecuteChanged();
                     ((RelayCommand)CopyShareCodeCommand).NotifyCanExecuteChanged();
+                    ((RelayCommand)ExportNativeFilterCommand).NotifyCanExecuteChanged();
                     ((RelayCommand)RemoveAffixPresetNameCommand).NotifyCanExecuteChanged();
                 });
             }
@@ -690,6 +693,29 @@ namespace D4Companion.ViewModels.Dialogs
         // Start of Event handlers region
 
         #region Event handlers
+
+        private void ExportNativeFilterExecute()
+        {
+            if (SelectedAffixPreset == null || string.IsNullOrWhiteSpace(SelectedAffixPreset.Name))
+                return;
+
+            try
+            {
+                string filterJson = D4Companion.Services.NativeLootFilterExporter.ExportJson(
+                    SelectedAffixPreset,
+                    _affixManager,
+                    _settingsManager.Settings.JunkScreeningMinAffixMatches);
+                Clipboard.SetText(filterJson);
+                IsShareCodeError = false;
+                ShareCodeStatus = string.Format(TranslationSource.Instance["rsNativeFilterCopied"], SelectedAffixPreset.Name);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Could not export native loot filter.");
+                IsShareCodeError = true;
+                ShareCodeStatus = ex.Message;
+            }
+        }
 
         private void CopyShareCodeExecute()
         {
