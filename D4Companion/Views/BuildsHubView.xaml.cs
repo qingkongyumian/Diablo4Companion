@@ -1,0 +1,710 @@
+using CommunityToolkit.Mvvm.Messaging;
+using D4Companion.Constants;
+using D4Companion.Entities;
+using D4Companion.Helpers;
+using D4Companion.Interfaces;
+using D4Companion.Localization;
+using D4Companion.Messages;
+using D4Companion.Services;
+using MahApps.Metro.IconPacks;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Web.WebView2.Core;
+using System;
+using System.Collections.Generic;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Threading;
+
+namespace D4Companion.Views
+{
+    public partial class BuildsHubView : UserControl
+    {
+        private readonly IAffixManager? _affixManager;
+        private readonly ISettingsManager? _settingsManager;
+        private readonly IBuildsManagerD2Core? _buildsManagerD2Core;
+        private readonly IBuildsManagerD4Builds? _buildsManagerD4Builds;
+        private readonly IBuildsManagerInfinityBuilds? _buildsManagerInfinityBuilds;
+        private readonly IBuildsManagerMaxroll? _buildsManagerMaxroll;
+        private readonly IBuildsManagerMobalytics? _buildsManagerMobalytics;
+
+        private readonly List<CuratedBuildCardView> _allCards = new();
+        private readonly DispatcherTimer _toastTimer = new() { Interval = TimeSpan.FromSeconds(4) };
+
+        private bool _isChinese;
+        private bool _browserInitialized;
+        private bool _browserInitializing;
+        private string? _pendingUrl;
+        private DetectedCommunityBuild? _detectedBuild;
+        private DetectedCommunityBuild? _pendingDownload;
+
+        public BuildsHubView()
+        {
+            InitializeComponent();
+
+            if (DesignerProperties.GetIsInDesignMode(this))
+                return;
+
+            var services = App.Current.Services;
+            _affixManager = services.GetRequiredService<IAffixManager>();
+            _settingsManager = services.GetRequiredService<ISettingsManager>();
+            _buildsManagerD2Core = services.GetRequiredService<IBuildsManagerD2Core>();
+            _buildsManagerD4Builds = services.GetRequiredService<IBuildsManagerD4Builds>();
+            _buildsManagerInfinityBuilds = services.GetRequiredService<IBuildsManagerInfinityBuilds>();
+            _buildsManagerMaxroll = services.GetRequiredService<IBuildsManagerMaxroll>();
+            _buildsManagerMobalytics = services.GetRequiredService<IBuildsManagerMobalytics>();
+
+            _toastTimer.Tick += (_, _) =>
+            {
+                _toastTimer.Stop();
+                ImportToast.Visibility = Visibility.Collapsed;
+            };
+
+            WeakReferenceMessenger.Default.Register<ApplicationLoadedMessage>(this, (_, _) => Dispatcher.Invoke(LoadCuratedCatalog));
+            WeakReferenceMessenger.Default.Register<AffixLanguageChangedMessage>(this, (_, _) => Dispatcher.Invoke(LoadCuratedCatalog));
+            WeakReferenceMessenger.Default.Register<D2CoreBuildsLoadedMessage>(this, (_, _) => Dispatcher.Invoke(() => OnCommunityBuildsLoaded(CommunityBuildSource.D2Core)));
+            WeakReferenceMessenger.Default.Register<D4BuildsBuildsLoadedMessage>(this, (_, _) => Dispatcher.Invoke(() => OnCommunityBuildsLoaded(CommunityBuildSource.D4Builds)));
+            WeakReferenceMessenger.Default.Register<InfinityBuildsBuildsLoadedMessage>(this, (_, _) => Dispatcher.Invoke(() => OnCommunityBuildsLoaded(CommunityBuildSource.InfinityBuilds)));
+            WeakReferenceMessenger.Default.Register<MaxrollBuildsLoadedMessage>(this, (_, _) => Dispatcher.Invoke(() => OnCommunityBuildsLoaded(CommunityBuildSource.Maxroll)));
+            WeakReferenceMessenger.Default.Register<MobalyticsBuildsLoadedMessage>(this, (_, _) => Dispatcher.Invoke(() => OnCommunityBuildsLoaded(CommunityBuildSource.Mobalytics)));
+
+            Loaded += (_, _) =>
+            {
+                if (_allCards.Count == 0)
+                    LoadCuratedCatalog();
+            };
+        }
+
+        private static string Text(string key) => TranslationSource.Instance[key];
+
+        private void LoadCuratedCatalog()
+        {
+            if (_affixManager == null)
+                return;
+
+            _isChinese = TranslationSource.Instance.CurrentCulture?.TwoLetterISOLanguageName == "zh"
+                || (_settingsManager?.Settings.SelectedAppLanguage.StartsWith("zh", StringComparison.OrdinalIgnoreCase) ?? false);
+
+            string dataDir = Path.Combine(AppContext.BaseDirectory, "Data");
+            var entries = CuratedBuildsCatalog.Load(dataDir);
+            var guide = LootGuideCatalog.Load(dataDir, _isChinese)
+                .ToDictionary(e => e.Id, StringComparer.OrdinalIgnoreCase);
+
+            _allCards.Clear();
+            foreach (var entry in entries)
+            {
+                var uniqueRows = entry.CoreUniques.Select(id =>
+                {
+                    guide.TryGetValue($"Uniques:{id}", out var g);
+                    string name = g?.DisplayName ?? _affixManager.GetUniqueName(id);
+                    if (string.IsNullOrWhiteSpace(name)) name = id;
+                    string boss = g?.Boss?.GetName(_isChinese) ?? Text("rsLootFarmingGeneralDrop");
+                    return new CuratedItemLine(name, boss);
+                }).ToList();
+
+                var aspectRows = entry.CoreAspects.Select(a =>
+                {
+                    guide.TryGetValue($"Aspects:{a.Id}", out var g);
+                    string name = g?.DisplayName ?? _affixManager.GetAspectName(a.Id);
+                    if (string.IsNullOrWhiteSpace(name)) name = a.Id;
+                    string slot = GetSlotName(a.Slot);
+                    return new CuratedItemLine(name, string.IsNullOrWhiteSpace(slot) ? Text("rsLootChecklistCodex") : slot);
+                }).ToList();
+
+                var (className, iconPath, accentHex) = GetClassVisual(entry.ClassId);
+                var (tierBg, tierBorder, tierFg) = GetTierVisual(entry.Tier);
+                string sourceName = CommunityBuildUrlParser.GetPortal(entry.Source).GetName(_isChinese);
+                string tagsJoined = string.Join(" · ", entry.PlaystyleTags.Select(LocalizePlaystyle));
+                string meta = $"{className} · {tagsJoined} · {sourceName}";
+                string classAndTags = $"{className} · {tagsJoined}";
+
+                _allCards.Add(new CuratedBuildCardView(
+                    entry,
+                    entry.GetName(_isChinese),
+                    entry.GetSummary(_isChinese),
+                    entry.Tier,
+                    meta,
+                    classAndTags,
+                    iconPath,
+                    CreateFrozenBrush(accentHex),
+                    CreateFrozenBrush(tierBg),
+                    CreateFrozenBrush(tierBorder),
+                    CreateFrozenBrush(tierFg),
+                    uniqueRows,
+                    aspectRows));
+            }
+
+            ApplyCuratedFilters();
+            UpdateDetectedBanner(AddressBox?.Text);
+        }
+
+        private void ApplyCuratedFilters()
+        {
+            if (CuratedList == null)
+                return;
+
+            string query = (CuratedSearchBox?.Text ?? string.Empty).Trim();
+            string selectedClass = ClassFilterPanel?.Children.OfType<RadioButton>()
+                .FirstOrDefault(r => r.IsChecked == true)?.Tag as string ?? string.Empty;
+            string selectedPlaystyle = new[] { PlaystyleAll, PlaystyleSpeed, PlaystylePush, PlaystyleBoss, PlaystyleLeveling }
+                .FirstOrDefault(r => r?.IsChecked == true)?.Tag as string ?? string.Empty;
+
+            var filtered = _allCards.Where(card =>
+            {
+                if (!string.IsNullOrEmpty(selectedClass) &&
+                    !card.Entry.ClassId.Equals(selectedClass, StringComparison.OrdinalIgnoreCase))
+                    return false;
+
+                if (!string.IsNullOrEmpty(selectedPlaystyle) &&
+                    !card.Entry.PlaystyleTags.Any(t => t.Equals(selectedPlaystyle, StringComparison.OrdinalIgnoreCase)))
+                    return false;
+
+                if (!string.IsNullOrEmpty(query))
+                {
+                    string haystack = string.Concat(
+                        card.Title, " ", card.Summary, " ", card.MetaLine, " ",
+                        string.Join(" ", card.Uniques.Select(u => u.Name + " " + u.Source)), " ",
+                        string.Join(" ", card.Aspects.Select(a => a.Name)));
+                    if (!haystack.Contains(query, StringComparison.OrdinalIgnoreCase))
+                        return false;
+                }
+
+                return true;
+            }).ToList();
+
+            string? previousId = (CuratedList.SelectedItem as CuratedBuildCardView)?.Entry.Id;
+            CuratedList.ItemsSource = filtered;
+            CuratedList.SelectedItem = filtered.FirstOrDefault(c => c.Entry.Id == previousId) ?? filtered.FirstOrDefault();
+            CuratedCountBadge.Text = string.Format(Text("rsBuildsHubCuratedCount"), filtered.Count);
+        }
+
+        private void CuratedFilterChanged(object sender, RoutedEventArgs e)
+        {
+            ApplyCuratedFilters();
+        }
+
+        private void CuratedSelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (BuildDossier is { IsVisible: true } && e.AddedItems.Count > 0)
+                UiMotion.FadeDetail(BuildDossier);
+        }
+
+        private void ImportCuratedBuildClick(object sender, RoutedEventArgs e)
+        {
+            if (_affixManager == null || _settingsManager == null ||
+                CuratedList.SelectedItem is not CuratedBuildCardView card)
+                return;
+
+            var preset = CuratedBuildsCatalog.BuildPreset(card.Entry, _affixManager, _settingsManager, _isChinese);
+            _settingsManager.Settings.SelectedAffixPreset = preset.Name;
+            _settingsManager.SaveSettings();
+            _affixManager.AddAffixPreset(preset);
+            _affixManager.SaveLootChecklistProgress();
+
+            ShowToast(string.Format(Text("rsBuildsHubImportedToast"), preset.Name));
+        }
+
+        private void OpenCuratedInBrowserClick(object sender, RoutedEventArgs e)
+        {
+            if (CuratedList.SelectedItem is not CuratedBuildCardView card)
+                return;
+
+            SelectSitePortalRadio(card.Entry.Source);
+            HubTabs.SelectedItem = BrowserTab;
+            NavigateBrowser(card.Entry.BrowseUrl);
+        }
+
+        private async void HubTabsSelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (!ReferenceEquals(sender, e.OriginalSource))
+                return;
+
+            if (HubTabs.SelectedItem == BrowserTab)
+            {
+                await EnsureBrowserInitializedAsync();
+            }
+        }
+
+        private async Task EnsureBrowserInitializedAsync()
+        {
+            if (_browserInitialized || _browserInitializing)
+                return;
+
+            _browserInitializing = true;
+            try
+            {
+                BuildBrowser.Visibility = Visibility.Visible;
+                string startUrl = _pendingUrl ?? CommunityBuildUrlParser.GetPortal(CommunityBuildSource.D2Core).BrowseUrl;
+                AddressBox.Text = startUrl;
+
+                string userDataDir = Path.Combine(AppContext.BaseDirectory, "Config", "WebView2Cache");
+                Directory.CreateDirectory(userDataDir);
+                var env = await CoreWebView2Environment.CreateAsync(null, userDataDir);
+                await BuildBrowser.EnsureCoreWebView2Async(env);
+
+                BuildBrowser.CoreWebView2.Settings.AreDefaultContextMenusEnabled = true;
+                BuildBrowser.CoreWebView2.Settings.AreDevToolsEnabled = false;
+                BuildBrowser.CoreWebView2.Settings.IsStatusBarEnabled = false;
+
+                // Keep target="_blank" build cards inside the embedded browser!
+                BuildBrowser.CoreWebView2.NewWindowRequested += (_, args) =>
+                {
+                    if (!string.IsNullOrWhiteSpace(args.Uri))
+                    {
+                        args.Handled = true;
+                        BuildBrowser.CoreWebView2.Navigate(args.Uri);
+                    }
+                };
+
+                BuildBrowser.CoreWebView2.SourceChanged += (_, _) =>
+                {
+                    Dispatcher.Invoke(() =>
+                    {
+                        string currentUrl = BuildBrowser.CoreWebView2.Source ?? string.Empty;
+                        AddressBox.Text = currentUrl;
+                        UpdateNavButtons();
+                        UpdateDetectedBanner(currentUrl);
+                    });
+                };
+
+                BuildBrowser.CoreWebView2.NavigationCompleted += (_, _) =>
+                {
+                    Dispatcher.Invoke(() =>
+                    {
+                        string currentUrl = BuildBrowser.CoreWebView2.Source ?? string.Empty;
+                        AddressBox.Text = currentUrl;
+                        UpdateNavButtons();
+                        UpdateDetectedBanner(currentUrl);
+                    });
+                };
+
+                _browserInitialized = true;
+                BrowserPlaceholder.Visibility = Visibility.Collapsed;
+
+                string targetUrl = _pendingUrl ?? startUrl;
+                _pendingUrl = null;
+                NavigateBrowser(targetUrl);
+            }
+            catch (Exception ex)
+            {
+                BrowserPlaceholder.Visibility = Visibility.Visible;
+                BuildBrowser.Visibility = Visibility.Collapsed;
+                BrowserPlaceholderText.Text = string.Format(Text("rsBuildsHubWebViewUnavailable"), ex.Message);
+            }
+            finally
+            {
+                _browserInitializing = false;
+            }
+        }
+
+        private void NavigateBrowser(string url)
+        {
+            if (string.IsNullOrWhiteSpace(url))
+                return;
+
+            string normalized = url.Trim();
+            if (!normalized.StartsWith("http://", StringComparison.OrdinalIgnoreCase) &&
+                !normalized.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
+            {
+                normalized = "https://" + normalized;
+            }
+
+            AddressBox.Text = normalized;
+            UpdateDetectedBanner(normalized);
+
+            if (_browserInitialized && BuildBrowser.CoreWebView2 != null)
+            {
+                try
+                {
+                    BuildBrowser.CoreWebView2.Navigate(normalized);
+                }
+                catch (ArgumentException)
+                {
+                    // Ignore malformed user-typed URL
+                }
+            }
+            else
+            {
+                _pendingUrl = normalized;
+                _ = EnsureBrowserInitializedAsync();
+            }
+        }
+
+        private void SitePortalClick(object sender, RoutedEventArgs e)
+        {
+            CommunityBuildSource source = sender == SiteD4Builds ? CommunityBuildSource.D4Builds
+                : sender == SiteMaxroll ? CommunityBuildSource.Maxroll
+                : sender == SiteMobalytics ? CommunityBuildSource.Mobalytics
+                : sender == SiteInfinityBuilds ? CommunityBuildSource.InfinityBuilds
+                : CommunityBuildSource.D2Core;
+
+            NavigateBrowser(CommunityBuildUrlParser.GetPortal(source).BrowseUrl);
+        }
+
+        private void SelectSitePortalRadio(CommunityBuildSource source)
+        {
+            SiteD2Core.IsChecked = source == CommunityBuildSource.D2Core || source == CommunityBuildSource.Unknown;
+            SiteD4Builds.IsChecked = source == CommunityBuildSource.D4Builds;
+            SiteMaxroll.IsChecked = source == CommunityBuildSource.Maxroll;
+            SiteMobalytics.IsChecked = source == CommunityBuildSource.Mobalytics;
+            SiteInfinityBuilds.IsChecked = source == CommunityBuildSource.InfinityBuilds;
+        }
+
+        private void BrowserBackClick(object sender, RoutedEventArgs e)
+        {
+            if (_browserInitialized && BuildBrowser.CanGoBack)
+                BuildBrowser.GoBack();
+        }
+
+        private void BrowserForwardClick(object sender, RoutedEventArgs e)
+        {
+            if (_browserInitialized && BuildBrowser.CanGoForward)
+                BuildBrowser.GoForward();
+        }
+
+        private void BrowserReloadClick(object sender, RoutedEventArgs e)
+        {
+            if (_browserInitialized)
+                BuildBrowser.Reload();
+        }
+
+        private void BrowserOpenExternalClick(object sender, RoutedEventArgs e)
+        {
+            string url = AddressBox.Text.Trim();
+            if (string.IsNullOrWhiteSpace(url))
+                url = CommunityBuildUrlParser.GetPortal(CommunityBuildSource.D2Core).BrowseUrl;
+
+            try
+            {
+                Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
+            }
+            catch (Exception ex)
+            {
+                Trace.TraceWarning("Could not open external browser: {0}", ex.Message);
+            }
+        }
+
+        private void AddressBoxKeyDown(object sender, KeyEventArgs e)
+        {
+            if (e.Key == Key.Enter)
+            {
+                NavigateBrowser(AddressBox.Text);
+                e.Handled = true;
+            }
+        }
+
+        private void UpdateNavButtons()
+        {
+            NavBackBtn.IsEnabled = _browserInitialized && BuildBrowser.CanGoBack;
+            NavForwardBtn.IsEnabled = _browserInitialized && BuildBrowser.CanGoForward;
+        }
+
+        private void UpdateDetectedBanner(string? url)
+        {
+            if (DetectedBuildBanner == null || AutoImportButton == null || DetectedStatusText == null)
+                return;
+
+            _detectedBuild = CommunityBuildUrlParser.TryDetect(url);
+            if (_detectedBuild != null)
+            {
+                DetectedBuildBanner.BorderBrush = (Brush)FindResource("UiFocus");
+                DetectedIcon.Kind = PackIconMaterialKind.CheckDecagram;
+                DetectedIcon.Foreground = (Brush)FindResource("UiFocus");
+                DetectedStatusText.Foreground = (Brush)FindResource("UiInk");
+                DetectedStatusText.Text = string.Format(
+                    Text("rsBuildsHubDetectedReady"),
+                    _detectedBuild.SourceDisplayName(_isChinese),
+                    _detectedBuild.DisplayId);
+                AutoImportButton.IsEnabled = true;
+            }
+            else
+            {
+                DetectedBuildBanner.BorderBrush = (Brush)FindResource("UiBorder");
+                DetectedIcon.Kind = PackIconMaterialKind.CompassOutline;
+                DetectedIcon.Foreground = (Brush)FindResource("UiBronze");
+                DetectedStatusText.Foreground = (Brush)FindResource("UiMuted");
+                DetectedStatusText.Text = Text("rsBuildsHubDetectedHint");
+                AutoImportButton.IsEnabled = false;
+            }
+        }
+
+        private void AutoImportDetectedClick(object sender, RoutedEventArgs e)
+        {
+            if (_detectedBuild == null)
+                return;
+
+            var target = _detectedBuild;
+            _pendingDownload = target;
+            AutoImportButton.IsEnabled = false;
+            DetectedStatusText.Text = string.Format(
+                Text("rsBuildsHubDownloading"),
+                target.SourceDisplayName(_isChinese),
+                target.DisplayId);
+
+            Task.Run(() =>
+            {
+                switch (target.Source)
+                {
+                    case CommunityBuildSource.D2Core:
+                        _buildsManagerD2Core?.DownloadD2CoreBuild(target.ImportTarget);
+                        break;
+                    case CommunityBuildSource.D4Builds:
+                        _buildsManagerD4Builds?.DownloadD4BuildsBuild(target.ImportTarget);
+                        break;
+                    case CommunityBuildSource.InfinityBuilds:
+                        _buildsManagerInfinityBuilds?.DownloadInfinityBuildsBuild(target.ImportTarget);
+                        break;
+                    case CommunityBuildSource.Maxroll:
+                        _buildsManagerMaxroll?.DownloadMaxrollBuild(target.ImportTarget);
+                        break;
+                    case CommunityBuildSource.Mobalytics:
+                        _buildsManagerMobalytics?.DownloadMobalyticsBuild(target.ImportTarget);
+                        break;
+                }
+            });
+        }
+
+        private void OnCommunityBuildsLoaded(CommunityBuildSource source)
+        {
+            if (_pendingDownload == null || _pendingDownload.Source != source)
+                return;
+
+            var completed = _pendingDownload;
+            _pendingDownload = null;
+            UpdateDetectedBanner(AddressBox?.Text);
+
+            VariantsWrapPanel.Children.Clear();
+            string buildTitle = completed.DisplayId;
+            int count = 0;
+
+            switch (source)
+            {
+                case CommunityBuildSource.D2Core:
+                {
+                    var build = _buildsManagerD2Core?.D2CoreBuilds
+                        .FirstOrDefault(b => b.Id.Equals(completed.ImportTarget, StringComparison.OrdinalIgnoreCase));
+                    if (build != null)
+                    {
+                        buildTitle = string.IsNullOrWhiteSpace(build.Name) ? build.Id : build.Name;
+                        foreach (var variant in build.Data.Variants)
+                        {
+                            string presetName = $"{buildTitle} - {variant.Name}";
+                            AddVariantButton(variant.Name, () =>
+                            {
+                                _buildsManagerD2Core!.CreatePresetFromD2CoreBuild(build, variant.Name, presetName);
+                                ShowToast(string.Format(Text("rsBuildsHubImportedToast"), presetName));
+                            });
+                            count++;
+                        }
+                    }
+                    break;
+                }
+                case CommunityBuildSource.D4Builds:
+                {
+                    var build = _buildsManagerD4Builds?.D4BuildsBuilds
+                        .FirstOrDefault(b => b.Id.Equals(completed.ImportTarget, StringComparison.OrdinalIgnoreCase));
+                    if (build != null)
+                    {
+                        buildTitle = string.IsNullOrWhiteSpace(build.Name) ? build.Id : build.Name;
+                        foreach (var variant in build.Variants)
+                        {
+                            string presetName = $"{buildTitle} - {variant.Name}";
+                            AddVariantButton(variant.Name, () =>
+                            {
+                                _buildsManagerD4Builds!.CreatePresetFromD4BuildsBuild(variant, variant.Name, presetName);
+                                ShowToast(string.Format(Text("rsBuildsHubImportedToast"), presetName));
+                            });
+                            count++;
+                        }
+                    }
+                    break;
+                }
+                case CommunityBuildSource.InfinityBuilds:
+                {
+                    var build = _buildsManagerInfinityBuilds?.InfinityBuildsBuilds
+                        .FirstOrDefault(b => b.Url.Equals(completed.ImportTarget, StringComparison.OrdinalIgnoreCase))
+                        ?? _buildsManagerInfinityBuilds?.InfinityBuildsBuilds.LastOrDefault();
+                    if (build != null)
+                    {
+                        buildTitle = string.IsNullOrWhiteSpace(build.Name) ? build.Id : build.Name;
+                        foreach (var variant in build.Variants)
+                        {
+                            string presetName = $"{buildTitle} - {variant.Name}";
+                            AddVariantButton(variant.Name, () =>
+                            {
+                                _buildsManagerInfinityBuilds!.CreatePresetFromInfinityBuildsBuild(variant, variant.Name, presetName);
+                                ShowToast(string.Format(Text("rsBuildsHubImportedToast"), presetName));
+                            });
+                            count++;
+                        }
+                    }
+                    break;
+                }
+                case CommunityBuildSource.Maxroll:
+                {
+                    var build = _buildsManagerMaxroll?.MaxrollBuilds
+                        .FirstOrDefault(b => b.Id.Equals(completed.ImportTarget, StringComparison.OrdinalIgnoreCase));
+                    if (build != null)
+                    {
+                        buildTitle = string.IsNullOrWhiteSpace(build.Name) ? build.Id : build.Name;
+                        foreach (var profile in build.Data.Profiles)
+                        {
+                            string presetName = $"{buildTitle} - {profile.Name}";
+                            AddVariantButton(profile.Name, () =>
+                            {
+                                _buildsManagerMaxroll!.CreatePresetFromMaxrollBuild(build, profile.Name, presetName);
+                                ShowToast(string.Format(Text("rsBuildsHubImportedToast"), presetName));
+                            });
+                            count++;
+                        }
+                    }
+                    break;
+                }
+                case CommunityBuildSource.Mobalytics:
+                {
+                    var build = _buildsManagerMobalytics?.MobalyticsBuilds
+                        .FirstOrDefault(b => b.Url.Equals(completed.ImportTarget, StringComparison.OrdinalIgnoreCase))
+                        ?? _buildsManagerMobalytics?.MobalyticsBuilds.LastOrDefault();
+                    if (build != null)
+                    {
+                        buildTitle = string.IsNullOrWhiteSpace(build.Name) ? completed.DisplayId : build.Name;
+                        foreach (var variant in build.Variants)
+                        {
+                            string presetName = $"{buildTitle} - {variant.Name}";
+                            AddVariantButton(variant.Name, () =>
+                            {
+                                _buildsManagerMobalytics!.CreatePresetFromMobalyticsBuild(variant, variant.Name, presetName);
+                                ShowToast(string.Format(Text("rsBuildsHubImportedToast"), presetName));
+                            });
+                            count++;
+                        }
+                    }
+                    break;
+                }
+            }
+
+            if (count > 0)
+            {
+                VariantsDrawerTitle.Text = string.Format(Text("rsBuildsHubChooseVariant"), buildTitle, count);
+                DownloadedVariantsDrawer.Visibility = Visibility.Visible;
+            }
+            else
+            {
+                ShowToast(string.Format(Text("rsBuildsHubDownloadFinishedHint"), buildTitle));
+            }
+        }
+
+        private void AddVariantButton(string variantName, Action onClick)
+        {
+            var btn = new Button
+            {
+                Content = variantName,
+                Style = (Style)FindResource("UiButton"),
+                Margin = new Thickness(0, 0, 6, 6),
+                Padding = new Thickness(10, 4, 10, 4),
+                MinHeight = 28
+            };
+            btn.Click += (_, _) => onClick();
+            VariantsWrapPanel.Children.Add(btn);
+        }
+
+        private void CloseVariantsDrawerClick(object sender, RoutedEventArgs e)
+        {
+            DownloadedVariantsDrawer.Visibility = Visibility.Collapsed;
+        }
+
+        private void ShowToast(string message)
+        {
+            ImportToastText.Text = message;
+            ImportToast.Visibility = Visibility.Visible;
+            _toastTimer.Stop();
+            _toastTimer.Start();
+        }
+
+        private void CanFindBuilds(object sender, CanExecuteRoutedEventArgs e)
+        {
+            e.CanExecute = HubTabs.SelectedItem == CuratedTab && CuratedSearchBox.IsVisible;
+            e.Handled = true;
+        }
+
+        private void FindBuilds(object sender, ExecutedRoutedEventArgs e)
+        {
+            CuratedSearchBox.Focus();
+            CuratedSearchBox.SelectAll();
+            e.Handled = true;
+        }
+
+        private string LocalizePlaystyle(string tag) => tag switch
+        {
+            "速刷" => Text("rsBuildsHubPlaystyleSpeed"),
+            "冲层" => Text("rsBuildsHubPlaystylePush"),
+            "刷首领" => Text("rsBuildsHubPlaystyleBoss"),
+            "开荒" => Text("rsBuildsHubPlaystyleLeveling"),
+            _ => tag
+        };
+
+        private static string GetSlotName(string slot) => slot switch
+        {
+            ItemTypeConstants.Helm => Text("rsCapHelm"),
+            ItemTypeConstants.Chest => Text("rsCapChest"),
+            ItemTypeConstants.Gloves => Text("rsCapGloves"),
+            ItemTypeConstants.Pants => Text("rsCapPants"),
+            ItemTypeConstants.Boots => Text("rsCapBoots"),
+            ItemTypeConstants.Amulet => Text("rsCapAmulet"),
+            ItemTypeConstants.Ring => Text("rsCapRing"),
+            ItemTypeConstants.Weapon => Text("rsCapWeapon"),
+            ItemTypeConstants.Ranged => Text("rsCapRanged"),
+            ItemTypeConstants.Offhand => Text("rsCapOffhand"),
+            _ => slot
+        };
+
+        private static (string Name, string IconPath, string AccentHex) GetClassVisual(string classId) => classId switch
+        {
+            "barb" => (Text("rsCapBarbarian"), "/Images/class_icon_barb.png", "#D45542"),
+            "druid" => (Text("rsCapDruid"), "/Images/class_icon_druid.png", "#7FB356"),
+            "necro" => (Text("rsCapNecromancer"), "/Images/class_icon_necro.png", "#6BB8C9"),
+            "rogue" => (Text("rsCapRogue"), "/Images/class_icon_rogue.png", "#B070D6"),
+            "spiritborn" => (Text("rsCapSpiritborn"), "/Images/class_icon_spiritborn.png", "#4BC495"),
+            "paladin" => (Text("rsCapPaladin"), "/Images/class_icon_paladin.png", "#E8C460"),
+            "warlock" => (Text("rsCapWarlock"), "/Images/class_icon_warlock.png", "#D4558A"),
+            _ => (Text("rsCapSorcerer"), "/Images/class_icon_sorc.png", "#5C9BE6")
+        };
+
+        private static (string Bg, string Border, string Fg) GetTierVisual(string tier) => tier.ToUpperInvariant() switch
+        {
+            "S+" => ("#3D1013", "#D9B166", "#FFE09E"),
+            "S" => ("#2B2214", "#C29B57", "#F0D496"),
+            _ => ("#1E242E", "#5B6E8C", "#B8CBE6")
+        };
+
+        private static SolidColorBrush CreateFrozenBrush(string hex)
+        {
+            var brush = new SolidColorBrush((Color)ColorConverter.ConvertFromString(hex));
+            brush.Freeze();
+            return brush;
+        }
+
+        private sealed record CuratedItemLine(string Name, string Source);
+
+        private sealed record CuratedBuildCardView(
+            CuratedBuildEntry Entry,
+            string Title,
+            string Summary,
+            string Tier,
+            string MetaLine,
+            string ClassAndTags,
+            string ClassIconPath,
+            Brush ClassAccentBrush,
+            Brush TierBackground,
+            Brush TierBorder,
+            Brush TierForeground,
+            IReadOnlyList<CuratedItemLine> Uniques,
+            IReadOnlyList<CuratedItemLine> Aspects);
+    }
+}

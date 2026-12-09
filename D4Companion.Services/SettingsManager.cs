@@ -1,5 +1,6 @@
 ﻿using D4Companion.Entities;
 using D4Companion.Interfaces;
+using System.Globalization;
 using System.IO;
 using System.Text.Json;
 
@@ -51,6 +52,11 @@ namespace D4Companion.Services
             {
                 using FileStream stream = File.OpenRead(fileName);
                 _settings = JsonSerializer.Deserialize<SettingsD4>(stream) ?? new SettingsD4();
+            }
+            else if (CultureInfo.CurrentUICulture.TwoLetterISOLanguageName.Equals("zh", StringComparison.OrdinalIgnoreCase))
+            {
+                _settings.SelectedAppLanguage = "zh-CN";
+                _settings.SelectedAffixLanguage = "zhCN";
             }
 
             SaveSettings();

@@ -1,0 +1,209 @@
+{
+  "version": "s16-v1",
+  "builds": [
+    {
+      "id": "sorc-lightning-spear",
+      "classId": "sorc",
+      "tier": "S+",
+      "nameZh": "闪电矛 · 极速清图",
+      "nameEn": "Lightning Spear Speedfarm",
+      "playstyleTags": ["速刷", "冲层", "刷首领"],
+      "summaryZh": "围绕分裂能量威能与风暴利角之击构建全屏连锁闪电，兼顾高频冷却与高暴击倍率，适合速刷梦魇地下城与深坑冲层。",
+      "summaryEn": "Screen-wide chain lightning built around Splintering Energy and Strike of Stormhorn for rapid speedfarming and Pit pushing.",
+      "sourceSite": "D2Core",
+      "browseUrl": "https://www.d2core.com/d4/builds",
+      "coreUniques": [
+        "1HFocus_Unique_Sorc_100",
+        "Ring_Unique_Sorc_102",
+        "Chest_Unique_Sorc_100_x2",
+        "Helm_Unique_Generic_002"
+      ],
+      "coreAspects": [
+        { "id": "legendary_sorc_121_x2", "slot": "amulet" },
+        { "id": "legendary_sorc_124_x2", "slot": "gloves" },
+        { "id": "legendary_generic_063", "slot": "ring" },
+        { "id": "S05_BSK_Sorcerer_002_x2", "slot": "boots" }
+      ]
+    },
+    {
+      "id": "sorc-hydra-burn",
+      "classId": "sorc",
+      "tier": "S",
+      "nameZh": "多头蛇 · 烈焰法妖",
+      "nameEn": "Ophidian Hydra Burn",
+      "playstyleTags": ["开荒", "刷首领"],
+      "summaryZh": "以蝮蛇法妖之牙为核心，脱手召唤多头蛇持续灼烧首领，操作安逸、装备成型平滑，非常适合赛季开荒与单刷巢穴首领。",
+      "summaryEn": "Relaxed boss-melter centered on Ophidian Iris with smooth progression from leveling into endgame lair bosses.",
+      "sourceSite": "Maxroll",
+      "browseUrl": "https://maxroll.gg/d4/build-guides",
+      "coreUniques": [
+        "1HDagger_Unique_Sorc_100_x2",
+        "Helm_Unique_Sorc_100",
+        "2HStaff_Unique_Sorc_002"
+      ],
+      "coreAspects": [
+        { "id": "legendary_sorc_101_x2", "slot": "amulet" },
+        { "id": "legendary_sorc_127", "slot": "ring" },
+        { "id": "legendary_sorc_128", "slot": "gloves" }
+      ]
+    },
+    {
+      "id": "barb-mighty-throw",
+      "classId": "barb",
+      "tier": "S+",
+      "nameZh": "野蛮人 · 威猛投掷压制",
+      "nameEn": "Mighty Throw Overpower",
+      "playstyleTags": ["冲层", "刷首领"],
+      "summaryZh": "利用丑陋私生子之盔与拉玛兰迪的杰作放大怒气与压制爆发，配合先祖回响打出高额单体与群体爆发。",
+      "summaryEn": "High-burst Overpower weapon-swap Barbarian anchored by Ugly Bastard Helm and Ramaladni's Magnum Opus.",
+      "sourceSite": "D4Builds",
+      "browseUrl": "https://d4builds.gg/",
+      "coreUniques": [
+        "1HSword_Unique_Barb_101",
+        "Helm_Unique_Barb_101_x2",
+        "2HSword_Unique_Barb_002_x2",
+        "Pants_Unique_Barb_100_x2"
+      ],
+      "coreAspects": [
+        { "id": "legendary_barb_041", "slot": "amulet" },
+        { "id": "legendary_barb_014", "slot": "gloves" },
+        { "id": "legendary_barb_111", "slot": "ring" }
+      ]
+    },
+    {
+      "id": "druid-stormclaw-wolf",
+      "classId": "druid",
+      "tier": "S",
+      "nameZh": "德鲁伊 · 恐狼风暴利爪",
+      "nameEn": "Dire Wolf Stormclaw",
+      "playstyleTags": ["速刷", "开荒"],
+      "summaryZh": "依托巫婆巨杖与伊菲的恐狼图腾高频触发风暴技能，移速快、生存稳，割草地狱狂潮与噩梦地下城手感极佳。",
+      "summaryEn": "Fast-paced werewolf melee caster combining Greatstaff of the Crone and Dire Wolf synergy for effortless farming.",
+      "sourceSite": "D2Core",
+      "browseUrl": "https://www.d2core.com/d4/builds",
+      "coreUniques": [
+        "2HStaff_Unique_Druid_001",
+        "1HTotem_Unique_Druid_01_x2",
+        "Amulet_Unique_Druid_101",
+        "Chest_Unique_Druid_002"
+      ],
+      "coreAspects": [
+        { "id": "legendary_druid_074_x2", "slot": "amulet" },
+        { "id": "legendary_generic_063", "slot": "ring" }
+      ]
+    },
+    {
+      "id": "necro-blood-wave",
+      "classId": "necro",
+      "tier": "S+",
+      "nameZh": "死灵法师 · 凯希米血浪",
+      "nameEn": "Kessime's Blood Wave",
+      "playstyleTags": ["冲层", "刷首领"],
+      "summaryZh": "以凯希米的传承为核心构建双血浪压制清场，搭配漆黑之河与亵渎天性魂戒自动触发尸体联动，深坑冲层常青树。",
+      "summaryEn": "Meta Pit-pushing Blood Wave Necromancer centered on Kessime's Legacy and automated corpse generation.",
+      "sourceSite": "Maxroll",
+      "browseUrl": "https://maxroll.gg/d4/build-guides",
+      "coreUniques": [
+        "Pants_Unique_Necro_101",
+        "1HScythe_Unique_Necro_100",
+        "Gloves_Unique_Necro_100",
+        "Ring_Unique_Necro_101"
+      ],
+      "coreAspects": [
+        { "id": "legendary_necro_053", "slot": "amulet" },
+        { "id": "legendary_necro_067_x2", "slot": "chest" },
+        { "id": "legendary_necro_133", "slot": "ring" }
+      ]
+    },
+    {
+      "id": "rogue-rain-of-arrows",
+      "classId": "rogue",
+      "tier": "S",
+      "nameZh": "游侠 · 哈坎箭雨全屏",
+      "nameEn": "Word of Hakan Rain of Arrows",
+      "playstyleTags": ["速刷", "冲层"],
+      "summaryZh": "依靠哈坎的口谕赋予箭雨全灌注效果，搭配猎天者与定罪快速刷新终极技冷却，刷图爆发与视觉爽感拉满。",
+      "summaryEn": "All-imbuement Rain of Arrows Rogue combining Word of Hakan, Skyhunter, and Condemnation for rapid resets.",
+      "sourceSite": "Mobalytics",
+      "browseUrl": "https://mobalytics.gg/diablo-4/builds",
+      "coreUniques": [
+        "Amulet_Unique_Rogue_100",
+        "2HBow_Unique_Rogue_001",
+        "1HDagger_Unique_Rogue_001",
+        "Chest_Unique_Rogue_100"
+      ],
+      "coreAspects": [
+        { "id": "legendary_rogue_020", "slot": "gloves" },
+        { "id": "legendary_rogue_153_x2", "slot": "ring" }
+      ]
+    },
+    {
+      "id": "spiritborn-quill-volley",
+      "classId": "spiritborn",
+      "tier": "S+",
+      "nameZh": "灵巫 · 飞羽齐射无限精力",
+      "nameEn": "Kepeleke Quill Volley",
+      "playstyleTags": ["速刷", "冲层", "刷首领"],
+      "summaryZh": "科佩莱克之杖 + 午夜骄阳之戒构建满精力必暴与高速回能闭环，配合万翎归羽威能兼顾顶级清图速度与秒杀首领能力。",
+      "summaryEn": "Signature Rod of Kepeleke + Ring of the Midnight Sun engine delivering guaranteed crits and relentless speed.",
+      "sourceSite": "D2Core",
+      "browseUrl": "https://www.d2core.com/d4/builds",
+      "coreUniques": [
+        "Quarterstaff_Unique_Spiritborn_016_x1",
+        "Ring_Unique_Spiritborn_006_x1",
+        "Helm_Unique_Spiritborn_009_x1",
+        "Pants_Unique_Spiritborn_015_x1"
+      ],
+      "coreAspects": [
+        { "id": "legendary_spiritborn_015_x1", "slot": "amulet" },
+        { "id": "legendary_spiritborn_026_x1", "slot": "gloves" },
+        { "id": "legendary_spiritborn_005_x1", "slot": "ring" }
+      ]
+    },
+    {
+      "id": "paladin-arbiter-light",
+      "classId": "paladin",
+      "tier": "S",
+      "nameZh": "圣骑士 · 圣光仲裁盾击",
+      "nameEn": "Arbiter of Light Paladin",
+      "playstyleTags": ["开荒", "冲层"],
+      "summaryZh": "以圣光非难与大教堂圣歌联动格挡与神圣伤害增幅，高护甲高格挡容错极高，轻松推进高阶秘境与终局首领。",
+      "summaryEn": "Resilient Holy block-scaling Paladin pairing Light's Rebuke with Cathedral's Hymn for steady high-tier pushing.",
+      "sourceSite": "InfinityBuilds",
+      "browseUrl": "https://infinitybuilds.gg/en/builds",
+      "coreUniques": [
+        "1HFlail_Unique_Paladin_003",
+        "1HShield_Unique_Paladin_005",
+        "Amulet_Unique_Paladin_002",
+        "Boots_Unique_Paladin_001"
+      ],
+      "coreAspects": [
+        { "id": "legendary_paladin_071", "slot": "amulet" },
+        { "id": "legendary_paladin_033", "slot": "gloves" },
+        { "id": "legendary_paladin_020", "slot": "ring" }
+      ]
+    },
+    {
+      "id": "warlock-ritual-nightmare",
+      "classId": "warlock",
+      "tier": "S+",
+      "nameZh": "术士 · 三神教仪祭噩梦",
+      "nameEn": "Triune Ritual Nightmare Warlock",
+      "playstyleTags": ["速刷", "冲层", "刷首领"],
+      "summaryZh": "三神教杖锤与三重编织噩梦叠加持续仪祭爆发，配合丰饶符印提供充沛资源循环，全场景表现均衡强势。",
+      "summaryEn": "High-synergy ritual caster combining Triune staff-mace and Nightmare weaves for devastating sustained damage.",
+      "sourceSite": "D2Core",
+      "browseUrl": "https://www.d2core.com/d4/builds",
+      "coreUniques": [
+        "2HMace_Unique_Warlock_001",
+        "Gloves_Unique_Warlock_003",
+        "Ring_Unique_Warlock_005",
+        "Pants_Unique_Warlock_001"
+      ],
+      "coreAspects": [
+        { "id": "legendary_warlock_036_x2", "slot": "amulet" },
+        { "id": "legendary_warlock_006_x2", "slot": "ring" }
+      ]
+    }
+  ]
+}

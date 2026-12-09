@@ -698,7 +698,7 @@
 
             <Border Grid.Column="2" Style="{StaticResource UiWorkspacePanel}">
                 <Grid>
-                    <DockPanel Visibility="{Binding IsAffixPresetSelected, Converter={StaticResource Visible}}">
+                    <DockPanel>
                         <Border DockPanel.Dock="Top" Style="{StaticResource UiWorkspaceHeader}">
                             <DockPanel>
                                 <Button DockPanel.Dock="Right" Content="{loc:LocExtension rsWorkspaceTrackingSettings}" MinHeight="26" Padding="6,3"
@@ -733,6 +733,12 @@
                                         Visibility="{Binding IsClassTabActive, Converter={StaticResource Visible}}" />
                                 <TextBlock Text="{loc:LocExtension rsWorkspaceCatalog}" Style="{StaticResource UiHeading}" FontSize="16" VerticalAlignment="Center" />
                             </DockPanel>
+                        </Border>
+                        <Border DockPanel.Dock="Top" Margin="10,8,10,0" Padding="10,7" CornerRadius="2"
+                                Background="{StaticResource UiInset}" BorderBrush="{StaticResource UiBronze}" BorderThickness="2,0,0,0"
+                                Visibility="{Binding IsNoAffixPresetSelected, Converter={StaticResource Visible}}">
+                            <TextBlock Text="{loc:LocExtension rsLootChecklistNoPreset}" Foreground="{StaticResource UiInk}"
+                                       FontSize="12.5" TextWrapping="Wrap" />
                         </Border>
                         <Grid DockPanel.Dock="Top" Margin="10,8,10,6">
                             <TextBox x:Name="TextBoxFilterAffix" MinHeight="34" Padding="34,5,54,5"
@@ -904,8 +910,6 @@
                             </TabItem>
                         </TabControl>
                     </DockPanel>
-                    <TextBlock Style="{StaticResource UiWorkspaceEmpty}" Text="{loc:LocExtension rsLootChecklistNoPreset}"
-                               Tag="{Binding IsAffixPresetSelected}" />
                 </Grid>
             </Border>
         </Grid>

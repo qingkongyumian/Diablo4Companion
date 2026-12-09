@@ -175,6 +175,10 @@
                      Tag="{StaticResource UiGlyphWorkbench}">
                 <local:AffixView />
             </TabItem>
+            <TabItem x:Name="BuildsHubSection" Header="{loc:LocExtension rsCapBuildsHub}" Style="{StaticResource UiRailNavTab}"
+                     Tag="{StaticResource UiGlyphBuildsHub}">
+                <local:BuildsHubView />
+            </TabItem>
             <TabItem Header="{loc:LocExtension rsCapDashboard}" Style="{StaticResource UiRailNavTab}"
                      Tag="{StaticResource UiGlyphDashboard}">
                 <local:DashboardView />

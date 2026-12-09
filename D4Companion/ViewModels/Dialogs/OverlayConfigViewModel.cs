@@ -57,6 +57,42 @@ namespace D4Companion.ViewModels.Dialogs
         public ObservableCollection<string> OverlayMarkerModes { get => _overlayMarkerModes; set => _overlayMarkerModes = value; }
         public ObservableCollection<string> SigilDisplayModes { get => _sigilDisplayModes; set => _sigilDisplayModes = value; }
 
+        public bool IsAdaptiveCaptureEnabled
+        {
+            get => _settingsManager.Settings.IsAdaptiveCaptureEnabled;
+            set
+            {
+                _settingsManager.Settings.IsAdaptiveCaptureEnabled = value;
+                OnPropertyChanged(nameof(IsAdaptiveCaptureEnabled));
+
+                _settingsManager.SaveSettings();
+            }
+        }
+
+        public bool IsFrameDeduplicationEnabled
+        {
+            get => _settingsManager.Settings.IsFrameDeduplicationEnabled;
+            set
+            {
+                _settingsManager.Settings.IsFrameDeduplicationEnabled = value;
+                OnPropertyChanged(nameof(IsFrameDeduplicationEnabled));
+
+                _settingsManager.SaveSettings();
+            }
+        }
+
+        public int OcrLowConfidenceThreshold
+        {
+            get => _settingsManager.Settings.OcrLowConfidenceThreshold;
+            set
+            {
+                _settingsManager.Settings.OcrLowConfidenceThreshold = value;
+                OnPropertyChanged(nameof(OcrLowConfidenceThreshold));
+
+                _settingsManager.SaveSettings();
+            }
+        }
+
         public bool IsAspectDetectionEnabled
         {
             get => _settingsManager.Settings.IsAspectDetectionEnabled;

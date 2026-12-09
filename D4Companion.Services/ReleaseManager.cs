@@ -74,7 +74,7 @@ namespace D4Companion.Services
                     _logger.LogInformation($"Updating release info from: {Repository}");
 
                     string json = await _httpClientHandler.GetRequest(Repository);
-                    if (!string.IsNullOrWhiteSpace(json) && !json.StartsWith("<!DOCTYPE html>"))
+                    if (!string.IsNullOrWhiteSpace(json) && json.TrimStart().StartsWith("[", StringComparison.Ordinal))
                     {
                         Releases.Clear();
                         Releases = JsonSerializer.Deserialize<List<Release>>(json) ?? new List<Release>();

@@ -392,7 +392,7 @@
     <value>Local</value>
   </data>
   <data name="rsCapMaxroll" xml:space="preserve">
-    <value>🌐 Maxroll</value>
+    <value>Maxroll</value>
   </data>
   <data name="rsCapAffix" xml:space="preserve">
     <value>Affix</value>
@@ -437,7 +437,7 @@
     <value>Using a blacklist allows you to add all sigil affixes you do not want.</value>
   </data>
   <data name="rsCapD4Builds" xml:space="preserve">
-    <value>🌐 D4Builds</value>
+    <value>D4Builds</value>
   </data>
   <data name="rsTooltipAddD4BuildsBuild" xml:space="preserve">
     <value>Add D4Builds Build</value>
@@ -578,7 +578,7 @@
     <value>Toggle the controller mode on/off.</value>
   </data>
   <data name="rsCapMobalytics" xml:space="preserve">
-    <value>🌐 Mobalytics</value>
+    <value>Mobalytics</value>
   </data>
   <data name="rsTooltipAddMobalyticsBuild" xml:space="preserve">
     <value>Add Mobalytics Build.</value>
@@ -923,7 +923,7 @@
     <value>Paladin</value>
   </data>
   <data name="rsCapD2Core" xml:space="preserve">
-    <value>🌐 D2Core</value>
+    <value>D2Core</value>
   </data>
   <data name="rsTooltipD2CoreWeb" xml:space="preserve">
     <value>Visit D2Core.com</value>
@@ -968,7 +968,7 @@
     <value>Type Area Offset (Right):</value>
   </data>
   <data name="rsCapInfinityBuilds" xml:space="preserve">
-    <value>🌐 InfinityBuilds</value>
+    <value>InfinityBuilds</value>
   </data>
   <data name="rsTooltipInfinityBuildsWeb" xml:space="preserve">
     <value>Visit InfinityBuilds.gg</value>
@@ -1440,5 +1440,134 @@
   </data>
   <data name="rsHotkeyRecordHelp" xml:space="preserve">
     <value>Press the combination in the recording field or choose the keys below. Tab moves between controls. Esc cancels.</value>
+  </data>
+  <data name="rsCapAdaptiveCapture" xml:space="preserve">
+    <value>Adaptive capture throttling</value>
+  </data>
+  <data name="rsTooltipAdaptiveCapture" xml:space="preserve">
+    <value>Automatically lowers capture frequency when the tooltip stays static, and restores full speed immediately on mouse movement.</value>
+  </data>
+  <data name="rsCapFrameDeduplication" xml:space="preserve">
+    <value>OCR frame deduplication</value>
+  </data>
+  <data name="rsTooltipFrameDeduplication" xml:space="preserve">
+    <value>Skips redundant tooltip localization and OCR when consecutive captured frames are identical.</value>
+  </data>
+  <data name="rsCapOcrLowConfidenceThreshold" xml:space="preserve">
+    <value>OCR low-confidence threshold</value>
+  </data>
+  <data name="rsTooltipOcrLowConfidenceThreshold" xml:space="preserve">
+    <value>Affixes matched below this similarity score (50-100) are highlighted in amber on the overlay for manual verification.</value>
+  </data>
+  <data name="rsCapBuildsHub" xml:space="preserve">
+    <value>Builds Hub</value>
+  </data>
+  <data name="rsBuildsHubSubtitle" xml:space="preserve">
+    <value>Browse curated meta builds offline or explore D2Core, D4Builds, Maxroll, Mobalytics, and InfinityBuilds right inside Companion.</value>
+  </data>
+  <data name="rsBuildsHubCuratedTab" xml:space="preserve">
+    <value>Curated Meta Builds</value>
+  </data>
+  <data name="rsBuildsHubBrowserTab" xml:space="preserve">
+    <value>In-App Site Browser</value>
+  </data>
+  <data name="rsBuildsHubCuratedListTitle" xml:space="preserve">
+    <value>Season Meta Picks</value>
+  </data>
+  <data name="rsBuildsHubCuratedCount" xml:space="preserve">
+    <value>{0} builds</value>
+  </data>
+  <data name="rsBuildsHubSearchHint" xml:space="preserve">
+    <value>Search build, class, unique, boss, or aspect...</value>
+  </data>
+  <data name="rsBuildsHubPlaystyleAll" xml:space="preserve">
+    <value>All</value>
+  </data>
+  <data name="rsBuildsHubPlaystyleSpeed" xml:space="preserve">
+    <value>Speedfarm</value>
+  </data>
+  <data name="rsBuildsHubPlaystylePush" xml:space="preserve">
+    <value>Pit Push</value>
+  </data>
+  <data name="rsBuildsHubPlaystyleBoss" xml:space="preserve">
+    <value>Bossing</value>
+  </data>
+  <data name="rsBuildsHubPlaystyleLeveling" xml:space="preserve">
+    <value>Leveling</value>
+  </data>
+  <data name="rsBuildsHubCoreUniques" xml:space="preserve">
+    <value>Core Uniques &amp; Boss Drop Sources</value>
+  </data>
+  <data name="rsBuildsHubCoreAspects" xml:space="preserve">
+    <value>Core Aspects</value>
+  </data>
+  <data name="rsBuildsHubImportCurated" xml:space="preserve">
+    <value>One-Click Import as Preset</value>
+  </data>
+  <data name="rsBuildsHubOpenInBrowser" xml:space="preserve">
+    <value>Browse Source Site In-App</value>
+  </data>
+  <data name="rsBuildsHubImportedToast" xml:space="preserve">
+    <value>Imported preset: {0}</value>
+  </data>
+  <data name="rsBuildsHubBack" xml:space="preserve">
+    <value>Back</value>
+  </data>
+  <data name="rsBuildsHubForward" xml:space="preserve">
+    <value>Forward</value>
+  </data>
+  <data name="rsBuildsHubReload" xml:space="preserve">
+    <value>Reload</value>
+  </data>
+  <data name="rsBuildsHubOpenExternal" xml:space="preserve">
+    <value>Open in external browser</value>
+  </data>
+  <data name="rsBuildsHubAddressBar" xml:space="preserve">
+    <value>Build website URL</value>
+  </data>
+  <data name="rsBuildsHubAutoImport" xml:space="preserve">
+    <value>Download &amp; Import Build</value>
+  </data>
+  <data name="rsBuildsHubDetectedReady" xml:space="preserve">
+    <value>Detected {0} build ({1}) — click to download and import directly.</value>
+  </data>
+  <data name="rsBuildsHubDetectedHint" xml:space="preserve">
+    <value>Browse any build site below; when you open a build planner page, the import button activates automatically.</value>
+  </data>
+  <data name="rsBuildsHubDownloading" xml:space="preserve">
+    <value>Downloading {0} build ({1})...</value>
+  </data>
+  <data name="rsBuildsHubChooseVariant" xml:space="preserve">
+    <value>Downloaded “{0}” ({1} variants) — click a variant below to add it as a preset:</value>
+  </data>
+  <data name="rsBuildsHubDownloadFinishedHint" xml:space="preserve">
+    <value>Finished fetching “{0}”. Check Imported Builds if no variants appeared.</value>
+  </data>
+  <data name="rsBuildsHubBrowserLoading" xml:space="preserve">
+    <value>Initializing embedded WebView2 browser...</value>
+  </data>
+  <data name="rsBuildsHubWebViewUnavailable" xml:space="preserve">
+    <value>Embedded browser could not start ({0}). You can still use Curated Meta Builds or open links in your external browser.</value>
+  </data>
+  <data name="rsImportUrlLabel" xml:space="preserve">
+    <value>Build URL / ID</value>
+  </data>
+  <data name="rsImportParsedIdLabel" xml:space="preserve">
+    <value>Parsed ID</value>
+  </data>
+  <data name="rsImportSavedPresetsLabel" xml:space="preserve">
+    <value>Saved presets</value>
+  </data>
+  <data name="rsImportDownloadedBuildsHeader" xml:space="preserve">
+    <value>Downloaded builds</value>
+  </data>
+  <data name="rsImportVariantsHeader" xml:space="preserve">
+    <value>Available variants</value>
+  </data>
+  <data name="rsImportEmptyDownloaded" xml:space="preserve">
+    <value>Paste a build URL above and click + to download it, or browse directly in the Builds Hub tab.</value>
+  </data>
+  <data name="rsImportEmptyVariants" xml:space="preserve">
+    <value>Select a downloaded build on the left to choose a variant to add as a preset.</value>
   </data>
 </root>

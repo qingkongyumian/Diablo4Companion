@@ -913,10 +913,24 @@ namespace D4Companion.Services
             _affixPresets.Clear();
 
             string fileName = "Config/AffixPresets-v2.json";
-            if (File.Exists(fileName))
+            bool isFirstRun = !File.Exists(fileName);
+            if (!isFirstRun)
             {
                 using FileStream stream = File.OpenRead(fileName);
                 _affixPresets = JsonSerializer.Deserialize<List<AffixPreset>>(stream) ?? new List<AffixPreset>();
+            }
+            else
+            {
+                var starter = CreateFirstRunStarterPreset();
+                if (starter != null)
+                {
+                    _affixPresets.Add(starter);
+                    if (string.IsNullOrWhiteSpace(_settingsManager.Settings.SelectedAffixPreset))
+                    {
+                        _settingsManager.Settings.SelectedAffixPreset = starter.Name;
+                        _settingsManager.SaveSettings();
+                    }
+                }
             }
 
             if (File.Exists(LootChecklistProgressFile))
@@ -924,11 +938,36 @@ namespace D4Companion.Services
                 try
                 {
                     using var stream = File.OpenRead(LootChecklistProgressFile);
-                    var progress = JsonSerializer.Deserialize<Dictionary<Guid, List<string>?>>(stream);
-                    foreach (var preset in _affixPresets)
+                    using var document = JsonDocument.Parse(stream);
+                    if (document.RootElement.ValueKind == JsonValueKind.Object)
                     {
-                        if (preset.LootChecklistId is Guid id && progress != null && progress.TryGetValue(id, out var acquired))
-                            preset.AcquiredLootTargets = acquired;
+                        var progress = new Dictionary<Guid, (List<string>? Acquired, List<string>? Pinned)>();
+                        foreach (var property in document.RootElement.EnumerateObject())
+                        {
+                            if (!Guid.TryParse(property.Name, out var id))
+                                continue;
+
+                            if (property.Value.ValueKind == JsonValueKind.Array)
+                            {
+                                var acquired = JsonSerializer.Deserialize<List<string>>(property.Value.GetRawText());
+                                progress[id] = (acquired, null);
+                            }
+                            else if (property.Value.ValueKind == JsonValueKind.Object)
+                            {
+                                var entry = JsonSerializer.Deserialize<LootChecklistProgressEntry>(property.Value.GetRawText());
+                                if (entry != null)
+                                    progress[id] = (entry.Acquired, entry.Pinned);
+                            }
+                        }
+
+                        foreach (var preset in _affixPresets)
+                        {
+                            if (preset.LootChecklistId is Guid id && progress.TryGetValue(id, out var entry))
+                            {
+                                preset.AcquiredLootTargets = entry.Acquired;
+                                preset.PinnedFarmingTargets = entry.Pinned;
+                            }
+                        }
                     }
                 }
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
@@ -944,6 +983,70 @@ namespace D4Companion.Services
             });
 
             SaveAffixPresets();
+            if (isFirstRun && _affixPresets.Any(preset => preset.PinnedFarmingTargets is { Count: > 0 }))
+            {
+                SaveLootChecklistProgress();
+            }
+        }
+
+        private AffixPreset? CreateFirstRunStarterPreset()
+        {
+            bool isChinese = _settingsManager.Settings.SelectedAppLanguage.StartsWith("zh", StringComparison.OrdinalIgnoreCase)
+                || _settingsManager.Settings.SelectedAffixLanguage.StartsWith("zh", StringComparison.OrdinalIgnoreCase);
+
+            var starter = new AffixPreset
+            {
+                Name = isChinese ? "默认配装 · 巫师示例" : "Starter · Sorcerer",
+                LootChecklistId = Guid.NewGuid()
+            };
+
+            string[] starterUniqueIds =
+            {
+                "1HFocus_Unique_Sorc_100",
+                "Ring_Unique_Sorc_102",
+                "Chest_Unique_Sorc_100_x2",
+                "Helm_Unique_Generic_002"
+            };
+            foreach (string id in starterUniqueIds)
+            {
+                if (_uniques.Any(u => u.IdName.Equals(id, StringComparison.Ordinal)))
+                {
+                    starter.ItemUniques.Add(new ItemAffix
+                    {
+                        Id = id,
+                        Color = _settingsManager.Settings.DefaultColorUniques
+                    });
+                }
+            }
+
+            (string Id, string Slot)[] starterAspects =
+            {
+                ("legendary_sorc_121_x2", Constants.ItemTypeConstants.Amulet),
+                ("legendary_sorc_124_x2", Constants.ItemTypeConstants.Gloves),
+                ("legendary_generic_063", Constants.ItemTypeConstants.Ring)
+            };
+            foreach (var (id, slot) in starterAspects)
+            {
+                if (_aspects.Any(a => a.IdName.Equals(id, StringComparison.Ordinal)))
+                {
+                    starter.ItemAspects.Add(new ItemAffix
+                    {
+                        Id = id,
+                        Type = slot,
+                        Color = _settingsManager.Settings.DefaultColorAspects
+                    });
+                }
+            }
+
+            if (starter.ItemUniques.Count > 0)
+            {
+                starter.PinnedFarmingTargets = starter.ItemUniques
+                    .Take(3)
+                    .Select(u => $"Uniques:{u.Id}")
+                    .ToList();
+            }
+
+            return starter;
         }
 
         private void ValidateAffixPresets()
@@ -1085,9 +1188,13 @@ namespace D4Companion.Services
         public void SaveLootChecklistProgress()
         {
             var progress = _affixPresets.Where(preset => preset.LootChecklistId.HasValue)
-                .ToDictionary(preset => preset.LootChecklistId!.Value, preset => preset.AcquiredLootTargets);
+                .ToDictionary(
+                    preset => preset.LootChecklistId!.Value,
+                    preset => new LootChecklistProgressEntry(preset.AcquiredLootTargets, preset.PinnedFarmingTargets));
             SaveJson(LootChecklistProgressFile, progress);
         }
+
+        private sealed record LootChecklistProgressEntry(List<string>? Acquired, List<string>? Pinned);
 
         private static void SaveJson<T>(string fileName, T value, bool writeIndented = false)
         {

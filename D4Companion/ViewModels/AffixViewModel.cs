@@ -106,13 +106,13 @@ namespace D4Companion.ViewModels
             RemoveSigilCommand = new RelayCommand<ItemAffix>(RemoveSigilExecute);
             RemoveUniqueCommand = new RelayCommand<ItemAffix>(RemoveUniqueExecute);
             RemoveRuneCommand = new RelayCommand<ItemAffix>(RemoveRuneExecute);
-            SetAffixCommand = new RelayCommand<AffixInfoWanted>(SetAffixExecute);
+            SetAffixCommand = new RelayCommand<AffixInfoWanted>(SetAffixExecute, _ => IsAffixPresetSelected);
             SetAffixColorCommand = new RelayCommand<ItemAffix>(SetAffixColorExecute);
-            SetAspectCommand = new RelayCommand<AspectInfoWanted>(SetAspectExecute);
+            SetAspectCommand = new RelayCommand<AspectInfoWanted>(SetAspectExecute, _ => IsAffixPresetSelected);
             SetAspectColorCommand = new RelayCommand<ItemAffix>(SetAspectColorExecute);
-            SetSigilCommand = new RelayCommand<SigilInfoWanted>(SetSigilExecute);
-            SetUniqueCommand = new RelayCommand<UniqueInfoWanted>(SetUniqueExecute);
-            SetRuneCommand = new RelayCommand<RuneInfoWanted>(SetRuneExecute);
+            SetSigilCommand = new RelayCommand<SigilInfoWanted>(SetSigilExecute, _ => IsAffixPresetSelected);
+            SetUniqueCommand = new RelayCommand<UniqueInfoWanted>(SetUniqueExecute, _ => IsAffixPresetSelected);
+            SetRuneCommand = new RelayCommand<RuneInfoWanted>(SetRuneExecute, _ => IsAffixPresetSelected);
             SigilConfigCommand = new RelayCommand(SigilConfigExecute);
             UniqueConfigCommand = new RelayCommand(UniqueConfigExecute);
             RuneConfigCommand = new RelayCommand(RuneConfigExecute);
@@ -250,6 +250,8 @@ namespace D4Companion.ViewModels
             }
         }
 
+        public bool IsNoAffixPresetSelected => !IsAffixPresetSelected;
+
         public bool IsAffixesTabActive
         {
             get => SelectedTabIndex == 0;
@@ -331,11 +333,17 @@ namespace D4Companion.ViewModels
                 _selectedAffixPreset = value;
                 OnPropertyChanged(nameof(SelectedAffixPreset));
                 OnPropertyChanged(nameof(IsAffixPresetSelected));
+                OnPropertyChanged(nameof(IsNoAffixPresetSelected));
 
                 Application.Current?.Dispatcher.Invoke(() =>
                 {
                     ((RelayCommand)RemoveAffixPresetNameCommand).NotifyCanExecuteChanged();
                     ((RelayCommand)RenameAffixPresetCommand).NotifyCanExecuteChanged();
+                    ((RelayCommand<AffixInfoWanted>)SetAffixCommand).NotifyCanExecuteChanged();
+                    ((RelayCommand<AspectInfoWanted>)SetAspectCommand).NotifyCanExecuteChanged();
+                    ((RelayCommand<SigilInfoWanted>)SetSigilCommand).NotifyCanExecuteChanged();
+                    ((RelayCommand<UniqueInfoWanted>)SetUniqueCommand).NotifyCanExecuteChanged();
+                    ((RelayCommand<RuneInfoWanted>)SetRuneCommand).NotifyCanExecuteChanged();
                 });
 
                 if (value != null)
@@ -1424,12 +1432,14 @@ namespace D4Companion.ViewModels
                 AffixPresets.AddRange(_affixManager.AffixPresets);
                 if (AffixPresets.Any())
                 {
-                    // Load settings
-                    var preset = _affixPresets.FirstOrDefault(preset => preset.Name.Equals(_settingsManager.Settings.SelectedAffixPreset));
-                    if (preset != null)
-                    {
-                        SelectedAffixPreset = preset;
-                    }
+                    // Load settings or fall back to the first available preset
+                    var preset = _affixPresets.FirstOrDefault(preset => preset.Name.Equals(_settingsManager.Settings.SelectedAffixPreset))
+                        ?? AffixPresets[0];
+                    SelectedAffixPreset = preset;
+                }
+                else
+                {
+                    SelectedAffixPreset = new AffixPreset();
                 }
 
                 ((RelayCommand)AddAffixPresetNameCommand).NotifyCanExecuteChanged();

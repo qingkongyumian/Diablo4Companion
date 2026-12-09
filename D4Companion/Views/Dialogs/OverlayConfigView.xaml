@@ -154,6 +154,11 @@
                                                 Header="{loc:LocExtension rsCapSocketDetection}" Tag="{loc:LocExtension rsTooltipSocketDetection}">
                             <CheckBox Style="{StaticResource OverlayCheck}" IsChecked="{Binding IsSocketDetectionEnabled}" />
                         </HeaderedContentControl>
+                        <HeaderedContentControl Style="{StaticResource UiSettingRow}"
+                                                Header="{loc:LocExtension rsCapOcrLowConfidenceThreshold}" Tag="{loc:LocExtension rsTooltipOcrLowConfidenceThreshold}">
+                            <mah:NumericUpDown Style="{StaticResource OverlayNumberField}" Minimum="50" Maximum="100"
+                                               Value="{Binding OcrLowConfidenceThreshold, UpdateSourceTrigger=PropertyChanged}" />
+                        </HeaderedContentControl>
                     </StackPanel>
                 </ScrollViewer>
             </TabItem>
@@ -176,6 +181,14 @@
                                                 Header="{loc:LocExtension rsCapScanHeight}" Tag="{loc:LocExtension rsTooltipScanHeight}">
                             <mah:NumericUpDown Style="{StaticResource OverlayNumberField}" Minimum="10" Maximum="100"
                                                Value="{Binding ScanHeight, UpdateSourceTrigger=PropertyChanged}" />
+                        </HeaderedContentControl>
+                        <HeaderedContentControl Style="{StaticResource UiSettingRow}"
+                                                Header="{loc:LocExtension rsCapAdaptiveCapture}" Tag="{loc:LocExtension rsTooltipAdaptiveCapture}">
+                            <CheckBox Style="{StaticResource OverlayCheck}" IsChecked="{Binding IsAdaptiveCaptureEnabled}" />
+                        </HeaderedContentControl>
+                        <HeaderedContentControl Style="{StaticResource UiSettingRow}"
+                                                Header="{loc:LocExtension rsCapFrameDeduplication}" Tag="{loc:LocExtension rsTooltipFrameDeduplication}">
+                            <CheckBox Style="{StaticResource OverlayCheck}" IsChecked="{Binding IsFrameDeduplicationEnabled}" />
                         </HeaderedContentControl>
                     </StackPanel>
                 </ScrollViewer>

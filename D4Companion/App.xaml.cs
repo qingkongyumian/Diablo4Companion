@@ -6,6 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 using NLog;
 using NLog.Extensions.Logging;
 using System;
+using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
@@ -32,6 +33,11 @@ namespace D4Companion
 
         public App()
         {
+            if (Directory.Exists(AppContext.BaseDirectory))
+            {
+                Directory.SetCurrentDirectory(AppContext.BaseDirectory);
+            }
+
             InitializeComponent();
 
             Services = ConfigureServices();

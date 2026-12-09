@@ -1,6 +1,8 @@
 using D4Companion.Constants;
 using D4Companion.Entities;
+using D4Companion.Interfaces;
 using D4Companion.Services;
+using Microsoft.Extensions.Logging.Abstractions;
 using System.Text.Json;
 
 namespace D4Companion.Tests
@@ -111,6 +113,66 @@ namespace D4Companion.Tests
                 Assert.That(groups[2].BossName, Is.EqualTo("力量法典"));
                 Assert.That(groups[2].IsNamedBoss, Is.False);
             });
+        }
+
+        [Test]
+        public void AffixManagerSeedsStarterPresetOnFirstRunAndPersistsPinnedTargets()
+        {
+            string tempDir = Path.Combine(Path.GetTempPath(), $"d4c-test-{Guid.NewGuid():N}");
+            string previousCwd = Directory.GetCurrentDirectory();
+            try
+            {
+                Directory.CreateDirectory(tempDir);
+                string dataSource = Path.Combine(AppContext.BaseDirectory, "Data");
+                string dataDest = Path.Combine(tempDir, "Data");
+                Directory.CreateDirectory(dataDest);
+                foreach (string file in Directory.EnumerateFiles(dataSource, "*.zhCN.json"))
+                {
+                    File.Copy(file, Path.Combine(dataDest, Path.GetFileName(file)), overwrite: true);
+                }
+
+                Directory.SetCurrentDirectory(tempDir);
+                var settingsManager = new InMemorySettingsManager();
+                settingsManager.Settings.SelectedAppLanguage = "zh-CN";
+                settingsManager.Settings.SelectedAffixLanguage = "zhCN";
+
+                var firstManager = new AffixManager(NullLogger<AffixManager>.Instance, settingsManager);
+                Assert.That(firstManager.AffixPresets, Has.Count.EqualTo(1));
+                var starter = firstManager.AffixPresets[0];
+                Assert.That(starter.ItemUniques, Has.Count.GreaterThanOrEqualTo(3));
+                Assert.That(starter.PinnedFarmingTargets, Is.Not.Null.And.Not.Empty);
+
+                // Mutate acquired + pinned and save progress
+                starter.AcquiredLootTargets = LootChecklist.WithAcquired(null, "Uniques:1HFocus_Unique_Sorc_100", true);
+                starter.PinnedFarmingTargets = LootChecklist.WithPinned(null, "Uniques:Ring_Unique_Sorc_102", true);
+                firstManager.SaveLootChecklistProgress();
+
+                // Reload in a fresh manager instance and verify both lists survive
+                var reloadedManager = new AffixManager(NullLogger<AffixManager>.Instance, settingsManager);
+                Assert.That(reloadedManager.AffixPresets, Has.Count.EqualTo(1));
+                Assert.That(reloadedManager.AffixPresets[0].AcquiredLootTargets, Is.EqualTo(new[] { "Uniques:1HFocus_Unique_Sorc_100" }));
+                Assert.That(reloadedManager.AffixPresets[0].PinnedFarmingTargets, Is.EqualTo(new[] { "Uniques:Ring_Unique_Sorc_102" }));
+
+                // Deleting the starter preset should keep presets empty on subsequent launches
+                reloadedManager.RemoveAffixPreset(reloadedManager.AffixPresets[0]);
+                var emptyManager = new AffixManager(NullLogger<AffixManager>.Instance, settingsManager);
+                Assert.That(emptyManager.AffixPresets, Is.Empty);
+            }
+            finally
+            {
+                Directory.SetCurrentDirectory(previousCwd);
+                if (Directory.Exists(tempDir))
+                {
+                    Directory.Delete(tempDir, recursive: true);
+                }
+            }
+        }
+
+        private sealed class InMemorySettingsManager : ISettingsManager
+        {
+            public SettingsD4 Settings { get; set; } = new SettingsD4();
+            public void LoadSettings() { }
+            public void SaveSettings() { }
         }
     }
 }
