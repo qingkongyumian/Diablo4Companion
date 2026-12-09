@@ -46,6 +46,9 @@
             <Button Command="{Binding OpenLootGuideCommand}" Content="{loc:LocExtension rsLootGuide}" ToolTip="{loc:LocExtension rsWorkspaceGuideHelp}"
                     AutomationProperties.Name="{loc:LocExtension rsLootGuide}" MinHeight="29" VerticalAlignment="Center" Margin="0,0,5,0"
                     Style="{StaticResource UiIconButton}" Tag="{x:Static iconPacks:PackIconMaterialKind.BookSearchOutline}" />
+            <Button x:Name="QuickHudTitleButton" Command="{Binding OpenQuickHudCommand}" Content="{loc:LocExtension rsQuickHudTitle}" ToolTip="{loc:LocExtension rsQuickHudHint}"
+                    AutomationProperties.Name="{loc:LocExtension rsQuickHudTitle}" MinHeight="29" VerticalAlignment="Center" Margin="0,0,5,0"
+                    Style="{StaticResource UiIconButton}" Tag="{x:Static iconPacks:PackIconMaterialKind.TuneVariant}" />
             <Button x:Name="AppMenuButton" Content="{loc:LocExtension rsMainMenu}" AutomationProperties.Name="{loc:LocExtension rsMainMenu}"
                     Style="{StaticResource UiIconButton}" Tag="{x:Static iconPacks:PackIconMaterialKind.Menu}" MinHeight="29" VerticalAlignment="Center"
                     Click="OpenAppMenu">

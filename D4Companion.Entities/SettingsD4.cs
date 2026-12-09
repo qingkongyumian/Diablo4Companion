@@ -183,5 +183,13 @@ namespace D4Companion.Entities
             KeyGestureKey = Key.F8,
             KeyGestureModifier = ModifierKeys.Control | ModifierKeys.Shift
         };
+
+        public KeyBindingConfig KeyBindingConfigQuickHud { get; set; } = new KeyBindingConfig
+        {
+            IsEnabled = true,
+            Name = "In-Game Quick Control Panel",
+            KeyGestureKey = Key.F9,
+            KeyGestureModifier = ModifierKeys.Control | ModifierKeys.Shift
+        };
     }
 }

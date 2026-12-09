@@ -69,6 +69,7 @@ namespace D4Companion.ViewModels
             LaunchKofiCommand = new RelayCommand(LaunchKofiExecute);
             OpenLootGuideCommand = new RelayCommand(OpenLootGuide);
             OpenLootChecklistCommand = new RelayCommand(() => ShowLootWindow().ShowChecklist());
+            OpenQuickHudCommand = new RelayCommand(ToggleQuickHud);
             NotifyIconDoubleClickCommand = new RelayCommand(NotifyIconDoubleClickExecute);
             NotifyIconOpenCommand = new RelayCommand(NotifyIconOpenExecute);
             NotifyIconExitCommand = new RelayCommand(NotifyIconExitExecute);
@@ -98,6 +99,7 @@ namespace D4Companion.ViewModels
         public ICommand LaunchKofiCommand { get; }
         public ICommand OpenLootGuideCommand { get; }
         public ICommand OpenLootChecklistCommand { get; }
+        public ICommand OpenQuickHudCommand { get; }
         public ICommand NotifyIconDoubleClickCommand { get; }
         public ICommand NotifyIconOpenCommand { get; }
         public ICommand NotifyIconExitCommand { get; }
@@ -316,11 +318,46 @@ namespace D4Companion.ViewModels
             WeakReferenceMessenger.Default.Send(new TakeScreenshotRequestedMessage());
         }
 
+        private InGameQuickPanelWindow? _quickHudWindow;
+
         private void RecordOcrFeedbackKeyBindingExecute(object? sender, HotkeyEventArgs hotkeyEventArgs)
         {
             hotkeyEventArgs.Handled = true;
             var recorder = App.Current.Services.GetService(typeof(D4Companion.Services.OcrFeedbackRecorder)) as D4Companion.Services.OcrFeedbackRecorder;
             recorder?.RecordCurrentSample(userNote: "Hotkey Ctrl+Shift+F8", sendOverlayNotification: true);
+        }
+
+        private void ToggleQuickHudKeyBindingExecute(object? sender, HotkeyEventArgs hotkeyEventArgs)
+        {
+            hotkeyEventArgs.Handled = true;
+            ToggleQuickHud();
+        }
+
+        public void ToggleQuickHud()
+        {
+            Application.Current?.Dispatcher?.Invoke(() =>
+            {
+                if (_quickHudWindow == null || !_quickHudWindow.IsLoaded)
+                {
+                    var snapshot = (D4Companion.Services.CharacterSnapshotService)App.Current.Services.GetService(typeof(D4Companion.Services.CharacterSnapshotService))!;
+                    var feedback = (D4Companion.Services.OcrFeedbackRecorder)App.Current.Services.GetService(typeof(D4Companion.Services.OcrFeedbackRecorder))!;
+                    var telemetry = (D4Companion.Services.FarmingTelemetryService)App.Current.Services.GetService(typeof(D4Companion.Services.FarmingTelemetryService))!;
+                    _quickHudWindow = new InGameQuickPanelWindow(_affixManager, _settingsManager, snapshot, feedback, telemetry);
+                    _quickHudWindow.Closed += (_, _) => _quickHudWindow = null;
+                    _quickHudWindow.Show();
+                    _quickHudWindow.Activate();
+                }
+                else if (_quickHudWindow.IsVisible)
+                {
+                    _quickHudWindow.Hide();
+                }
+                else
+                {
+                    _quickHudWindow.RefreshState();
+                    _quickHudWindow.Show();
+                    _quickHudWindow.Activate();
+                }
+            });
         }
 
         private void ToggleControllerKeyBindingExecute(object? sender, HotkeyEventArgs hotkeyEventArgs)
@@ -354,6 +391,7 @@ namespace D4Companion.ViewModels
                 _lootGuideWindow.Closing -= HideLootWindow;
                 _lootGuideWindow.Close();
             }
+            _quickHudWindow?.Close();
             HotkeyManager.HotkeyAlreadyRegistered -= HotkeyManager_HotkeyAlreadyRegistered;
             WeakReferenceMessenger.Default.Send(new ThumbnailCloseRequestMessage());
         }
@@ -437,6 +475,7 @@ namespace D4Companion.ViewModels
             UpdateHotkey(settings.KeyBindingConfigToggleDebugLockScreencapture, ToggleDebugLockScreencaptureKeyBindingExecute);
             UpdateHotkey(settings.KeyBindingConfigLootGuide, ToggleLootGuide);
             UpdateHotkey(settings.KeyBindingConfigRecordOcrFeedback, RecordOcrFeedbackKeyBindingExecute);
+            UpdateHotkey(settings.KeyBindingConfigQuickHud, ToggleQuickHudKeyBindingExecute);
 
             void UpdateHotkey(KeyBindingConfig config, EventHandler<HotkeyEventArgs> execute)
             {

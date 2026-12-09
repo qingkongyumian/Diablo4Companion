@@ -1795,4 +1795,19 @@
   <data name="rsTelemetryHistoryEmpty" xml:space="preserve">
     <value>No saved farming sessions yet. Start timing or hover items in-game, then click Finish &amp; Save.</value>
   </data>
+  <data name="rsQuickHudTitle" xml:space="preserve">
+    <value>In-Game Quick Panel</value>
+  </data>
+  <data name="rsQuickHudJunkToggle" xml:space="preserve">
+    <value>Show Redundant / Salvage Badge</value>
+  </data>
+  <data name="rsQuickHudSnapshotToggle" xml:space="preserve">
+    <value>5s Gear Snapshot Recording</value>
+  </data>
+  <data name="rsQuickHudRecordBtn" xml:space="preserve">
+    <value>Record Misread</value>
+  </data>
+  <data name="rsQuickHudHint" xml:space="preserve">
+    <value>Press Ctrl+Shift+F9 in-game to toggle this HUD without Alt-Tabbing · Esc to hide.</value>
+  </data>
 </root>

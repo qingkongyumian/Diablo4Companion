@@ -1815,4 +1815,19 @@
   <data name="rsTelemetryHistoryEmpty" xml:space="preserve">
     <value>暂无已保存场次。开始计时或在游戏内悬停装备后，点击右上角「结束并保存」即可留档复盘。</value>
   </data>
+  <data name="rsQuickHudTitle" xml:space="preserve">
+    <value>游戏内快捷控制面板</value>
+  </data>
+  <data name="rsQuickHudJunkToggle" xml:space="preserve">
+    <value>显示「可分解 / 可出售」冗余标记</value>
+  </data>
+  <data name="rsQuickHudSnapshotToggle" xml:space="preserve">
+    <value>开启 5 秒角色装备快照录制</value>
+  </data>
+  <data name="rsQuickHudRecordBtn" xml:space="preserve">
+    <value>记录识别异常</value>
+  </data>
+  <data name="rsQuickHudHint" xml:space="preserve">
+    <value>游戏中随时按 Ctrl+Shift+F9 呼出/隐藏（无需切出游戏）· Esc 关闭。</value>
+  </data>
 </root>
