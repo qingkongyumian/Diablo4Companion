@@ -1672,4 +1672,52 @@
   <data name="rsTradeSummaryCopied" xml:space="preserve">
     <value>Copied item valuation summary to clipboard.</value>
   </data>
+  <data name="rsSnapshotShort" xml:space="preserve">
+    <value>Gear Snapshot</value>
+  </data>
+  <data name="rsSnapshotWindowTitle" xml:space="preserve">
+    <value>Character Gear Snapshot &amp; Offline Upgrade Diagnostic</value>
+  </data>
+  <data name="rsSnapshotSubtitle" xml:space="preserve">
+    <value>100% compliant visual capture: hover equipped gear in-game (C) to save CharacterSnapshot.json and analyze upgrades offline.</value>
+  </data>
+  <data name="rsSnapshotTargetBuild" xml:space="preserve">
+    <value>Target Build</value>
+  </data>
+  <data name="rsSnapshotCopyReport" xml:space="preserve">
+    <value>Copy Report</value>
+  </data>
+  <data name="rsSnapshotOpenJson" xml:space="preserve">
+    <value>Open Snapshot JSON</value>
+  </data>
+  <data name="rsSnapshotClear" xml:space="preserve">
+    <value>Clear Snapshot</value>
+  </data>
+  <data name="rsSnapshotKpiReadiness" xml:space="preserve">
+    <value>Build Readiness &amp; Top Bottleneck</value>
+  </data>
+  <data name="rsSnapshotKpiEnchant" xml:space="preserve">
+    <value>Priority Occultist Reroll</value>
+  </data>
+  <data name="rsSnapshotKpiBoss" xml:space="preserve">
+    <value>Priority Boss Target Farm</value>
+  </data>
+  <data name="rsSnapshotSlotsHeader" xml:space="preserve">
+    <value>Equipped Slots (Sorted by Upgrade Priority)</value>
+  </data>
+  <data name="rsSnapshotActionHeader" xml:space="preserve">
+    <value>Recommended Upgrade Action</value>
+  </data>
+  <data name="rsSnapshotEquippedHeader" xml:space="preserve">
+    <value>Captured Equipped Item</value>
+  </data>
+  <data name="rsSnapshotMatchedHeader" xml:space="preserve">
+    <value>Matched Target Affixes</value>
+  </data>
+  <data name="rsSnapshotMissingHeader" xml:space="preserve">
+    <value>Missing Target Affixes</value>
+  </data>
+  <data name="rsSnapshotDisposableHeader" xml:space="preserve">
+    <value>Disposable Affixes (Safe to Reroll at Occultist)</value>
+  </data>
 </root>

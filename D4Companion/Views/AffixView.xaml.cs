@@ -1,4 +1,5 @@
 using D4Companion.Interfaces;
+using D4Companion.Services;
 using D4Companion.ViewModels;
 using D4Companion.ViewModels.Entities;
 using MahApps.Metro.Controls;
@@ -14,11 +15,34 @@ namespace D4Companion.Views
     public partial class AffixView : UserControl
     {
         private EnchantPoolWindow? _enchantPoolWindow;
+        private CharacterSnapshotWindow? _snapshotWindow;
 
         public AffixView()
         {
             DataContext = App.Current.Services.GetRequiredService<AffixViewModel>();
             InitializeComponent();
+        }
+
+        private void OpenCharacterSnapshotClick(object sender, RoutedEventArgs e)
+        {
+            if (_snapshotWindow == null || !_snapshotWindow.IsLoaded)
+            {
+                var snapshotService = App.Current.Services.GetRequiredService<CharacterSnapshotService>();
+                var affixManager = App.Current.Services.GetRequiredService<IAffixManager>();
+                var settingsManager = App.Current.Services.GetRequiredService<ISettingsManager>();
+                _snapshotWindow = new CharacterSnapshotWindow(snapshotService, affixManager, settingsManager)
+                {
+                    Owner = Window.GetWindow(this)
+                };
+                _snapshotWindow.Closed += (_, _) => _snapshotWindow = null;
+                _snapshotWindow.Show();
+            }
+            else
+            {
+                if (_snapshotWindow.WindowState == WindowState.Minimized)
+                    _snapshotWindow.WindowState = WindowState.Normal;
+                _snapshotWindow.Activate();
+            }
         }
 
         private void OpenEnchantPoolClick(object sender, RoutedEventArgs e)

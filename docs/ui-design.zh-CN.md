@@ -254,6 +254,9 @@ Diablo4Companion 是一款面向《暗黑破坏神 IV》玩家的桌面伴侣工
   - 修复 `WorldEventDock` 提醒铃铛按钮与 `LootChecklistView` 置顶图标在 `UiIconToggle` 下的空框拉高缺陷：改用 `UiCompactActionButton`（`MinHeight=0`）与 `UiToggle`，Windows 实机检查默认尺寸 `1220×742` 与最小尺寸 `760×520` 下 `ReminderToggle` 与 `PopoutMiniBarButton` 均稳定对齐为 `26×22`。
   - 新增秘术师「附魔与回火词缀池助手」窗口 `EnchantPoolWindow`（默认 `860×600`，支持 `Esc` 关闭、部位/职业过滤与互斥分组概率估算），实测首次打开耗时 `1066 ms`，实时加载头盔常规附魔池 `79` 条（单洗出目标约 `2.6%`）与回火池 `39` 条。
   - 多配装命中提示、冗余装备筛查横幅、交易估价摘要/市集联动、`d4-loot-filter-v1` 原生过滤规则导出均完成实装并通过 Windows 原生单测 **43/43**。
+- **Phase 4.5 角色装备快照与离线升级诊断验证**：
+  - 新增「角色装备快照与离线升级诊断」窗口 `CharacterSnapshotWindow`（默认 `980×660`，最小 `720×500`，支持 `Esc` 关闭、零内存读取复用 `TooltipDataReadyMessage` 录制全身 10–12 部位并落盘 `Config/CharacterSnapshot.json`）。
+  - Windows 实机检查默认尺寸 `980×660` 与最小尺寸 `720×500` 布局无重叠裁切，首次打开耗时 `476–690 ms`，空快照成型度显示 `0%`，录制开关状态实时切换正常；Windows 原生单测 **46/46 通过**。
 - **游戏内实机性能**：自适应截屏降频、OCR 帧去重、低置信度标黄提示、多配装命中汇总与冗余装备筛查均已接入浮层设置，游戏内 CPU、帧时间与 OCR 实机压测数据待单独在前台游戏中记录。
 
 ---

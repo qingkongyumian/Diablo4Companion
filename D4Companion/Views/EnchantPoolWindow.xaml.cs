@@ -16,22 +16,22 @@ namespace D4Companion.Views
         private readonly bool _isChinese;
         private bool _ready;
 
-        public EnchantPoolWindow(IAffixManager affixManager)
+        public EnchantPoolWindow(IAffixManager affixManager, string? initialSlotKey = null)
         {
             _affixManager = affixManager;
             _isChinese = TranslationSource.Instance.CurrentCulture?.TwoLetterISOLanguageName == "zh";
 
             InitializeComponent();
-            InitChoices();
+            InitChoices(initialSlotKey);
             _ready = true;
             RefreshPools();
         }
 
         private static string Text(string key) => TranslationSource.Instance[key];
 
-        private void InitChoices()
+        private void InitChoices(string? initialSlotKey)
         {
-            SlotCombo.ItemsSource = new List<ChoiceItem<string>>
+            var slots = new List<ChoiceItem<string>>
             {
                 new(ItemTypeConstants.Helm, Text("rsCapHelm")),
                 new(ItemTypeConstants.Chest, Text("rsCapChest")),
@@ -43,7 +43,11 @@ namespace D4Companion.Views
                 new(ItemTypeConstants.Weapon, Text("rsCapWeapon")),
                 new(ItemTypeConstants.Offhand, Text("rsCapOffhand"))
             };
-            SlotCombo.SelectedIndex = 5; // Amulet by default (highest enchant complexity)
+            SlotCombo.ItemsSource = slots;
+            int idx = !string.IsNullOrWhiteSpace(initialSlotKey)
+                ? slots.FindIndex(s => string.Equals(s.Value, initialSlotKey, StringComparison.OrdinalIgnoreCase))
+                : -1;
+            SlotCombo.SelectedIndex = idx >= 0 ? idx : 5; // Amulet by default (highest enchant complexity)
 
             ClassCombo.ItemsSource = new List<ChoiceItem<int>>
             {

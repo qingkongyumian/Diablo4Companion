@@ -1692,4 +1692,52 @@
   <data name="rsTradeSummaryCopied" xml:space="preserve">
     <value>已复制当前装备估价摘要到剪贴板。</value>
   </data>
+  <data name="rsSnapshotShort" xml:space="preserve">
+    <value>装备快照诊断</value>
+  </data>
+  <data name="rsSnapshotWindowTitle" xml:space="preserve">
+    <value>角色装备快照与离线升级诊断</value>
+  </data>
+  <data name="rsSnapshotSubtitle" xml:space="preserve">
+    <value>零内存读取 · 复用本地简中 OCR：切回游戏按 C 滑过身上 10–12 件装备即可落盘 CharacterSnapshot.json，离线分析短板与升级方向。</value>
+  </data>
+  <data name="rsSnapshotTargetBuild" xml:space="preserve">
+    <value>对照目标 BD</value>
+  </data>
+  <data name="rsSnapshotCopyReport" xml:space="preserve">
+    <value>复制诊断报告</value>
+  </data>
+  <data name="rsSnapshotOpenJson" xml:space="preserve">
+    <value>打开快照文件</value>
+  </data>
+  <data name="rsSnapshotClear" xml:space="preserve">
+    <value>清空快照</value>
+  </data>
+  <data name="rsSnapshotKpiReadiness" xml:space="preserve">
+    <value>当前 BD 成型度与最大短板</value>
+  </data>
+  <data name="rsSnapshotKpiEnchant" xml:space="preserve">
+    <value>秘术师洗词缀优先推荐</value>
+  </data>
+  <data name="rsSnapshotKpiBoss" xml:space="preserve">
+    <value>下一步定向刷首领推荐</value>
+  </data>
+  <data name="rsSnapshotSlotsHeader" xml:space="preserve">
+    <value>全身部位诊断（按升级紧急度排序）</value>
+  </data>
+  <data name="rsSnapshotActionHeader" xml:space="preserve">
+    <value>下一步升级建议</value>
+  </data>
+  <data name="rsSnapshotEquippedHeader" xml:space="preserve">
+    <value>当前快照已录入装备</value>
+  </data>
+  <data name="rsSnapshotMatchedHeader" xml:space="preserve">
+    <value>已命中目标词缀</value>
+  </data>
+  <data name="rsSnapshotMissingHeader" xml:space="preserve">
+    <value>缺失目标词缀</value>
+  </data>
+  <data name="rsSnapshotDisposableHeader" xml:space="preserve">
+    <value>冗余词缀（可在秘术师安全洗掉）</value>
+  </data>
 </root>
