@@ -360,6 +360,26 @@ namespace D4Companion.Services
             }
         }
 
+        private float EstimateTooltipVisualTop()
+        {
+            if (_currentTooltip.Location.Y > 20)
+                return _currentTooltip.Location.Y;
+
+            if (_currentTooltip.ItemSplitterLocations.Count > 0)
+            {
+                int firstSplitterY = _currentTooltip.ItemSplitterLocations.Min(s => s.Location.Y);
+                return Math.Max(40, firstSplitterY - _settingsManager.Settings.TooltipMaxHeight);
+            }
+
+            if (_currentTooltip.ItemAffixLocations.Count > 0)
+            {
+                int firstAffixY = _currentTooltip.ItemAffixLocations.Min(a => a.Location.Y);
+                return Math.Max(40, firstAffixY - 120);
+            }
+
+            return 40;
+        }
+
         private void DrawGraphicsMultiBuildSummaryBanner(Graphics gfx)
         {
             var hits = ItemScreeningEvaluator.EvaluateMultiBuildHits(_currentTooltip, _settingsManager.Settings.MultiBuildList);
@@ -368,7 +388,7 @@ namespace D4Companion.Services
             bool isChinese = _settingsManager.Settings.SelectedAppLanguage.StartsWith("zh", StringComparison.OrdinalIgnoreCase);
             float fontSize = Math.Max(13, _settingsManager.Settings.OverlayFontSize - 2);
             float cursorX = _currentTooltip.Location.X + _currentTooltip.OffsetX;
-            float top = Math.Max(8, _currentTooltip.Location.Y - 30);
+            float top = Math.Max(8, EstimateTooltipVisualTop() - 32);
 
             foreach (var hit in hits.Take(3))
             {
@@ -401,7 +421,13 @@ namespace D4Companion.Services
             float fontSize = Math.Max(13, _settingsManager.Settings.OverlayFontSize - 2);
             var size = gfx.MeasureString(_fonts["consolasBold"], fontSize, label);
             float left = _currentTooltip.Location.X + _currentTooltip.OffsetX;
-            float top = Math.Max(8, _currentTooltip.Location.Y - (_settingsManager.Settings.IsMultiBuildModeEnabled ? 58 : 30));
+            float visualTop = EstimateTooltipVisualTop();
+            bool hasMultiHits = _settingsManager.Settings.IsMultiBuildModeEnabled &&
+                ItemScreeningEvaluator.EvaluateMultiBuildHits(_currentTooltip, _settingsManager.Settings.MultiBuildList).Count > 0;
+            float multiTop = Math.Max(8, visualTop - 32);
+            float top = hasMultiHits
+                ? (multiTop >= 38 ? multiTop - 30 : multiTop + size.Y + 12)
+                : multiTop;
 
             var warnBrush = _brushes.TryGetValue(Colors.OrangeRed.ToString(), out var ob) ? ob : _brushes[Colors.Red.ToString()];
             gfx.FillRectangle(_brushes[Colors.Black.ToString()], left - 4, top, left + size.X + 8, top + size.Y + 6);

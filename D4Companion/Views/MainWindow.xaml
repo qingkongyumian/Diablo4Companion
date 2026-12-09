@@ -154,7 +154,9 @@
                                 <!-- Spacer reserved for accessible WorldEventDock overlayed at bottom-left -->
                                 <Border DockPanel.Dock="Bottom" Height="118" IsHitTestVisible="False" />
 
-                                <StackPanel IsItemsHost="True" KeyboardNavigation.TabIndex="0" />
+                                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+                                    <StackPanel IsItemsHost="True" KeyboardNavigation.TabIndex="0" />
+                                </ScrollViewer>
                             </DockPanel>
                         </Border>
                         <Border BorderBrush="{StaticResource UiBorder}" BorderThickness="0,1,0,0">

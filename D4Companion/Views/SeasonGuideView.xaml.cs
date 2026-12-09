@@ -11,6 +11,7 @@ using System.ComponentModel;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Threading;
 
 namespace D4Companion.Views
 {
@@ -42,12 +43,21 @@ namespace D4Companion.Views
         private readonly CharacterSnapshotService? _snapshotService;
         private readonly IAffixManager? _affixManager;
         private readonly ISettingsManager? _settingsManager;
+        private readonly DispatcherTimer _liveSyncTimer;
+        private CharacterSnapshotWindow? _snapshotWindow;
+        private EnchantPoolWindow? _enchantPoolWindow;
         private bool _isChinese;
         private bool _suppressSelection;
 
         public SeasonGuideView()
         {
             InitializeComponent();
+            _liveSyncTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(15) };
+            _liveSyncTimer.Tick += (_, _) =>
+            {
+                if (IsVisible) RefreshRecommendationsAndChecklist();
+            };
+
             if (DesignerProperties.GetIsInDesignMode(this))
                 return;
 
@@ -57,11 +67,19 @@ namespace D4Companion.Views
             _affixManager = services.GetRequiredService<IAffixManager>();
             _settingsManager = services.GetRequiredService<ISettingsManager>();
 
+            _snapshotService.SnapshotChanged += (_, _) =>
+            {
+                Dispatcher.InvokeAsync(() =>
+                {
+                    if (IsVisible) RefreshRecommendationsAndChecklist();
+                });
+            };
+
             WeakReferenceMessenger.Default.Register<RemoteDataSyncedMessage>(this, (_, m) =>
             {
                 if (m.AnyFileUpdated)
                 {
-                    Dispatcher.Invoke(() =>
+                    Dispatcher.InvokeAsync(() =>
                     {
                         _guideService.ReloadGuide();
                         BindAll();
@@ -69,7 +87,20 @@ namespace D4Companion.Views
                 }
             });
 
-            Loaded += (_, _) => BindAll();
+            WeakReferenceMessenger.Default.Register<AffixPresetChangedMessage>(this, (_, _) =>
+            {
+                Dispatcher.InvokeAsync(() =>
+                {
+                    if (IsVisible) RefreshRecommendationsAndChecklist();
+                });
+            });
+
+            Loaded += (_, _) =>
+            {
+                BindAll();
+                _liveSyncTimer.Start();
+            };
+            Unloaded += (_, _) => _liveSyncTimer.Stop();
         }
 
         private void BindAll()
@@ -138,7 +169,7 @@ namespace D4Companion.Views
                 string.Equals(p.Name, _settingsManager?.Settings.SelectedAffixPreset, StringComparison.OrdinalIgnoreCase));
 
             var report = _guideService.EvaluateRecommendations(
-                _snapshotService?.Snapshot,
+                _snapshotService?.GetSnapshotCopy(),
                 activePreset,
                 DateTimeOffset.UtcNow,
                 _isChinese);
@@ -243,11 +274,21 @@ namespace D4Companion.Views
                 case "CharacterSnapshot":
                     if (_snapshotService != null && _affixManager != null && _settingsManager != null)
                     {
-                        var win = new CharacterSnapshotWindow(_snapshotService, _affixManager, _settingsManager)
+                        if (_snapshotWindow == null || !_snapshotWindow.IsLoaded)
                         {
-                            Owner = Window.GetWindow(this)
-                        };
-                        win.Show();
+                            _snapshotWindow = new CharacterSnapshotWindow(_snapshotService, _affixManager, _settingsManager)
+                            {
+                                Owner = Window.GetWindow(this)
+                            };
+                            _snapshotWindow.Closed += (_, _) => _snapshotWindow = null;
+                            _snapshotWindow.Show();
+                        }
+                        else
+                        {
+                            if (_snapshotWindow.WindowState == WindowState.Minimized)
+                                _snapshotWindow.WindowState = WindowState.Normal;
+                            _snapshotWindow.Activate();
+                        }
                     }
                     break;
                 case "LootChecklist":
@@ -264,8 +305,18 @@ namespace D4Companion.Views
         private void OpenEnchantPoolClick(object sender, RoutedEventArgs e)
         {
             if (_affixManager == null) return;
-            var win = new EnchantPoolWindow(_affixManager) { Owner = Window.GetWindow(this) };
-            win.Show();
+            if (_enchantPoolWindow == null || !_enchantPoolWindow.IsLoaded)
+            {
+                _enchantPoolWindow = new EnchantPoolWindow(_affixManager) { Owner = Window.GetWindow(this) };
+                _enchantPoolWindow.Closed += (_, _) => _enchantPoolWindow = null;
+                _enchantPoolWindow.Show();
+            }
+            else
+            {
+                if (_enchantPoolWindow.WindowState == WindowState.Minimized)
+                    _enchantPoolWindow.WindowState = WindowState.Normal;
+                _enchantPoolWindow.Activate();
+            }
         }
 
         private void ClassPlanChanged(object sender, SelectionChangedEventArgs e)

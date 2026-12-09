@@ -89,11 +89,25 @@ namespace D4Companion
             if (!createdNew)
             {
                 Application.Current.Shutdown();
+                return;
             }
 
             base.OnStartup(e);
 
             SetupExceptionHandling();
+        }
+
+        protected override void OnExit(ExitEventArgs e)
+        {
+            try
+            {
+                (Services as IDisposable)?.Dispose();
+            }
+            catch
+            {
+                // Best-effort cleanup on shutdown
+            }
+            base.OnExit(e);
         }
 
         #endregion

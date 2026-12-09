@@ -1540,19 +1540,18 @@ namespace D4Companion.ViewModels
 
         private async void ImportAffixPresetCommandExecute()
         {
-            var importAffixPresetDialog = UiMotion.CreateDialog(TranslationSource.Instance["rsCapImportPreset"], closeOnEscape: true);
-            var dataContext = new ImportAffixPresetViewModel(async instance =>
+            ImportAffixPresetViewModel? dataContext = null;
+            var importAffixPresetDialog = UiMotion.CreateDialog(
+                TranslationSource.Instance["rsCapImportPreset"],
+                closeOnEscape: true,
+                onEscapeClose: () => (dataContext as IDisposable)?.Dispose());
+            dataContext = new ImportAffixPresetViewModel(async instance =>
             {
                 await importAffixPresetDialog.WaitUntilUnloadedAsync();
             }, _affixManager, _buildsManagerD2Core, _buildsManagerD4Builds, _buildsManagerInfinityBuilds, _buildsManagerMaxroll, _buildsManagerMobalytics, _settingsManager, _selectedBuildImportWebsite);
             importAffixPresetDialog.Content = new ImportAffixPresetView() { DataContext = dataContext };
             await _dialogCoordinator.ShowMetroDialogAsync(this, importAffixPresetDialog);
             await importAffixPresetDialog.WaitUntilUnloadedAsync();
-
-            // Note: Can't use Dispose like this because nested calls to ShowMetroDialogAsync complete the WaitUntilUnloadedAsync task.
-            //       Dispose using close button event in code behind instead.
-            // Dispose VM to unregister message handlers
-            //(dataContext as IDisposable)?.Dispose();
         }
 
         private void CopyPresetShareCodeExecute()

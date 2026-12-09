@@ -191,18 +191,65 @@ namespace D4Companion.Helpers
             try
             {
                 data = bitmap.LockBits(clamped, ImageLockMode.ReadOnly, bitmap.PixelFormat);
-                int stride = Math.Abs(data.Stride);
-                int byteCount = stride * clamped.Height;
-                byte[] buffer = new byte[byteCount];
-                Marshal.Copy(data.Scan0, buffer, 0, byteCount);
+                int strideAbs = Math.Abs(data.Stride);
+                // Zero-LOH row-by-row sampling: only copy the <=24 distinct scanlines needed instead of
+                // allocating a 5–33 MB full-ROI byte[] buffer on every 4K frame.
+                byte[] rowBuf = new byte[strideAbs];
 
-                return ComputeFromPixelBuffer(
-                    buffer,
-                    stride,
-                    bytesPerPixel,
-                    clamped.Width,
-                    clamped.Height,
-                    new Rectangle(0, 0, clamped.Width, clamped.Height));
+                var dHashGrid = new byte[DHashWidth * DHashHeight];
+                for (int gy = 0; gy < DHashHeight; gy++)
+                {
+                    int sy = (((gy * 2 + 1) * clamped.Height) / (DHashHeight * 2));
+                    if (sy >= clamped.Height) sy = clamped.Height - 1;
+                    IntPtr rowPtr = IntPtr.Add(data.Scan0, sy * data.Stride);
+                    Marshal.Copy(rowPtr, rowBuf, 0, strideAbs);
+                    for (int gx = 0; gx < DHashWidth; gx++)
+                    {
+                        int sx = (((gx * 2 + 1) * clamped.Width) / (DHashWidth * 2));
+                        if (sx >= clamped.Width) sx = clamped.Width - 1;
+                        int idx = sx * bytesPerPixel;
+                        byte b = rowBuf[idx];
+                        byte g = rowBuf[idx + 1];
+                        byte r = rowBuf[idx + 2];
+                        dHashGrid[gy * DHashWidth + gx] = (byte)((r * 77 + g * 150 + b * 29) >> 8);
+                    }
+                }
+
+                ulong hash = 0;
+                int bit = 0;
+                for (int gy = 0; gy < DHashHeight; gy++)
+                {
+                    int row = gy * DHashWidth;
+                    for (int gx = 0; gx < DHashWidth - 1; gx++)
+                    {
+                        if (dHashGrid[row + gx] > dHashGrid[row + gx + 1])
+                        {
+                            hash |= 1UL << bit;
+                        }
+                        bit++;
+                    }
+                }
+
+                var sampleGrid = new byte[SampleGridSize * SampleGridSize];
+                for (int gy = 0; gy < SampleGridSize; gy++)
+                {
+                    int sy = (((gy * 2 + 1) * clamped.Height) / (SampleGridSize * 2));
+                    if (sy >= clamped.Height) sy = clamped.Height - 1;
+                    IntPtr rowPtr = IntPtr.Add(data.Scan0, sy * data.Stride);
+                    Marshal.Copy(rowPtr, rowBuf, 0, strideAbs);
+                    for (int gx = 0; gx < SampleGridSize; gx++)
+                    {
+                        int sx = (((gx * 2 + 1) * clamped.Width) / (SampleGridSize * 2));
+                        if (sx >= clamped.Width) sx = clamped.Width - 1;
+                        int idx = sx * bytesPerPixel;
+                        byte b = rowBuf[idx];
+                        byte g = rowBuf[idx + 1];
+                        byte r = rowBuf[idx + 2];
+                        sampleGrid[gy * SampleGridSize + gx] = (byte)((r * 77 + g * 150 + b * 29) >> 8);
+                    }
+                }
+
+                return new FrameFingerprint(hash, sampleGrid, clamped.Width, clamped.Height);
             }
             catch
             {

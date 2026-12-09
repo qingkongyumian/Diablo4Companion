@@ -4,7 +4,7 @@
     xmlns:iconPacks="http://metro.mahapps.com/winfx/xaml/iconpacks"
     xmlns:loc="clr-namespace:D4Companion.Localization;assembly=D4Companion.Localization"
     Title="{loc:LocExtension rsQuickHudTitle}"
-    Width="332" SizeToContent="Height"
+    Width="336" MaxHeight="520" SizeToContent="Height"
     WindowStyle="None" AllowsTransparency="True" Background="Transparent"
     Topmost="True" ShowInTaskbar="False" ResizeMode="NoResize"
     FontFamily="Segoe UI, Microsoft YaHei UI"
@@ -43,15 +43,24 @@
             <!-- Quick Switches -->
             <Border Background="{StaticResource UiInset}" BorderBrush="{StaticResource UiBorder}" BorderThickness="1" CornerRadius="4" Padding="10,7" Margin="0,0,0,10">
                 <StackPanel>
-                    <CheckBox x:Name="QuickJunkCheck" Style="{StaticResource UiSquareCheck}" Margin="0,0,0,7"
-                              Content="{loc:LocExtension rsQuickHudJunkToggle}"
-                              Checked="JunkToggleChanged" Unchecked="JunkToggleChanged" />
-                    <CheckBox x:Name="QuickAdaptiveCheck" Style="{StaticResource UiSquareCheck}" Margin="0,0,0,7"
-                              Content="{loc:LocExtension rsCapAdaptiveCapture}"
-                              Checked="AdaptiveToggleChanged" Unchecked="AdaptiveToggleChanged" />
-                    <CheckBox x:Name="QuickSnapshotCheck" Style="{StaticResource UiSquareCheck}"
-                              Content="{loc:LocExtension rsQuickHudSnapshotToggle}"
-                              Checked="SnapshotToggleChanged" Unchecked="SnapshotToggleChanged" />
+                    <DockPanel Margin="0,0,0,6">
+                        <CheckBox x:Name="QuickJunkCheck" DockPanel.Dock="Left" Style="{StaticResource UiSquareCheck}" Margin="0,0,8,0"
+                                  Checked="JunkToggleChanged" Unchecked="JunkToggleChanged" />
+                        <TextBlock Text="{loc:LocExtension rsQuickHudJunkToggle}" Foreground="{StaticResource UiInk}" FontSize="12.5"
+                                   VerticalAlignment="Center" TextWrapping="Wrap" />
+                    </DockPanel>
+                    <DockPanel Margin="0,0,0,6">
+                        <CheckBox x:Name="QuickAdaptiveCheck" DockPanel.Dock="Left" Style="{StaticResource UiSquareCheck}" Margin="0,0,8,0"
+                                  Checked="AdaptiveToggleChanged" Unchecked="AdaptiveToggleChanged" />
+                        <TextBlock Text="{loc:LocExtension rsCapAdaptiveCapture}" Foreground="{StaticResource UiInk}" FontSize="12.5"
+                                   VerticalAlignment="Center" TextWrapping="Wrap" />
+                    </DockPanel>
+                    <DockPanel>
+                        <CheckBox x:Name="QuickSnapshotCheck" DockPanel.Dock="Left" Style="{StaticResource UiSquareCheck}" Margin="0,0,8,0"
+                                  Checked="SnapshotToggleChanged" Unchecked="SnapshotToggleChanged" />
+                        <TextBlock Text="{loc:LocExtension rsQuickHudSnapshotToggle}" Foreground="{StaticResource UiInk}" FontSize="12.5"
+                                   VerticalAlignment="Center" TextWrapping="Wrap" />
+                    </DockPanel>
                 </StackPanel>
             </Border>
 

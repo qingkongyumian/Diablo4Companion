@@ -70,7 +70,13 @@ namespace D4Companion.Services
                     {
                         created = OcrEngine.TryCreateFromLanguage(lang);
                     }
-                    created ??= OcrEngine.TryCreateFromUserProfileLanguages();
+                    else if (!tag.StartsWith("zh", StringComparison.OrdinalIgnoreCase) &&
+                             !tag.StartsWith("ja", StringComparison.OrdinalIgnoreCase) &&
+                             !tag.StartsWith("ko", StringComparison.OrdinalIgnoreCase))
+                    {
+                        // Never feed CJK images into an English fallback engine (it emits Latin gibberish and blocks Tesseract chi_sim fallback)
+                        created = OcrEngine.TryCreateFromUserProfileLanguages();
+                    }
                 }
                 catch (Exception ex)
                 {

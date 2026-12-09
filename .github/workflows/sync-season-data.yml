@@ -35,15 +35,18 @@ jobs:
           python-version: '3.12'
 
       - name: Sync upstream data and validate season tables
+        env:
+          SYNC_UPSTREAM: ${{ inputs.sync_upstream_game_data }}
+          SEASON_VERSION: ${{ inputs.season_version }}
         run: |
-          ARGS="--data-dir D4Companion/Data --summary-file sync-summary.md"
-          if [ "${{ inputs.sync_upstream_game_data }}" != "false" ]; then
-            ARGS="$ARGS --sync-upstream"
+          ARGS=(--data-dir D4Companion/Data --summary-file sync-summary.md)
+          if [ "$SYNC_UPSTREAM" != "false" ]; then
+            ARGS+=(--sync-upstream)
           fi
-          if [ -n "${{ inputs.season_version }}" ]; then
-            ARGS="$ARGS --season-version ${{ inputs.season_version }}"
+          if [ -n "$SEASON_VERSION" ]; then
+            ARGS+=(--season-version "$SEASON_VERSION")
           fi
-          python3 scripts/sync_season_data.py $ARGS
+          python3 scripts/sync_season_data.py "${ARGS[@]}"
 
       - name: Create Pull Request if data changed
         uses: peter-evans/create-pull-request@v7

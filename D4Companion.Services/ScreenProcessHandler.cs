@@ -143,7 +143,7 @@ namespace D4Companion.Services
 
             bool doDispose = false;
             if (!IsEnabled) doDispose = true;
-            if (_processTask != null && (_processTask.Status.Equals(TaskStatus.Running) || _processTask.Status.Equals(TaskStatus.WaitingForActivation))) doDispose = true;
+            if (_processTask is { IsCompleted: false }) doDispose = true;
 
             if (doDispose)
             {
@@ -167,7 +167,6 @@ namespace D4Companion.Services
                 return;
             }
 
-            _processTask?.Dispose();
             _processTask = Task.Run(() =>
             {
                 ProcessScreen(screenCaptureReadyMessageParams.CurrentScreen);

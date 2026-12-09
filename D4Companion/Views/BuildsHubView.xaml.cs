@@ -411,9 +411,14 @@ namespace D4Companion.Views
             if (string.IsNullOrWhiteSpace(url))
                 url = CommunityBuildUrlParser.GetPortal(CommunityBuildSource.D2Core).BrowseUrl;
 
+            if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) ||
+                (!uri.Scheme.Equals(Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase) &&
+                 !uri.Scheme.Equals(Uri.UriSchemeHttp, StringComparison.OrdinalIgnoreCase)))
+                return;
+
             try
             {
-                Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
+                Process.Start(new ProcessStartInfo(uri.AbsoluteUri) { UseShellExecute = true });
             }
             catch (Exception ex)
             {

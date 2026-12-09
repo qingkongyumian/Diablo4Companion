@@ -11,7 +11,7 @@ namespace D4Companion.Views
 {
     public static class UiMotion
     {
-        internal static CustomDialog CreateDialog(string title, bool closeOnEscape = false)
+        internal static CustomDialog CreateDialog(string title, bool closeOnEscape = false, Action? onEscapeClose = null)
         {
             var window = Application.Current.MainWindow as MetroWindow;
             var dialog = new CustomDialog(window, new MetroDialogSettings
@@ -31,6 +31,7 @@ namespace D4Companion.Views
                     {
                         dialog.IsHitTestVisible = false;
                         await window.HideMetroDialogAsync(dialog);
+                        onEscapeClose?.Invoke();
                     }
                 };
             }

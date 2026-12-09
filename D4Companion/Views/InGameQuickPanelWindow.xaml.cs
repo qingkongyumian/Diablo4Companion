@@ -91,8 +91,10 @@ namespace D4Companion.Views
 
         private void DragWindow(object sender, MouseButtonEventArgs e)
         {
-            if (e.LeftButton == MouseButtonState.Pressed)
-                DragMove();
+            if (e.ButtonState == MouseButtonState.Pressed && e.LeftButton == MouseButtonState.Pressed)
+            {
+                try { DragMove(); } catch (InvalidOperationException) { }
+            }
         }
 
         private void CloseClick(object sender, RoutedEventArgs e) => Hide();

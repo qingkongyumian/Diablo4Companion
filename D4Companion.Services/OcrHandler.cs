@@ -1009,8 +1009,8 @@ namespace D4Companion.Services
 
         private double TextToAffixValue(string text)
         {
-            string textClean = text.Replace("\n", " ");
-            textClean = String.Concat(textClean.Where(c =>
+            string normalized = OcrTextNormalizer.NormalizeRawLine(text.Replace("\n", " "));
+            string textClean = String.Concat(normalized.Where(c =>
                         (c != '[') &&
                         (c != ']') &&
                         (c != '(') &&
@@ -1019,7 +1019,7 @@ namespace D4Companion.Services
                         (c != '-') &&
                         (c != '%'))).Trim();
 
-            string textValue = Regex.Match(textClean, @"\d+\.\d+|\d+\,\d+|\d+").Value;
+            string textValue = Regex.Match(textClean, @"\d+\.\d+|\d+\,\d+|\d+", RegexOptions.ECMAScript).Value;
             if (string.IsNullOrEmpty(textValue))
             {
                 return 0.0;
@@ -1029,7 +1029,7 @@ namespace D4Companion.Services
             textValue = textValue.IndexOf(",") == textValue.Length - 2 ? textValue : textValue.Replace(",", string.Empty);
 
             textValue = textValue.Replace(',', '.');
-            return double.Parse(textValue, CultureInfo.InvariantCulture);
+            return double.TryParse(textValue, NumberStyles.Float, CultureInfo.InvariantCulture, out double parsed) ? parsed : 0.0;
         }
 
         private string TextToAspect(string text)

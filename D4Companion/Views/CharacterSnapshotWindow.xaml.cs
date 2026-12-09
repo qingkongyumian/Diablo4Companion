@@ -164,7 +164,7 @@ namespace D4Companion.Views
         {
             var preset = PresetCombo.SelectedItem as AffixPreset;
             var report = CharacterUpgradeDiagnostics.Analyze(
-                _snapshotService.Snapshot,
+                _snapshotService.GetSnapshotCopy(),
                 preset,
                 _affixManager,
                 _isChinese);

@@ -281,6 +281,9 @@ namespace D4Companion.Services
         {
             buildName = string.IsNullOrWhiteSpace(buildName) ? buildNameOriginal : buildName;
 
+            var d2CoreBuildDataVariantJson = d2CoreBuild.Data.Variants.FirstOrDefault(v => v.Name.Equals(buildNameOriginal));
+            if (d2CoreBuildDataVariantJson == null) return;
+
             // Note: Only allow one D2Core build. Update if already exists while preserving checklist progress.
             var previous = _affixManager.AffixPresets.FirstOrDefault(p => p.Name.Equals(buildName));
             _affixManager.AffixPresets.RemoveAll(p => p.Name.Equals(buildName));
@@ -294,9 +297,6 @@ namespace D4Companion.Services
                 LastSyncedAt = DateTimeOffset.UtcNow
             };
             affixPreset.PreserveProgressFrom(previous);
-
-            var d2CoreBuildDataVariantJson = d2CoreBuild.Data.Variants.FirstOrDefault(v => v.Name.Equals(buildNameOriginal));
-            if (d2CoreBuildDataVariantJson == null) return;
 
             // Loop through all items
             List<string> aspects = [];

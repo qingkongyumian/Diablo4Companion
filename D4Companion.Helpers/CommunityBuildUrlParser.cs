@@ -111,12 +111,18 @@ namespace D4Companion.Helpers
             string trimmed = rawUrl.Trim();
             if (!Uri.TryCreate(trimmed, UriKind.Absolute, out var uri))
                 return null;
+            if (!uri.Scheme.Equals(Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase) &&
+                !uri.Scheme.Equals(Uri.UriSchemeHttp, StringComparison.OrdinalIgnoreCase))
+                return null;
 
             string host = uri.Host.ToLowerInvariant();
             string path = uri.AbsolutePath;
 
+            static bool IsDomain(string h, string root) =>
+                h.Equals(root, StringComparison.Ordinal) || h.EndsWith("." + root, StringComparison.Ordinal);
+
             // 1. D2Core: https://www.d2core.com/d4/planner?bd=1abc
-            if (host.Contains("d2core.com", StringComparison.Ordinal))
+            if (IsDomain(host, "d2core.com"))
             {
                 string? bd = GetQueryParam(uri.Query, "bd");
                 if (!string.IsNullOrWhiteSpace(bd) && bd.Length >= 4 && bd.All(char.IsLetterOrDigit))
@@ -127,7 +133,7 @@ namespace D4Companion.Helpers
             }
 
             // 2. D4Builds: https://d4builds.gg/builds/<id>/...
-            if (host.Contains("d4builds.gg", StringComparison.Ordinal))
+            if (IsDomain(host, "d4builds.gg"))
             {
                 var segments = path.Split('/', StringSplitOptions.RemoveEmptyEntries);
                 int buildsIdx = Array.FindIndex(segments, s => s.Equals("builds", StringComparison.OrdinalIgnoreCase));
@@ -143,7 +149,7 @@ namespace D4Companion.Helpers
             }
 
             // 3. InfinityBuilds: https://infinitybuilds.gg/en/builds/<slug>
-            if (host.Contains("infinitybuilds.gg", StringComparison.Ordinal))
+            if (IsDomain(host, "infinitybuilds.gg"))
             {
                 var segments = path.Split('/', StringSplitOptions.RemoveEmptyEntries);
                 int buildsIdx = Array.FindIndex(segments, s => s.Equals("builds", StringComparison.OrdinalIgnoreCase));
@@ -157,7 +163,7 @@ namespace D4Companion.Helpers
             }
 
             // 4. Maxroll: https://maxroll.gg/d4/planner/<8-char-id> or https://planners.maxroll.gg/profiles/d4/<id>
-            if (host.Contains("maxroll.gg", StringComparison.Ordinal))
+            if (IsDomain(host, "maxroll.gg"))
             {
                 var segments = path.Split('/', StringSplitOptions.RemoveEmptyEntries);
                 int plannerIdx = Array.FindIndex(segments, s => s.Equals("planner", StringComparison.OrdinalIgnoreCase));
@@ -182,7 +188,7 @@ namespace D4Companion.Helpers
             }
 
             // 5. Mobalytics: https://mobalytics.gg/diablo-4/builds/<slug> or /profile/<name>/builds/<slug>
-            if (host.Contains("mobalytics.gg", StringComparison.Ordinal))
+            if (IsDomain(host, "mobalytics.gg"))
             {
                 var segments = path.Split('/', StringSplitOptions.RemoveEmptyEntries);
                 int buildsIdx = Array.FindIndex(segments, s => s.Equals("builds", StringComparison.OrdinalIgnoreCase));

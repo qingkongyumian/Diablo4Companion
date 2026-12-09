@@ -25,10 +25,10 @@ namespace D4Companion.Services
         private readonly ILogger? _logger;
         private readonly string _modelPath;
         private readonly object _initLock = new();
-        private InferenceSession? _session;
+        private volatile InferenceSession? _session;
         private string _inputName = "x";
         private string[] _dictionary = Array.Empty<string>();
-        private bool _initAttempted;
+        private volatile bool _initAttempted;
         private bool _disposed;
 
         public string ModelPath => _modelPath;
@@ -52,18 +52,17 @@ namespace D4Companion.Services
             {
                 if (_session != null) return true;
                 if (_initAttempted) return false;
-                _initAttempted = true;
-
-                string path = _modelPath;
-                if (!File.Exists(path))
-                {
-                    string fallback = Path.Combine("Data", "OcrModels", "ch_PP-OCRv5_rec_mobile.onnx");
-                    if (File.Exists(fallback)) path = fallback;
-                    else return false;
-                }
 
                 try
                 {
+                    string path = _modelPath;
+                    if (!File.Exists(path))
+                    {
+                        string fallback = Path.Combine("Data", "OcrModels", "ch_PP-OCRv5_rec_mobile.onnx");
+                        if (File.Exists(fallback)) path = fallback;
+                        else return false;
+                    }
+
                     var opts = new SessionOptions
                     {
                         IntraOpNumThreads = 2,
@@ -100,33 +99,47 @@ namespace D4Companion.Services
                     _logger?.LogWarning(ex, "PaddleOcrOnnxEngine failed to initialize; will fall back to Tesseract.");
                     return false;
                 }
+                finally
+                {
+                    // Set AFTER _session assignment so concurrent Parallel.For threads never observe
+                    // (_initAttempted == true && _session == null) while loading is still in progress.
+                    _initAttempted = true;
+                }
             }
         }
 
         public string RecognizeText(Image image, bool preserveNewLines)
         {
-            if (image == null || !EnsureInitialized() || _session == null)
+            if (image == null || _disposed || !EnsureInitialized() || _session == null)
                 return string.Empty;
 
-            using var bmp = To24BppRgb(image);
-            var lineRects = SliceTextLines(bmp);
-            if (lineRects.Count == 0)
-                lineRects.Add(new Rectangle(0, 0, bmp.Width, bmp.Height));
-
-            var lines = new List<string>(lineRects.Count);
-            foreach (var rect in lineRects)
+            try
             {
-                if (rect.Width < 4 || rect.Height < 6)
-                    continue;
+                using var bmp = To24BppRgb(image);
+                var lineRects = SliceTextLines(bmp);
+                if (lineRects.Count == 0)
+                    lineRects.Add(new Rectangle(0, 0, bmp.Width, bmp.Height));
 
-                using var lineBmp = CropAndResizeToHeight(bmp, rect, TargetHeight, MaxWidth);
-                string decoded = RunSingleLineInference(lineBmp);
-                decoded = OcrTextNormalizer.NormalizeRawLine(decoded);
-                if (!string.IsNullOrWhiteSpace(decoded))
-                    lines.Add(decoded);
+                var lines = new List<string>(lineRects.Count);
+                foreach (var rect in lineRects)
+                {
+                    if (rect.Width < 4 || rect.Height < 6)
+                        continue;
+
+                    using var lineBmp = CropAndResizeToHeight(bmp, rect, TargetHeight, MaxWidth);
+                    string decoded = RunSingleLineInference(lineBmp);
+                    decoded = OcrTextNormalizer.NormalizeRawLine(decoded);
+                    if (!string.IsNullOrWhiteSpace(decoded))
+                        lines.Add(decoded);
+                }
+
+                return string.Join(preserveNewLines ? "\n" : " ", lines);
             }
-
-            return string.Join(preserveNewLines ? "\n" : " ", lines);
+            catch (Exception ex)
+            {
+                _logger?.LogWarning(ex, "PaddleOcrOnnxEngine inference failed; falling back to Tesseract.");
+                return string.Empty;
+            }
         }
 
         private string RunSingleLineInference(Bitmap lineBmp)

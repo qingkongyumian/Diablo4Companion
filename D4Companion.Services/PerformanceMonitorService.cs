@@ -226,8 +226,15 @@ namespace D4Companion.Services
 
         private void OnTooltipReady(object recipient, TooltipDataReadyMessage message)
         {
-            var perf = message.Value?.Tooltip?.PerformanceResults;
-            if (perf != null && perf.TryGetValue("Total", out int totalMs) && totalMs > 0)
+            var tooltip = message.Value?.Tooltip;
+            var perf = tooltip?.PerformanceResults;
+            if (perf == null || string.IsNullOrWhiteSpace(tooltip?.ItemType))
+                return;
+
+            // Only count real OCR passes (exclude 1ms frame-dedup cache hits and empty-screen scans)
+            bool executedOcr = (perf.TryGetValue("Affixes", out int affixMs) && affixMs > 0)
+                || (perf.TryGetValue("ItemTypePower", out int typeMs) && typeMs > 0);
+            if (executedOcr && perf.TryGetValue("Total", out int totalMs) && totalMs > 0)
             {
                 RecordOcrLatencyMs(totalMs);
             }

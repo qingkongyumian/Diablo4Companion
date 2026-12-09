@@ -1,5 +1,7 @@
+using CommunityToolkit.Mvvm.Messaging;
 using D4Companion.Entities;
 using D4Companion.Helpers;
+using D4Companion.Messages;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -131,6 +133,11 @@ namespace D4Companion.Services
 
             ReloadGuide();
             LoadProgress();
+
+            WeakReferenceMessenger.Default.Register<RemoteDataSyncedMessage>(this, (_, m) =>
+            {
+                if (m.AnyFileUpdated) ReloadGuide();
+            });
         }
 
         public void ReloadGuide()
@@ -185,11 +192,11 @@ namespace D4Companion.Services
 
         public void SaveProgress()
         {
-            SeasonProgressState copy;
+            string json;
             lock (_sync)
             {
                 Progress.UpdatedAt = DateTimeOffset.UtcNow;
-                copy = Progress;
+                json = JsonSerializer.Serialize(Progress, JsonOptions);
             }
 
             try
@@ -197,8 +204,8 @@ namespace D4Companion.Services
                 string full = Path.GetFullPath(_progressPath);
                 string? dir = Path.GetDirectoryName(full);
                 if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
-                string tmp = full + ".tmp";
-                File.WriteAllText(tmp, JsonSerializer.Serialize(copy, JsonOptions));
+                string tmp = $"{full}.{Guid.NewGuid():N}.tmp";
+                File.WriteAllText(tmp, json);
                 File.Move(tmp, full, overwrite: true);
             }
             catch
@@ -286,16 +293,18 @@ namespace D4Companion.Services
                 if (string.Equals(ms.LiveEventTrigger, "helltide", StringComparison.OrdinalIgnoreCase) && helltideActive)
                 {
                     eventBoost = 32;
+                    int minsLeft = Math.Max(1, (int)Math.Ceiling(worldEvents.Helltide.Remaining.TotalMinutes));
                     badge = isChinese
-                        ? $"🔥 地狱狂潮进行中（剩 {(int)worldEvents.Helltide.Remaining.TotalMinutes} 分）"
-                        : $"🔥 Helltide Active ({(int)worldEvents.Helltide.Remaining.TotalMinutes}m left)";
+                        ? $"🔥 地狱狂潮进行中（剩 {minsLeft} 分）"
+                        : $"🔥 Helltide Active ({minsLeft}m left)";
                 }
                 else if (string.Equals(ms.LiveEventTrigger, "worldboss", StringComparison.OrdinalIgnoreCase) && worldBossSoon)
                 {
                     eventBoost = 24;
+                    int minsLeft = Math.Max(1, (int)Math.Ceiling(worldEvents.WorldBoss.Remaining.TotalMinutes));
                     badge = isChinese
-                        ? $"⚡ 世界首领 {(int)worldEvents.WorldBoss.Remaining.TotalMinutes} 分钟后刷新"
-                        : $"⚡ World Boss in {(int)worldEvents.WorldBoss.Remaining.TotalMinutes}m";
+                        ? $"⚡ 世界首领 {minsLeft} 分钟后刷新"
+                        : $"⚡ World Boss in {minsLeft}m";
                 }
                 else if (msStageIdx < stageIdx)
                 {

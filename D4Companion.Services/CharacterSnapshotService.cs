@@ -114,26 +114,37 @@ namespace D4Companion.Services
             }
         }
 
+        public CharacterSnapshot GetSnapshotCopy()
+        {
+            string json;
+            lock (_sync)
+            {
+                json = JsonSerializer.Serialize(Snapshot, JsonOptions);
+            }
+            return JsonSerializer.Deserialize<CharacterSnapshot>(json, JsonOptions) ?? new CharacterSnapshot();
+        }
+
         public void Save()
         {
-            CharacterSnapshot copy;
+            string json;
             lock (_sync)
             {
                 Snapshot.UpdatedAt = DateTimeOffset.UtcNow;
-                copy = Snapshot;
+                json = JsonSerializer.Serialize(Snapshot, JsonOptions);
             }
 
             try
             {
-                string? dir = Path.GetDirectoryName(Path.GetFullPath(_snapshotPath));
+                string fullPath = Path.GetFullPath(_snapshotPath);
+                string? dir = Path.GetDirectoryName(fullPath);
                 if (!string.IsNullOrEmpty(dir))
                 {
                     Directory.CreateDirectory(dir);
                 }
 
-                string tempPath = _snapshotPath + ".tmp";
-                File.WriteAllText(tempPath, JsonSerializer.Serialize(copy, JsonOptions));
-                File.Move(tempPath, _snapshotPath, overwrite: true);
+                string tempPath = $"{fullPath}.{Guid.NewGuid():N}.tmp";
+                File.WriteAllText(tempPath, json);
+                File.Move(tempPath, fullPath, overwrite: true);
             }
             catch
             {

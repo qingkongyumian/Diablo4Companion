@@ -61,7 +61,8 @@ namespace D4Companion.Services
                 _recordedCount = Directory.GetDirectories(_rootDirectory).Length;
             }
 
-            WeakReferenceMessenger.Default.Register<ScreenCaptureReadyMessage>(this, OnScreenCaptureReady);
+            // Do NOT clone full-screen bitmaps on every ScreenCaptureReadyMessage (33 MB/frame at 4K + cross-thread GDI+ disposal race).
+            // Capture the live screen lazily only when Ctrl+Shift+F8 is actually pressed, or use test-injected bitmaps.
             WeakReferenceMessenger.Default.Register<TooltipDataReadyMessage>(this, OnTooltipReady);
         }
 
@@ -78,6 +79,11 @@ namespace D4Companion.Services
                 {
                     try { screenCopy = new Bitmap(sourceBmp); } catch { screenCopy = null; }
                 }
+            }
+
+            if (screenCopy == null && tooltipSnapshot != null)
+            {
+                screenCopy = CaptureDesktopScreenFallback();
             }
 
             if (tooltipSnapshot == null && screenCopy == null)
@@ -104,9 +110,14 @@ namespace D4Companion.Services
 
                         if (tooltipSnapshot != null && tooltipSnapshot.Location.Width > 10 && tooltipSnapshot.Location.Height > 10)
                         {
+                            var screenRect = new Rectangle(
+                                tooltipSnapshot.Location.X + tooltipSnapshot.OffsetX,
+                                tooltipSnapshot.Location.Y,
+                                tooltipSnapshot.Location.Width,
+                                tooltipSnapshot.Location.Height);
                             var bounds = Rectangle.Intersect(
                                 new Rectangle(0, 0, screenCopy.Width, screenCopy.Height),
-                                tooltipSnapshot.Location);
+                                screenRect);
                             if (bounds.Width > 10 && bounds.Height > 10)
                             {
                                 using var crop = screenCopy.Clone(bounds, screenCopy.PixelFormat);
@@ -183,23 +194,24 @@ namespace D4Companion.Services
             }
         }
 
-        private void OnScreenCaptureReady(object recipient, ScreenCaptureReadyMessage message)
-        {
-            var bmp = message.Value?.CurrentScreen;
-            if (bmp == null) return;
+        [System.Runtime.InteropServices.DllImport("user32.dll")]
+        private static extern int GetSystemMetrics(int nIndex);
 
-            lock (_sync)
+        private static Bitmap? CaptureDesktopScreenFallback()
+        {
+            try
             {
-                try
-                {
-                    var clone = new Bitmap(bmp);
-                    _latestScreen?.Dispose();
-                    _latestScreen = clone;
-                }
-                catch
-                {
-                    // Ignore transient bitmap contention
-                }
+                int w = GetSystemMetrics(0); // SM_CXSCREEN
+                int h = GetSystemMetrics(1); // SM_CYSCREEN
+                if (w <= 0 || h <= 0) return null;
+                var bmp = new Bitmap(w, h, PixelFormat.Format24bppRgb);
+                using var g = Graphics.FromImage(bmp);
+                g.CopyFromScreen(0, 0, 0, 0, new Size(w, h), CopyPixelOperation.SourceCopy);
+                return bmp;
+            }
+            catch
+            {
+                return null;
             }
         }
 

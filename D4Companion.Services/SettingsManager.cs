@@ -1,5 +1,6 @@
 ﻿using D4Companion.Entities;
 using D4Companion.Interfaces;
+using System;
 using System.Globalization;
 using System.IO;
 using System.Runtime.InteropServices;
@@ -12,6 +13,7 @@ namespace D4Companion.Services
         [DllImport("user32.dll")]
         private static extern int GetSystemMetrics(int nIndex);
 
+        private readonly object _fileSync = new();
         private SettingsD4 _settings = new SettingsD4();
 
         // Start of Constructors region
@@ -54,8 +56,16 @@ namespace D4Companion.Services
             string fileName = "Config/Settings.json";
             if (File.Exists(fileName))
             {
-                using FileStream stream = File.OpenRead(fileName);
-                _settings = JsonSerializer.Deserialize<SettingsD4>(stream) ?? new SettingsD4();
+                try
+                {
+                    using FileStream stream = File.OpenRead(fileName);
+                    _settings = JsonSerializer.Deserialize<SettingsD4>(stream) ?? new SettingsD4();
+                }
+                catch
+                {
+                    // Recover gracefully if Settings.json was truncated on an unexpected crash
+                    _settings = new SettingsD4();
+                }
             }
             else
             {
@@ -89,11 +99,19 @@ namespace D4Companion.Services
         {
             string fileName = "Config/Settings.json";
             string path = Path.GetDirectoryName(fileName) ?? string.Empty;
-            Directory.CreateDirectory(path);
+            if (!string.IsNullOrEmpty(path))
+            {
+                Directory.CreateDirectory(path);
+            }
 
-            using FileStream stream = File.Create(fileName);
-            var options = new JsonSerializerOptions { WriteIndented = true };
-            JsonSerializer.Serialize(stream, _settings, options);
+            lock (_fileSync)
+            {
+                var options = new JsonSerializerOptions { WriteIndented = true };
+                string json = JsonSerializer.Serialize(_settings, options);
+                string tmpFile = $"{fileName}.{Guid.NewGuid():N}.tmp";
+                File.WriteAllText(tmpFile, json);
+                File.Move(tmpFile, fileName, overwrite: true);
+            }
         }
 
         #endregion

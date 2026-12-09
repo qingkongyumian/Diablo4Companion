@@ -386,6 +386,15 @@ namespace D4Companion.ViewModels
 
         private void WindowClosingExecute()
         {
+            try
+            {
+                (App.Current.Services.GetService(typeof(D4Companion.Services.FarmingTelemetryService)) as D4Companion.Services.FarmingTelemetryService)?.FinishAndSaveSession();
+            }
+            catch
+            {
+                // Ignore transient file errors on shutdown
+            }
+
             if (_lootGuideWindow != null)
             {
                 _lootGuideWindow.Closing -= HideLootWindow;
