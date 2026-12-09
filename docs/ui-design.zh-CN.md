@@ -270,3 +270,6 @@ Diablo4Companion 是一款面向《暗黑破坏神 IV》玩家的桌面伴侣工
 
 ### 配装工作台图稿
 [石窟锻炉](../D4Companion/Images/Menu/forge-workbench.jpg)使用内置 ImageGen 生成。画面以锻铁工具、石拱和局部余烬为主体，左侧留暗给实时界面文字。应用资源裁切成标题横幅。
+
+### 应用图标与系统托盘徽记
+[app.ico](../D4Companion/Images/app.ico)、[tray.ico](../D4Companion/Images/tray.ico) 与游戏内浮层入口图 [icon_diablo.png](../D4Companion/Images/Menu/icon_diablo.png) 使用内置 ImageGen 原创生成，并打包为 7 档多分辨率（`16/24/32/48/64/128/256 px`）透明通道 Windows 图标。主体采用黑曜锻铁哥特菱形盾、倒角暗金边框与中央切面血红灵魂石，在浅色与深色 Windows 11 任务栏下均保持高对比度与零黑边。
