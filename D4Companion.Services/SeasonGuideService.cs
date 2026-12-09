@@ -293,18 +293,18 @@ namespace D4Companion.Services
                 if (string.Equals(ms.LiveEventTrigger, "helltide", StringComparison.OrdinalIgnoreCase) && helltideActive)
                 {
                     eventBoost = 32;
-                    int minsLeft = Math.Max(1, (int)Math.Ceiling(worldEvents.Helltide.Remaining.TotalMinutes));
+                    string countdown = worldEvents.Helltide.FormatCountdown();
                     badge = isChinese
-                        ? $"🔥 地狱狂潮进行中（剩 {minsLeft} 分）"
-                        : $"🔥 Helltide Active ({minsLeft}m left)";
+                        ? $"🔥 地狱狂潮进行中（剩 {countdown}）"
+                        : $"🔥 Helltide Active ({countdown} left)";
                 }
                 else if (string.Equals(ms.LiveEventTrigger, "worldboss", StringComparison.OrdinalIgnoreCase) && worldBossSoon)
                 {
                     eventBoost = 24;
-                    int minsLeft = Math.Max(1, (int)Math.Ceiling(worldEvents.WorldBoss.Remaining.TotalMinutes));
+                    string countdown = worldEvents.WorldBoss.FormatCountdown();
                     badge = isChinese
-                        ? $"⚡ 世界首领 {minsLeft} 分钟后刷新"
-                        : $"⚡ World Boss in {minsLeft}m";
+                        ? $"⚡ 世界首领 {countdown} 后刷新"
+                        : $"⚡ World Boss in {countdown}";
                 }
                 else if (msStageIdx < stageIdx)
                 {

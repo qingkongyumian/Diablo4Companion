@@ -1,4 +1,5 @@
 using CommunityToolkit.Mvvm.Messaging;
+using D4Companion.Helpers;
 using D4Companion.Interfaces;
 using D4Companion.Localization;
 using D4Companion.Messages;
@@ -22,14 +23,47 @@ namespace D4Companion.Views
         private sealed record ChoiceOption(string Value, string Label);
         private sealed record ClassPlanChoice(ClassSkillPlan Plan, string DisplayLabel);
         private sealed record SystemRow(SeasonSystemDossier Dossier, string Title, string Tag);
-        private sealed record TopActionCard(
-            SeasonMilestone Milestone,
-            string Title,
-            string Summary,
-            string DynamicBadge,
-            string Difficulty,
-            bool HasJumpAction,
-            string JumpButtonLabel);
+        private sealed class TopActionCard : INotifyPropertyChanged
+        {
+            private string _dynamicBadge;
+            public SeasonMilestone Milestone { get; }
+            public string Title { get; }
+            public string Summary { get; }
+            public string Difficulty { get; }
+            public bool HasJumpAction { get; }
+            public string JumpButtonLabel { get; }
+
+            public string DynamicBadge
+            {
+                get => _dynamicBadge;
+                set
+                {
+                    if (_dynamicBadge == value) return;
+                    _dynamicBadge = value;
+                    PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(DynamicBadge)));
+                }
+            }
+
+            public event PropertyChangedEventHandler? PropertyChanged;
+
+            public TopActionCard(
+                SeasonMilestone milestone,
+                string title,
+                string summary,
+                string dynamicBadge,
+                string difficulty,
+                bool hasJumpAction,
+                string jumpButtonLabel)
+            {
+                Milestone = milestone;
+                Title = title;
+                Summary = summary;
+                _dynamicBadge = dynamicBadge;
+                Difficulty = difficulty;
+                HasJumpAction = hasJumpAction;
+                JumpButtonLabel = jumpButtonLabel;
+            }
+        }
         private sealed record MilestoneRow(
             SeasonMilestone Milestone,
             bool IsCompleted,
@@ -44,6 +78,9 @@ namespace D4Companion.Views
         private readonly IAffixManager? _affixManager;
         private readonly ISettingsManager? _settingsManager;
         private readonly DispatcherTimer _liveSyncTimer;
+        private List<TopActionCard> _currentTopCards = new();
+        private bool _lastHelltideActive;
+        private bool _lastWorldBossSoon;
         private CharacterSnapshotWindow? _snapshotWindow;
         private EnchantPoolWindow? _enchantPoolWindow;
         private bool _isChinese;
@@ -52,10 +89,10 @@ namespace D4Companion.Views
         public SeasonGuideView()
         {
             InitializeComponent();
-            _liveSyncTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(15) };
+            _liveSyncTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
             _liveSyncTimer.Tick += (_, _) =>
             {
-                if (IsVisible) RefreshRecommendationsAndChecklist();
+                if (IsVisible) TickLiveEventBadges();
             };
 
             if (DesignerProperties.GetIsInDesignMode(this))
@@ -180,7 +217,11 @@ namespace D4Companion.Views
             DetectedStagePill.Text = report.DetectedStageLabel;
             StageSourceNoteText.Text = report.DetectionSourceNote;
 
-            TopActionsList.ItemsSource = report.NextBestActions.Select(a =>
+            var stateNow = WorldEventSchedule.GetState(DateTimeOffset.UtcNow);
+            _lastHelltideActive = stateNow.Helltide.IsActive;
+            _lastWorldBossSoon = stateNow.WorldBoss.Remaining.TotalMinutes <= 15;
+
+            _currentTopCards = report.NextBestActions.Select(a =>
             {
                 string jumpLabel = GetJumpLabel(a.Milestone.ActionTarget);
                 return new TopActionCard(
@@ -192,6 +233,7 @@ namespace D4Companion.Views
                     !string.IsNullOrEmpty(jumpLabel),
                     jumpLabel);
             }).ToList();
+            TopActionsList.ItemsSource = _currentTopCards;
 
             string stageFilter = (MilestoneStageFilter.SelectedItem as ChoiceOption)?.Value ?? "all";
             var rows = _guideService.Guide.Milestones
@@ -206,6 +248,37 @@ namespace D4Companion.Views
                     ShortStageName(m.Stage)))
                 .ToList();
             MilestonesList.ItemsSource = rows;
+        }
+
+        private void TickLiveEventBadges()
+        {
+            var events = WorldEventSchedule.GetState(DateTimeOffset.UtcNow);
+            bool helltideActive = events.Helltide.IsActive;
+            bool worldBossSoon = events.WorldBoss.Remaining.TotalMinutes <= 15;
+
+            if (helltideActive != _lastHelltideActive || worldBossSoon != _lastWorldBossSoon)
+            {
+                RefreshRecommendationsAndChecklist();
+                return;
+            }
+
+            foreach (var card in _currentTopCards)
+            {
+                if (string.Equals(card.Milestone.LiveEventTrigger, "helltide", StringComparison.OrdinalIgnoreCase) && helltideActive)
+                {
+                    string countdown = events.Helltide.FormatCountdown();
+                    card.DynamicBadge = _isChinese
+                        ? $"🔥 地狱狂潮进行中（剩 {countdown}）"
+                        : $"🔥 Helltide Active ({countdown} left)";
+                }
+                else if (string.Equals(card.Milestone.LiveEventTrigger, "worldboss", StringComparison.OrdinalIgnoreCase) && worldBossSoon)
+                {
+                    string countdown = events.WorldBoss.FormatCountdown();
+                    card.DynamicBadge = _isChinese
+                        ? $"⚡ 世界首领 {countdown} 后刷新"
+                        : $"⚡ World Boss in {countdown}";
+                }
+            }
         }
 
         private string GetJumpLabel(string target) => target switch

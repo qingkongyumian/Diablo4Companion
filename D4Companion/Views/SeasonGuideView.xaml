@@ -60,7 +60,7 @@
                                            Foreground="{StaticResource UiMuted}" FontSize="11.5" TextWrapping="Wrap" />
                             </Border>
 
-                            <ItemsControl x:Name="TopActionsList">
+                            <ItemsControl x:Name="TopActionsList" Margin="-4,0">
                                 <ItemsControl.ItemsPanel>
                                     <ItemsPanelTemplate>
                                         <UniformGrid Columns="3" />
@@ -69,9 +69,9 @@
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
                                         <Border Background="{StaticResource UiInset}" BorderBrush="{StaticResource UiBronze}"
-                                                BorderThickness="1" CornerRadius="4" Padding="10,9" Margin="0,0,8,0">
+                                                BorderThickness="1" CornerRadius="4" Padding="10,9" Margin="4,0">
                                             <DockPanel LastChildFill="True">
-                                                <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="0,8,0,0">
+                                                <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="0,9,0,0">
                                                     <Button Click="MarkTopActionDoneClick" Tag="{Binding Milestone.Id}"
                                                             Style="{StaticResource UiPrimaryButton}" MinHeight="25" Padding="8,2" Margin="0,0,6,0"
                                                             Content="{loc:LocExtension rsSeasonGuideMarkDone}"
@@ -86,8 +86,8 @@
                                                         <TextBlock DockPanel.Dock="Right" Text="{Binding Difficulty}" Foreground="{StaticResource UiMuted}" FontSize="11" VerticalAlignment="Center" />
                                                         <TextBlock Text="{Binding DynamicBadge}" Foreground="{StaticResource UiStatusWarning}" FontSize="11.5" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
                                                     </DockPanel>
-                                                    <TextBlock Text="{Binding Title}" Foreground="{StaticResource UiInk}" FontSize="13" FontWeight="SemiBold" TextWrapping="Wrap" />
-                                                    <TextBlock Text="{Binding Summary}" Foreground="{StaticResource UiMuted}" FontSize="11.5" TextWrapping="Wrap" Margin="0,4,0,0" MaxHeight="56" TextTrimming="CharacterEllipsis" />
+                                                    <TextBlock Text="{Binding Title}" Foreground="{StaticResource UiInk}" FontSize="13" FontWeight="SemiBold" TextWrapping="Wrap" LineHeight="18" />
+                                                    <TextBlock Text="{Binding Summary}" Foreground="{StaticResource UiMuted}" FontSize="11.5" TextWrapping="Wrap" LineHeight="17" Margin="0,5,0,0" />
                                                 </StackPanel>
                                             </DockPanel>
                                         </Border>
