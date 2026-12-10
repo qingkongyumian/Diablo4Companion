@@ -1,4 +1,6 @@
+using CommunityToolkit.Mvvm.Messaging;
 using D4Companion.Constants;
+using D4Companion.Messages;
 using D4Companion.Entities;
 using D4Companion.Services;
 using NUnit.Framework;
@@ -6,6 +8,7 @@ using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.IO;
+using System.Text.Json;
 using System.Windows.Media;
 
 namespace D4Companion.Tests
@@ -121,6 +124,38 @@ namespace D4Companion.Tests
             string json = File.ReadAllText(Path.Combine(res.BundleDirectory, "ocr_result.json"));
             Assert.That(json, Does.Contain("cdr_1"));
             Assert.That(json, Does.Contain("测试错字样本"));
+        }
+
+        [Test]
+        public void OcrFeedbackRecorder_ClearsStaleTooltipAndMarksLiveCaptureUnpaired()
+        {
+            string feedbackDir = Path.Combine(_tempDir, "live");
+            using var recorder = new OcrFeedbackRecorder(null, feedbackDir, () => new Bitmap(300, 200));
+            var oldTooltip = new ItemTooltipDescriptor { ItemType = "old item", Location = new Rectangle(10, 10, 120, 100) };
+            WeakReferenceMessenger.Default.Send(new TooltipDataReadyMessage(new TooltipDataReadyMessageParams { Tooltip = oldTooltip }));
+            WeakReferenceMessenger.Default.Send(new TooltipDataReadyMessage(new TooltipDataReadyMessageParams { Tooltip = new ItemTooltipDescriptor() }));
+
+            var result = recorder.RecordCurrentSample(sendOverlayNotification: false);
+
+            Assert.That(result.Success, Is.True);
+            using var json = JsonDocument.Parse(File.ReadAllText(Path.Combine(result.BundleDirectory, "ocr_result.json")));
+            Assert.That(json.RootElement.GetProperty("itemType").GetString(), Is.Empty);
+            Assert.That(json.RootElement.GetProperty("screenshotAndOcrSameFrame").GetBoolean(), Is.False);
+            Assert.That(File.Exists(Path.Combine(result.BundleDirectory, "tooltip.png")), Is.False);
+        }
+
+        [Test]
+        public void OcrFeedbackRecorder_DoesNotReportSuccessWithoutGameScreenshot()
+        {
+            string feedbackDir = Path.Combine(_tempDir, "missing");
+            using var recorder = new OcrFeedbackRecorder(null, feedbackDir, () => null);
+            recorder.InjectSnapshotForTest(new ItemTooltipDescriptor { ItemType = "old item" }, null);
+
+            var result = recorder.RecordCurrentSample(sendOverlayNotification: false);
+
+            Assert.That(result.Success, Is.False);
+            Assert.That(result.TotalRecordedCount, Is.Zero);
+            Assert.That(Directory.Exists(feedbackDir), Is.False);
         }
 
         [Test]

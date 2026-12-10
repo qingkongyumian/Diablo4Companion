@@ -7,6 +7,8 @@ using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Drawing.Imaging;
+using System.Diagnostics;
+using Windows.Win32;
 using System.IO;
 using System.Linq;
 using System.Text.Encodings.Web;
@@ -22,7 +24,7 @@ namespace D4Companion.Services
 
     /// <summary>
     /// One-key (Ctrl+Shift+F8) / one-click OCR misrecognition bundle recorder.
-    /// Captures the exact in-game screen + cropped tooltip + full structured OCR metadata
+    /// Captures a game-window screenshot and the latest available OCR metadata
     /// into Logging/OcrFeedback/<timestamp>_<itemType>/ for offline accuracy tuning.
     /// Completely silent (visual overlay toast only, zero audio/TTS).
     /// </summary>
@@ -37,11 +39,10 @@ namespace D4Companion.Services
         private readonly object _sync = new();
         private readonly ISettingsManager? _settingsManager;
         private readonly string _rootDirectory;
+        private readonly Func<Bitmap?> _captureScreen;
 
-        private Bitmap? _latestScreen;
         private Bitmap? _lastTooltipScreen;
         private ItemTooltipDescriptor? _lastTooltip;
-        private string _lastTooltipSig = string.Empty;
         private int _recordedCount;
         private bool _disposed;
 
@@ -51,8 +52,14 @@ namespace D4Companion.Services
         public event EventHandler<OcrFeedbackCaptureResult>? SampleRecorded;
 
         public OcrFeedbackRecorder(ISettingsManager? settingsManager = null, string? rootDirectory = null)
+            : this(settingsManager, rootDirectory, CaptureForegroundGameWindow)
+        {
+        }
+
+        internal OcrFeedbackRecorder(ISettingsManager? settingsManager, string? rootDirectory, Func<Bitmap?> captureScreen)
         {
             _settingsManager = settingsManager;
+            _captureScreen = captureScreen;
             _rootDirectory = string.IsNullOrWhiteSpace(rootDirectory)
                 ? Path.Combine("Logging", "OcrFeedback")
                 : rootDirectory;
@@ -71,29 +78,27 @@ namespace D4Companion.Services
         {
             Bitmap? screenCopy = null;
             ItemTooltipDescriptor? tooltipSnapshot = null;
+            bool pairedFrame = false;
 
             lock (_sync)
             {
                 tooltipSnapshot = _lastTooltip;
-                var sourceBmp = _lastTooltipScreen ?? _latestScreen;
+                var sourceBmp = _lastTooltipScreen;
                 if (sourceBmp != null)
                 {
-                    try { screenCopy = new Bitmap(sourceBmp); } catch { screenCopy = null; }
+                    try { screenCopy = new Bitmap(sourceBmp); pairedFrame = true; } catch { screenCopy = null; }
                 }
             }
 
-            // Always capture desktop screenshot fallback on Ctrl+Shift+F8 even when FindTooltips missed,
-            // so players can capture a real diagnostic bundle even when recognition is 0%!
+            // This is a new capture; the latest OCR result can come from an earlier frame.
             if (screenCopy == null)
-            {
-                screenCopy = CaptureDesktopScreenFallback();
-            }
+                screenCopy = _captureScreen();
 
-            if (tooltipSnapshot == null && screenCopy == null)
+            if (screenCopy == null)
             {
                 return new OcrFeedbackCaptureResult(
                     false, RecordedCount, string.Empty,
-                    "无法获取当前桌面画面，请稍后重试");
+                    "无法获取游戏画面，请切回游戏并使用 Ctrl+Shift+F8 记录");
             }
 
             try
@@ -134,6 +139,8 @@ namespace D4Companion.Services
                 var payload = new
                 {
                     capturedAt = DateTimeOffset.Now,
+                    // Live capture occurs on demand and is not the frame used by OCR.
+                    screenshotAndOcrSameFrame = pairedFrame,
                     note = userNote ?? string.Empty,
                     ocrEngine = _settingsManager?.Settings.OcrEngineType ?? "Tesseract",
                     affixLanguage = _settingsManager?.Settings.SelectedAffixLanguage ?? "zhCN",
@@ -203,51 +210,58 @@ namespace D4Companion.Services
             }
         }
 
-        [System.Runtime.InteropServices.DllImport("user32.dll")]
-        private static extern int GetSystemMetrics(int nIndex);
-
-        private static Bitmap? CaptureDesktopScreenFallback()
+        private static Bitmap? CaptureForegroundGameWindow()
         {
             try
             {
-                int w = GetSystemMetrics(0); // SM_CXSCREEN
-                int h = GetSystemMetrics(1); // SM_CYSCREEN
-                if (w <= 0 || h <= 0) return null;
-                var bmp = new Bitmap(w, h, PixelFormat.Format24bppRgb);
-                using var g = Graphics.FromImage(bmp);
-                g.CopyFromScreen(0, 0, 0, 0, new Size(w, h), CopyPixelOperation.SourceCopy);
-                return bmp;
+                var foreground = PInvoke.GetForegroundWindow();
+                if (foreground.IsNull) return null;
+
+                foreach (string processName in new[] { "Diablo IV", "GeForceNOW" })
+                {
+                    var processes = Process.GetProcessesByName(processName);
+                    try
+                    {
+                        foreach (var process in processes)
+                        {
+                            if (process.MainWindowHandle != (nint)foreground) continue;
+                            if (processName == "GeForceNOW" && !process.MainWindowTitle.Contains("Diablo", StringComparison.OrdinalIgnoreCase))
+                                continue;
+                            if (PInvoke.GetForegroundWindow() != foreground) return null;
+                            return new ScreenCapture().GetScreenCapture(foreground);
+                        }
+                    }
+                    finally
+                    {
+                        foreach (var process in processes) process.Dispose();
+                    }
+                }
             }
             catch
             {
-                return null;
+                // The game may have closed, lost focus, or prevented capture.
             }
+            return null;
         }
 
         private void OnTooltipReady(object recipient, TooltipDataReadyMessage message)
         {
             var tooltip = message.Value?.Tooltip;
-            if (tooltip == null || string.IsNullOrWhiteSpace(tooltip.ItemType))
-                return;
-
-            string sig = $"{tooltip.ItemType}:{tooltip.ItemPower}:{tooltip.OcrResultAffixes.Count}:{tooltip.OcrResultAspect?.AffixId}";
             lock (_sync)
             {
-                _lastTooltip = tooltip;
-                if (!string.Equals(sig, _lastTooltipSig, StringComparison.Ordinal) && _latestScreen != null)
+                if (tooltip == null || string.IsNullOrWhiteSpace(tooltip.ItemType))
                 {
-                    _lastTooltipSig = sig;
-                    try
-                    {
-                        var clone = new Bitmap(_latestScreen);
-                        _lastTooltipScreen?.Dispose();
-                        _lastTooltipScreen = clone;
-                    }
-                    catch
-                    {
-                        // Ignore transient clone failure
-                    }
+                    _lastTooltip = null;
+                    _lastTooltipScreen?.Dispose();
+                    _lastTooltipScreen = null;
+                    return;
                 }
+
+                _lastTooltip = tooltip;
+                // No continuously captured frame is retained, so a prior paired test frame
+                // must not be associated with a later recognition result.
+                _lastTooltipScreen?.Dispose();
+                _lastTooltipScreen = null;
             }
         }
 
@@ -264,9 +278,7 @@ namespace D4Companion.Services
             WeakReferenceMessenger.Default.UnregisterAll(this);
             lock (_sync)
             {
-                _latestScreen?.Dispose();
                 _lastTooltipScreen?.Dispose();
-                _latestScreen = null;
                 _lastTooltipScreen = null;
             }
         }
