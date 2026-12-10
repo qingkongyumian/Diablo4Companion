@@ -9,6 +9,7 @@
     <ResourceDictionary.MergedDictionaries>
         <ResourceDictionary Source="JournalPalette.xaml" />
         <ResourceDictionary Source="JournalButtons.xaml" />
+        <ResourceDictionary Source="JournalCards.xaml" />
     </ResourceDictionary.MergedDictionaries>
 
     <!-- No DropShadowEffect on the container wrapping text! Shadow is placed on a sibling layer so ClearType stays 100% crisp. -->

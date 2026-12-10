@@ -186,8 +186,8 @@
                 <DockPanel Margin="0,0,0,6">
                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
                         <ComboBox x:Name="PitGearTagCombo" Width="106" MinHeight="25" Margin="0,0,6,0" SelectionChanged="PitTagChanged" />
-                        <Button Click="RecordPitRunClick" Style="{StaticResource UiPrimaryButton}" MinHeight="25" Padding="9,2" Margin="0,0,6,0"
-                                Tag="{x:Static iconPacks:PackIconMaterialKind.TimerOutline}" Content="记本把用时" />
+                        <Button x:Name="PitRunButton" Click="RecordPitRunClick" Style="{StaticResource UiPrimaryButton}" MinHeight="25" Padding="9,2" Margin="0,0,6,0"
+                                Tag="{x:Static iconPacks:PackIconMaterialKind.TimerOutline}" Content="开始本把计时" />
                         <Button Click="ClearPitRunsClick" Style="{StaticResource UiCompactActionButton}" MinHeight="25" Padding="7,2" FontSize="11" Content="清空" />
                     </StackPanel>
                     <TextBlock Text="深坑 / 炼狱魔潮刷图节拍器 &amp; 换装提速对比" Style="{StaticResource UiHeading}" FontSize="14" VerticalAlignment="Center" />

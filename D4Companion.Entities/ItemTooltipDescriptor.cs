@@ -20,6 +20,10 @@ namespace D4Companion.Entities
         /// List of detected affixes.
         /// </summary>
         public List<Tuple<int,ItemAffix>> ItemAffixes { get; set; } = new List<Tuple<int, ItemAffix>>();
+        /// <summary>
+        /// Indices of detected affixes matched to the active preset.
+        /// </summary>
+        public HashSet<int> TrackedAffixIndices { get; set; } = new();
         public List<List<Tuple<int, ItemAffix>>> ItemAffixesBuildList { get; set; } = new List<List<Tuple<int, ItemAffix>>>();
         /// <summary>
         /// Areas containing an affix.

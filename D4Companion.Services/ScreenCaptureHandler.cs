@@ -20,6 +20,7 @@ namespace D4Companion.Services
         private readonly ISettingsManager _settingsManager;
 
         private Bitmap? _currentScreen = null;
+        private readonly object _captureLock = new();
         private double _delayUpdateMouse = ScreenCaptureConstants.DelayMouse;
         private double _delayUpdateScreen = ScreenCaptureConstants.DefaultDelay;
         private readonly AdaptiveCapturePolicy _adaptiveCapturePolicy = new();
@@ -101,7 +102,13 @@ namespace D4Companion.Services
 
         private void HandleToggleDebugLockScreencaptureKeyBindingMessage(object recipient, ToggleDebugLockScreencaptureKeyBindingMessage message)
         {
-            IsScreencaptureLocked = !IsScreencaptureLocked;
+            lock (_captureLock)
+            {
+                IsScreencaptureLocked = !IsScreencaptureLocked;
+                _currentScreen?.Dispose();
+                _currentScreen = null;
+            }
+            WakeUpScreenCaptureLoop();
         }
 
         private void HandleToggleOverlayMessage(object recipient, ToggleOverlayMessage message)
@@ -251,6 +258,8 @@ namespace D4Companion.Services
                         break;
                     }
                 }
+                if (!windowFound)
+                    windowHandle = HWND.Null;
             }
             else
             {
@@ -284,17 +293,23 @@ namespace D4Companion.Services
                 }
 
                 // Skip screencapture process when there is no active Diablo window.
-                if (windowHandleActive == HWND.Null || windowHandleActive != windowHandle)
+                if (!windowFound)
                 {
+                    RecognitionDiagnostics.UpdateCaptureState(IsEnabled, false, processes.Length);
+
                     // Reset offset used for mousecoordinates.
                     _offsetTop = 0;
                     _offsetLeft = 0;
 
                     // Reset screencapture. Empty screencapture will clear tooltip.
-                    _currentScreen = null;
+                    lock (_captureLock)
+                    {
+                        _currentScreen?.Dispose();
+                        _currentScreen = null;
+                    }
                     WeakReferenceMessenger.Default.Send(new ScreenCaptureReadyMessage(new ScreenCaptureReadyMessageParams
                     {
-                        CurrentScreen = _currentScreen
+                        CurrentScreen = null
                     }));
                     _delayUpdateScreen = ScreenCaptureConstants.DelayErrorShort;
                     return;
@@ -317,22 +332,55 @@ namespace D4Companion.Services
 
                 if (IsEnabled)
                 {
-                    if (!IsScreencaptureLocked)
+                    Bitmap frame;
+                    try
                     {
-                        _currentScreen = _screenCapture.GetScreenCapture(windowHandle) ?? _currentScreen;
-                        //_currentScreen = new Bitmap("debug-path-to-image");
+                        lock (_captureLock)
+                        {
+                            if (IsScreencaptureLocked)
+                            {
+                                _currentScreen ??= _screenCapture.GetScreenCapture(windowHandle);
+                                frame = new Bitmap(_currentScreen);
+                            }
+                            else
+                            {
+                                frame = _screenCapture.GetScreenCapture(windowHandle);
+                            }
+                        }
                     }
+                    catch (Exception exception)
+                    {
+                        _logger.LogWarning(exception, "Unable to capture the game window.");
+                        RecognitionDiagnostics.UpdateCaptureState(true, true, processes.Length);
+                        WeakReferenceMessenger.Default.Send(new ScreenCaptureReadyMessage(new ScreenCaptureReadyMessageParams
+                        {
+                            CurrentScreen = null
+                        }));
+                        _delayUpdateScreen = ScreenCaptureConstants.DelayErrorShort;
+                        return;
+                    }
+
+                    RecognitionDiagnostics.UpdateCaptureState(
+                        true,
+                        true,
+                        Math.Max(1, processes.Length),
+                        frame.Width,
+                        frame.Height);
 
                     if (_isSaveScreenshotRequested)
                     {
                         _isSaveScreenshotRequested = false;
-                        ScreenCapture.WriteBitmapToFile($"Screenshots/{_settingsManager.Settings.SelectedSystemPreset}_{DateTime.Now.ToFileTimeUtc()}.png", _currentScreen);
+                        ScreenCapture.WriteBitmapToFile($"Screenshots/{_settingsManager.Settings.SelectedSystemPreset}_{DateTime.Now.ToFileTimeUtc()}.png", frame);
                     }
 
                     WeakReferenceMessenger.Default.Send(new ScreenCaptureReadyMessage(new ScreenCaptureReadyMessageParams
                     {
-                        CurrentScreen = _currentScreen
+                        CurrentScreen = frame
                     }));
+                }
+                else
+                {
+                    RecognitionDiagnostics.UpdateCaptureState(false, true, Math.Max(1, processes.Length), region.right - region.left, region.bottom - region.top);
                 }
 
                 _delayUpdateScreen = _adaptiveCapturePolicy.ComputeNextDelayMs(

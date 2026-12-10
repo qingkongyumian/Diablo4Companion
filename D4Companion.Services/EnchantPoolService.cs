@@ -99,12 +99,25 @@ namespace D4Companion.Services
 
                 bool isClassSpecific = affix.AllowedForPlayerClass.Count > 0 && !affix.AllowedForPlayerClass.All(c => c == 1);
                 string group = ClassifyExclusionGroup(affix.IdName, affix.Description, isChinese);
-                var entry = new EnchantAffixEntry(affix.IdName, affix.Description, affix.IsTemperingAvailable, group, isClassSpecific);
+                // Merged entries join several sub-IDs with ';' (normal + Tempered_* + UNIQUE_* ...). An entry is
+                // enchantable at the Occultist if ANY sub-ID is a plain (non tempered / unique / seasonal) affix.
+                var subIds = affix.IdName.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+                bool hasPlainSubId = subIds.Any(id =>
+                    !id.StartsWith("Tempered_", StringComparison.OrdinalIgnoreCase) &&
+                    !id.StartsWith("UNIQUE_", StringComparison.OrdinalIgnoreCase) &&
+                    !id.StartsWith("UBERUNIQUE_", StringComparison.OrdinalIgnoreCase) &&
+                    !id.StartsWith("INHERENT_", StringComparison.OrdinalIgnoreCase) &&
+                    !id.StartsWith("RuneWord_", StringComparison.OrdinalIgnoreCase) &&
+                    !id.StartsWith("Runeword_", StringComparison.OrdinalIgnoreCase) &&
+                    !id.StartsWith("X2_", StringComparison.OrdinalIgnoreCase) &&
+                    !id.StartsWith("Talisman_", StringComparison.OrdinalIgnoreCase) &&
+                    !id.StartsWith("S12_KillStreak_", StringComparison.OrdinalIgnoreCase) &&
+                    !id.StartsWith("S14_Mythic_", StringComparison.OrdinalIgnoreCase));
 
+                if (hasPlainSubId)
+                    enchantable.Add(new EnchantAffixEntry(affix.IdName, affix.Description, false, group, isClassSpecific));
                 if (affix.IsTemperingAvailable)
-                    tempering.Add(entry);
-                else
-                    enchantable.Add(entry);
+                    tempering.Add(new EnchantAffixEntry(affix.IdName, affix.Description, true, group, isClassSpecific));
             }
 
             enchantable.Sort((a, b) => string.Compare(a.Description, b.Description, StringComparison.CurrentCultureIgnoreCase));

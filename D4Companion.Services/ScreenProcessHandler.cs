@@ -356,21 +356,13 @@ namespace D4Companion.Services
 
         private Rectangle ComputeTooltipScanRect(Bitmap currentScreenBitmap)
         {
-            if (_settingsManager.Settings.ControllerMode)
-            {
-                return new Rectangle(0, 0, currentScreenBitmap.Width, currentScreenBitmap.Height);
-            }
-
-            int scanWidth = Math.Min(currentScreenBitmap.Width, Math.Max(2, (int)(_settingsManager.Settings.TooltipWidth * 2.5)));
-            int scanHeight = Math.Min(currentScreenBitmap.Height, Math.Max(2, (int)(currentScreenBitmap.Height * (_settingsManager.Settings.ScanHeight / 100.0))));
-            int scanPosY = Math.Max(0, currentScreenBitmap.Height - scanHeight);
-            int scanPosX = Math.Max(0, _mouseCoordsX - (scanWidth / 2));
-            if (scanPosX + scanWidth >= currentScreenBitmap.Width)
-            {
-                scanPosX = Math.Max(0, currentScreenBitmap.Width - scanWidth);
-            }
-
-            return new Rectangle(scanPosX, scanPosY, scanWidth, scanHeight);
+            return TooltipScanGeometry.GetScanRectangle(
+                currentScreenBitmap.Width,
+                currentScreenBitmap.Height,
+                _mouseCoordsX,
+                _settingsManager.Settings.TooltipWidth,
+                _settingsManager.Settings.ScanHeight,
+                _settingsManager.Settings.ControllerMode);
         }
 
         private void PublishFrameActivity(bool frameChanged, bool wasDeduplicated)
@@ -684,6 +676,7 @@ namespace D4Companion.Services
                     PublishFrameActivity(frameChanged: hadCachedTooltip, wasDeduplicated: false);
                 }
 
+                RecognitionDiagnostics.UpdateRecognizedItem(_currentTooltip.ItemType, _currentTooltip.TrackedAffixIndices.Count);
                 WeakReferenceMessenger.Default.Send(new TooltipDataReadyMessage(new TooltipDataReadyMessageParams
                 {
                     Tooltip = _currentTooltip
@@ -708,7 +701,7 @@ namespace D4Companion.Services
             var maxVal = 0.0;
             var minLoc = new Point();
             var maxLoc = new Point();
-            var result = new Mat();
+            using var result = new Mat();
 
             CvInvoke.MatchTemplate(image, template, result, TemplateMatchingType.SqdiffNormed);
             CvInvoke.MinMaxLoc(result, ref minVal, ref maxVal, ref minLoc, ref maxLoc);
@@ -722,7 +715,7 @@ namespace D4Companion.Services
             var maxVal = 0.0;
             var minLoc = new Point();
             var maxLoc = new Point();
-            var result = new Mat();
+            using var result = new Mat();
 
             CvInvoke.MatchTemplate(image, template, result, TemplateMatchingType.SqdiffNormed, templateMasked);
             CvInvoke.MinMaxLoc(result, ref minVal, ref maxVal, ref minLoc, ref maxLoc);
@@ -743,41 +736,41 @@ namespace D4Companion.Services
             bool IsDebugInfoEnabled = _settingsManager.Settings.IsDebugInfoEnabled;
 
             // Create ROI for current tooltip
-            int scanPosX = 0;
-            int scanWidth = (int)(_settingsManager.Settings.TooltipWidth * 2.5);
-            int scanHeigth = (int)(currentScreenBitmap.Height * (_settingsManager.Settings.ScanHeight / 100.0));
-            int scanPosY = currentScreenBitmap.Height - scanHeigth;
-            scanPosX = Math.Max(0, _mouseCoordsX - (scanWidth / 2));
-            scanPosX = scanPosX + scanWidth >= currentScreenBitmap.Width ? currentScreenBitmap.Width - scanWidth : scanPosX;
-            var currentScreenSource = currentScreenBitmap.ToImage<Bgr, byte>();
-            var currentScreen = _settingsManager.Settings.ControllerMode ? currentScreenSource.Clone() : currentScreenSource.Copy(new Rectangle(scanPosX, scanPosY, scanWidth, scanHeigth));
+            var scanRect = ComputeTooltipScanRect(currentScreenBitmap);
+            int scanPosX = scanRect.X;
+            int scanPosY = scanRect.Y;
+            using var currentScreenSource = currentScreenBitmap.ToImage<Bgr, byte>();
+            using var currentScreen = _settingsManager.Settings.ControllerMode ? currentScreenSource.Clone() : currentScreenSource.Copy(scanRect);
 
             // Handle window resize issues
             if (currentScreen.Width == 1) return false;
 
             // Convert the image to grayscale
-            var currentScreenFilter = currentScreen.Convert<Gray, byte>();
+            using var currentScreenFilter = currentScreen.Convert<Gray, byte>();
 
             // Filter Tooltip images
             var tooltipImagesFiltered = _settingsManager.Settings.ControllerMode ?
                 _imageListItemTooltips.Keys.ToList().FindAll(t => (t.StartsWith("tooltip_gc_", StringComparison.OrdinalIgnoreCase) || t.StartsWith("tooltip_kb_", StringComparison.OrdinalIgnoreCase)) && _systemPresetManager.IsControllerActive(t)) :
                 _imageListItemTooltips.Keys.ToList().FindAll(t => t.StartsWith("tooltip_kb_", StringComparison.OrdinalIgnoreCase));
 
-            ConcurrentBag<ItemTooltipDescriptor> itemTooltipBag = new ConcurrentBag<ItemTooltipDescriptor>();
+            ConcurrentBag<(ItemTooltipDescriptor Tooltip, double Similarity, string Template)> itemTooltipBag = new();
             Parallel.ForEach(tooltipImagesFiltered, itemTooltip =>
             {
-                itemTooltipBag.Add(FindTooltip(currentScreenFilter, itemTooltip));
+                var (tooltip, similarity) = FindTooltip(currentScreenFilter, itemTooltip);
+                itemTooltipBag.Add((tooltip, similarity, itemTooltip));
             });
 
             // Sort results by similarity
-            var itemTooltips = itemTooltipBag.ToList();
-            itemTooltips.Sort((x, y) =>
-            {
-                return x.Similarity < y.Similarity ? -1 : x.Similarity > y.Similarity ? 1 : 0;
-            });
+            var itemTooltips = itemTooltipBag.OrderBy(item => item.Similarity).ToList();
+            var best = itemTooltips.FirstOrDefault();
+            RecognitionDiagnostics.UpdateTooltipProbe(
+                best.Tooltip != null ? best.Similarity : 1.0,
+                best.Template ?? string.Empty,
+                best.Tooltip != null && !best.Tooltip.Location.IsEmpty);
 
-            foreach (var itemTooltip in itemTooltips)
+            foreach (var match in itemTooltips)
             {
+                var itemTooltip = match.Tooltip;
                 if (itemTooltip.Location.IsEmpty) continue;
 
                 _currentTooltip.Location = itemTooltip.Location;
@@ -814,8 +807,11 @@ namespace D4Companion.Services
                 location.X += _currentTooltip.OffsetX;
                 location.Y = 0;
 
+                _currentScreenTooltip?.Dispose();
+                _currentScreenTooltipFilter?.Dispose();
                 _currentScreenTooltip = currentScreenSource.Copy(location);
-                _currentScreenTooltipFilter = _currentScreenTooltip.Convert<Gray, byte>().ThresholdBinaryInv(new Gray(_settingsManager.Settings.ThresholdMin), new Gray(_settingsManager.Settings.ThresholdMax));
+                using var grayscaleTooltip = _currentScreenTooltip.Convert<Gray, byte>();
+                _currentScreenTooltipFilter = grayscaleTooltip.ThresholdBinaryInv(new Gray(_settingsManager.Settings.ThresholdMin), new Gray(_settingsManager.Settings.ThresholdMax));
             }
 
             watch.Stop();
@@ -826,23 +822,27 @@ namespace D4Companion.Services
             return result;
         }
 
-        private ItemTooltipDescriptor FindTooltip(Image<Gray, byte> currentScreen, string currentItemTooltip)
+        private (ItemTooltipDescriptor Tooltip, double Similarity) FindTooltip(Image<Gray, byte> currentScreen, string currentItemTooltip)
         {
             //_logger.LogDebug($"{MethodBase.GetCurrentMethod()?.Name}");
 
             ItemTooltipDescriptor tooltip = new ItemTooltipDescriptor();
-            Image<Gray, byte> currentItemTooltipImage;
-
+            double bestSimilarity = 1.0;
             try
             {
+                Image<Gray, byte> currentItemTooltipImage;
                 lock (_lockCloneImage)
                 {
                     currentItemTooltipImage = _imageListItemTooltips[currentItemTooltip].Clone();
                 }
 
-                if (currentScreen.Width < currentItemTooltipImage.Width) return tooltip;
+                using var template = currentItemTooltipImage;
+                if (currentScreen.Width < currentItemTooltipImage.Width ||
+                    currentScreen.Height < currentItemTooltipImage.Height)
+                    return (tooltip, bestSimilarity);
 
                 var (similarity, location) = FindMatchTemplate(currentScreen, currentItemTooltipImage);
+                bestSimilarity = similarity;
 
                 //_logger.LogDebug($"{MethodBase.GetCurrentMethod()?.Name}: ({currentItemTooltip}) Similarity: {String.Format("{0:0.0000000000}", minVal)} @ {minLoc.X},{minLoc.Y}");
 
@@ -857,7 +857,7 @@ namespace D4Companion.Services
                 _logger.LogError(exception, MethodBase.GetCurrentMethod()?.Name);
             }
 
-            return tooltip;
+            return (tooltip, bestSimilarity);
         }
 
         /// <summary>
@@ -948,8 +948,8 @@ namespace D4Companion.Services
 
             bool IsDebugInfoEnabled = _settingsManager.Settings.IsDebugInfoEnabled;
 
-            var currentScreenTooltipFilter = _currentScreenTooltipFilter!.Copy(new Rectangle(0, 0, _currentScreenTooltip!.Width / 7, _currentScreenTooltip.Height));
-            Image<Bgr, byte>? currentScreenTooltip = IsDebugInfoEnabled ? currentScreenTooltipFilter.Convert<Bgr, byte>() : null;
+            using var currentScreenTooltipFilter = _currentScreenTooltipFilter!.Copy(new Rectangle(0, 0, _currentScreenTooltip!.Width / 7, _currentScreenTooltip.Height));
+            using Image<Bgr, byte>? currentScreenTooltip = IsDebugInfoEnabled ? currentScreenTooltipFilter.Convert<Bgr, byte>() : null;
 
             ConcurrentBag<ItemAffixLocationDescriptor> itemAffixLocationBag = new ConcurrentBag<ItemAffixLocationDescriptor>();
             Parallel.ForEach(_imageListItemAffixLocations.Keys, itemAffixLocation =>
@@ -997,8 +997,8 @@ namespace D4Companion.Services
             //_logger.LogDebug($"{MethodBase.GetCurrentMethod()?.Name}");
 
             List<ItemAffixLocationDescriptor> itemAffixLocations = new List<ItemAffixLocationDescriptor>();
-            Image<Gray, byte> currentTooltip;
-            Image<Gray, byte> currentItemAffixLocationImage;
+            Image<Gray, byte>? currentTooltip = null;
+            Image<Gray, byte>? currentItemAffixLocationImage = null;
             int counter = 0;
             double similarity = 0.0;
             Point location = Point.Empty;
@@ -1046,6 +1046,12 @@ namespace D4Companion.Services
             catch (Exception exception)
             {
                 _logger.LogError(exception, MethodBase.GetCurrentMethod()?.Name);
+            }
+
+            finally
+            {
+                currentTooltip?.Dispose();
+                currentItemAffixLocationImage?.Dispose();
             }
 
             return itemAffixLocations;
@@ -1304,11 +1310,19 @@ namespace D4Companion.Services
             }
 
             ConcurrentBag<ItemAffixDescriptor> itemAffixBag = new ConcurrentBag<ItemAffixDescriptor>();
-            Parallel.For(0, areaImages.Count, index =>
+            try
             {
-                var itemAffixResult = FindItemAffix(areaImages[index], index, _currentTooltip.ItemType);
-                itemAffixBag.Add(itemAffixResult);
-            });
+                Parallel.For(0, areaImages.Count, index =>
+                {
+                    var itemAffixResult = FindItemAffix(areaImages[index], index, _currentTooltip.ItemType);
+                    itemAffixBag.Add(itemAffixResult);
+                });
+            }
+            finally
+            {
+                foreach (var areaImage in areaImages)
+                    areaImage.Dispose();
+            }
 
             foreach (var itemAffix in itemAffixBag)
             {
@@ -1320,6 +1334,18 @@ namespace D4Companion.Services
                 }
 
                 _currentTooltip.ItemAffixes.Add(new Tuple<int, ItemAffix>(itemAffix.AreaIndex, itemAffix.ItemAffix));
+            }
+
+            var activePreset = _affixManager.AffixPresets.FirstOrDefault(
+                preset => preset.Name.Equals(_settingsManager.Settings.SelectedAffixPreset));
+            if (activePreset != null)
+            {
+                foreach (var (index, item) in _currentTooltip.ItemAffixes)
+                {
+                    if (activePreset.ItemAffixes.Contains(item) || activePreset.ItemSigils.Contains(item) ||
+                        activePreset.ItemRunes.Contains(item))
+                        _currentTooltip.TrackedAffixIndices.Add(index);
+                }
             }
 
             // OCR results
@@ -1395,8 +1421,8 @@ namespace D4Companion.Services
 
             bool IsDebugInfoEnabled = _settingsManager.Settings.IsDebugInfoEnabled;
 
-            var currentScreenTooltipFilter = _currentScreenTooltipFilter!.Copy(new Rectangle(0, 0, _currentScreenTooltip!.Width / 7, _currentScreenTooltip.Height));
-            Image<Bgr, byte>? currentScreenTooltip = IsDebugInfoEnabled ? currentScreenTooltipFilter.Convert<Bgr, byte>() : null;
+            using var currentScreenTooltipFilter = _currentScreenTooltipFilter!.Copy(new Rectangle(0, 0, _currentScreenTooltip!.Width / 7, _currentScreenTooltip.Height));
+            using Image<Bgr, byte>? currentScreenTooltip = IsDebugInfoEnabled ? currentScreenTooltipFilter.Convert<Bgr, byte>() : null;
 
             ConcurrentBag<ItemAspectLocationDescriptor> itemAspectLocationBag = new ConcurrentBag<ItemAspectLocationDescriptor>();
             Parallel.ForEach(_imageListItemAspectLocations.Keys, itemAspectLocation =>
@@ -1452,8 +1478,8 @@ namespace D4Companion.Services
             //_logger.LogDebug($"{MethodBase.GetCurrentMethod()?.Name}");
 
             List<ItemAspectLocationDescriptor> itemAspectLocations = new List<ItemAspectLocationDescriptor>();
-            Image<Gray, byte> currentTooltip;
-            Image<Gray, byte> currentItemAspectLocationImage;
+            Image<Gray, byte>? currentTooltip = null;
+            Image<Gray, byte>? currentItemAspectLocationImage = null;
             int counter = 0;
             Point location = Point.Empty;
             double similarity = 0.0;
@@ -1501,6 +1527,12 @@ namespace D4Companion.Services
             catch (Exception exception)
             {
                 _logger.LogError(exception, MethodBase.GetCurrentMethod()?.Name);
+            }
+
+            finally
+            {
+                currentTooltip?.Dispose();
+                currentItemAspectLocationImage?.Dispose();
             }
 
             return itemAspectLocations;
@@ -1698,8 +1730,8 @@ namespace D4Companion.Services
                 offsetY = _currentTooltip.ItemAffixLocations.Last().Location.Y;
             }
 
-            var currentScreenTooltipFilter = _currentScreenTooltipFilter!.Copy(new Rectangle(0, offsetY, _currentScreenTooltip!.Width / 5, _currentScreenTooltip.Height - offsetY));
-            Image<Bgr, byte>? currentScreenTooltip = IsDebugInfoEnabled ? currentScreenTooltipFilter.Convert<Bgr, byte>() : null;
+            using var currentScreenTooltipFilter = _currentScreenTooltipFilter!.Copy(new Rectangle(0, offsetY, _currentScreenTooltip!.Width / 5, _currentScreenTooltip.Height - offsetY));
+            using Image<Bgr, byte>? currentScreenTooltip = IsDebugInfoEnabled ? currentScreenTooltipFilter.Convert<Bgr, byte>() : null;
 
             ConcurrentBag<ItemSocketLocationDescriptor> itemSocketLocationBag = new ConcurrentBag<ItemSocketLocationDescriptor>();
             Parallel.ForEach(_imageListItemSocketLocations.Keys.Where(image => !image.Contains("mask")), itemSocketLocation =>
@@ -1746,9 +1778,9 @@ namespace D4Companion.Services
             //_logger.LogDebug($"{MethodBase.GetCurrentMethod()?.Name}");
 
             List<ItemSocketLocationDescriptor> itemSocketLocations = new List<ItemSocketLocationDescriptor>();
-            Image<Gray, byte> currentTooltip;
-            Image<Gray, byte> currentItemSocketLocationImage;
-            Image<Gray, byte> currentItemSocketLocationImageMasked;
+            Image<Gray, byte>? currentTooltip = null;
+            Image<Gray, byte>? currentItemSocketLocationImage = null;
+            Image<Gray, byte>? currentItemSocketLocationImageMasked = null;
             int counter = 0;
             double similarity = 0.0;
             Point location = Point.Empty;
@@ -1797,6 +1829,13 @@ namespace D4Companion.Services
                 _logger.LogError(exception, MethodBase.GetCurrentMethod()?.Name);
             }
 
+            finally
+            {
+                currentTooltip?.Dispose();
+                currentItemSocketLocationImage?.Dispose();
+                currentItemSocketLocationImageMasked?.Dispose();
+            }
+
             return itemSocketLocations;
         }
 
@@ -1814,8 +1853,8 @@ namespace D4Companion.Services
 
             int roiWidth = _currentScreenTooltip!.Width / 7;
             int roiStartX = (_currentScreenTooltip.Width / 2) - (roiWidth / 2);
-            var currentScreenTooltipFilter = _currentScreenTooltipFilter!.Copy(new Rectangle(roiStartX, 0, roiWidth, _currentScreenTooltip.Height));
-            Image<Bgr, byte>? currentScreenTooltip = IsDebugInfoEnabled ? currentScreenTooltipFilter.Convert<Bgr, byte>() : null;
+            using var currentScreenTooltipFilter = _currentScreenTooltipFilter!.Copy(new Rectangle(roiStartX, 0, roiWidth, _currentScreenTooltip.Height));
+            using Image<Bgr, byte>? currentScreenTooltip = IsDebugInfoEnabled ? currentScreenTooltipFilter.Convert<Bgr, byte>() : null;
 
             ConcurrentBag<ItemSplitterLocationDescriptor> itemSplitterLocationBag = new ConcurrentBag<ItemSplitterLocationDescriptor>();
             Parallel.ForEach(_imageListItemSplitterLocations.Keys, itemSplitterLocation =>
@@ -1876,8 +1915,8 @@ namespace D4Companion.Services
             //_logger.LogDebug($"{MethodBase.GetCurrentMethod()?.Name}");
 
             List<ItemSplitterLocationDescriptor> itemSplitterLocations = new List<ItemSplitterLocationDescriptor>();
-            Image<Gray, byte> currentTooltip;
-            Image<Gray, byte> currentItemSplitterLocationImage;
+            Image<Gray, byte>? currentTooltip = null;
+            Image<Gray, byte>? currentItemSplitterLocationImage = null;
             int counter = 0;
             double similarity = 0.0;
             Point location = Point.Empty;
@@ -1925,6 +1964,12 @@ namespace D4Companion.Services
             catch (Exception exception)
             {
                 _logger.LogError(exception, MethodBase.GetCurrentMethod()?.Name);
+            }
+
+            finally
+            {
+                currentTooltip?.Dispose();
+                currentItemSplitterLocationImage?.Dispose();
             }
 
             return itemSplitterLocations;

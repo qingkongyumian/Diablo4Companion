@@ -1,6 +1,7 @@
+using D4Companion.Entities;
 using System;
+using System.Collections.Generic;
 using System.Drawing;
-using System.Drawing.Imaging;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
@@ -17,20 +18,22 @@ namespace D4Companion.Services
 
     /// <summary>
     /// Phase 4.10 #4: Adaptive Custom Font (Medium / Large) Preset Wizard.
-    /// Reads in-game screenshots captured via Ctrl+Shift+F8 (Logging/OcrFeedback/) or a custom folder,
-    /// measures the live tooltip geometry & font scaling, clones the active base preset into a new
-    /// custom zhCN preset directory with tuned config.json, and makes it ready for 1-click activation.
+    /// Hardened: resolves clean original base preset (never self-overwrites or double-scales *_MF_zhCN/*_LF_zhCN),
+    /// writes the real SystemPresetDefaults keys (TooltipWidth, TooltipHeightType, AffixAreaHeightOffsetTop/Bottom,
+    /// AspectAreaHeightOffsetTop) scaled from base preset config without corrupting tiny binary dot masks.
     /// </summary>
     public sealed class CustomFontPresetBuilder
     {
         public CustomFontPresetResult BuildFromFeedbackSamples(
             string imagesRootDir,
-            string basePresetName,
+            string selectedPresetName,
             string feedbackRootDir,
             string fontTag = "MF")
         {
             try
             {
+                string cleanFont = string.Equals(fontTag, "LF", StringComparison.OrdinalIgnoreCase) ? "LF" : "MF";
+                string basePresetName = ResolveCleanBasePreset(imagesRootDir, selectedPresetName);
                 string baseDir = Path.Combine(imagesRootDir, basePresetName);
                 if (!Directory.Exists(baseDir))
                 {
@@ -38,14 +41,13 @@ namespace D4Companion.Services
                         $"未找到基础模板目录：{basePresetName}，请先在「系统预设」下载对应分辨率模板。");
                 }
 
-                // Collect tooltip.png / screen.png from OcrFeedback subdirectories (newest first)
                 var sampleImages = Directory.Exists(feedbackRootDir)
                     ? Directory.GetFiles(feedbackRootDir, "tooltip.png", SearchOption.AllDirectories)
                         .Concat(Directory.GetFiles(feedbackRootDir, "screen.png", SearchOption.AllDirectories))
                         .OrderByDescending(File.GetLastWriteTimeUtc)
                         .Take(4)
                         .ToList()
-                    : new System.Collections.Generic.List<string>();
+                    : new List<string>();
 
                 if (sampleImages.Count == 0)
                 {
@@ -53,87 +55,111 @@ namespace D4Companion.Services
                         "尚未找到实机截图！请先在游戏里把字体调成中/大号，对着 2 件装备各按一次 Ctrl+Shift+F8 存图，再点生成。");
                 }
 
-                // Measure tooltip dimensions & screen height from samples
-                int detectedScreenH = 2160;
-                int detectedTooltipW = 0;
-                int detectedTooltipH = 0;
+                int detectedScreenH = basePresetName.StartsWith("2160p", StringComparison.OrdinalIgnoreCase) ? 2160
+                    : basePresetName.StartsWith("1440p", StringComparison.OrdinalIgnoreCase) ? 1440 : 1080;
 
                 foreach (string imgPath in sampleImages)
                 {
-                    using var bmp = new Bitmap(imgPath);
-                    string fileName = Path.GetFileName(imgPath);
-                    if (fileName.Equals("screen.png", StringComparison.OrdinalIgnoreCase))
+                    if (Path.GetFileName(imgPath).Equals("screen.png", StringComparison.OrdinalIgnoreCase))
                     {
-                        detectedScreenH = bmp.Height;
-                    }
-                    else if (fileName.Equals("tooltip.png", StringComparison.OrdinalIgnoreCase))
-                    {
-                        detectedTooltipW = Math.Max(detectedTooltipW, bmp.Width);
-                        detectedTooltipH = Math.Max(detectedTooltipH, bmp.Height);
+                        using var bmp = new Bitmap(imgPath);
+                        if (bmp.Height >= 720) detectedScreenH = bmp.Height;
                     }
                 }
 
-                // Scale tooltip box cleanly for Medium (MF: ~1.12x) or Large (LF: ~1.25x) when only screen.png was present
-                double fontScale = string.Equals(fontTag, "LF", StringComparison.OrdinalIgnoreCase) ? 1.25 : 1.12;
-                int baseWidth = detectedScreenH >= 2000 ? 750 : detectedScreenH >= 1350 ? 500 : 375;
-                int tunedTooltipW = detectedTooltipW >= 300
-                    ? Math.Clamp((int)Math.Round(detectedTooltipW * 1.06), 340, 1100)
-                    : (int)Math.Round(baseWidth * fontScale);
-                int tunedHeightType = detectedScreenH >= 2000 ? (int)Math.Round(400 * fontScale) : (int)Math.Round(240 * fontScale);
-                int tunedMaxHeight = detectedTooltipH >= 200
-                    ? Math.Clamp((int)Math.Round(detectedTooltipH * 0.45), 220, 620)
-                    : (int)Math.Round((detectedScreenH >= 2000 ? 340 : 220) * fontScale);
-
+                double fontScale = cleanFont == "LF" ? 1.24 : 1.12;
                 string resPrefix = detectedScreenH >= 2000 ? "2160p" : detectedScreenH >= 1350 ? "1440p" : "1080p";
                 string hdrChar = basePresetName.Contains("_H", StringComparison.OrdinalIgnoreCase) ? "H" : "S";
-                string cleanFont = string.Equals(fontTag, "LF", StringComparison.OrdinalIgnoreCase) ? "LF" : "MF";
                 string newPresetName = $"{resPrefix}_{hdrChar}{cleanFont}_zhCN";
                 string targetDir = Path.Combine(imagesRootDir, newPresetName);
 
-                CopyDirectory(baseDir, targetDir);
+                // Never copy onto self; stage in temp directory if targetDir != baseDir
+                string fullBase = Path.GetFullPath(baseDir).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+                string fullTarget = Path.GetFullPath(targetDir).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+                if (!string.Equals(fullBase, fullTarget, StringComparison.OrdinalIgnoreCase))
+                {
+                    CopyDirectory(baseDir, targetDir);
+                }
 
-                // Tune template config.json for the newly measured font geometry
-                string cfgPath = Path.Combine(targetDir, "config.json");
-                var cfg = new System.Collections.Generic.Dictionary<string, object>(StringComparer.OrdinalIgnoreCase);
-                if (File.Exists(cfgPath))
+                // Load base preset's REAL SystemPresetDefaults and scale geometry proportionally (never shrink 4K offsets!)
+                string baseCfgPath = Path.Combine(baseDir, "config.json");
+                var defaults = new SystemPresetDefaults();
+                if (File.Exists(baseCfgPath))
                 {
                     try
                     {
-                        var existing = JsonSerializer.Deserialize<System.Collections.Generic.Dictionary<string, JsonElement>>(File.ReadAllText(cfgPath));
-                        if (existing != null)
-                        {
-                            foreach (var kv in existing) cfg[kv.Key] = kv.Value;
-                        }
+                        defaults = JsonSerializer.Deserialize<SystemPresetDefaults>(
+                            File.ReadAllText(baseCfgPath),
+                            new JsonSerializerOptions { PropertyNameCaseInsensitive = true }) ?? new SystemPresetDefaults();
                     }
                     catch { }
                 }
 
-                cfg["TooltipWidth"] = tunedTooltipW;
-                cfg["TooltipMaxHeight"] = tunedMaxHeight;
-                cfg["TooltipHeightType"] = tunedHeightType;
-                cfg["ThresholdMin"] = hdrChar == "H" ? 96 : 68;
-                cfg["AffixAreaHeightOffsetTop"] = (int)Math.Round(12 * fontScale);
-                cfg["AffixAreaHeightOffsetBottom"] = (int)Math.Round(12 * fontScale);
+                int baseWidth = defaults.TooltipWidth > 0 ? defaults.TooltipWidth : (detectedScreenH >= 2000 ? 750 : detectedScreenH >= 1350 ? 500 : 375);
+                int baseHeightType = defaults.TooltipHeightType > 0 ? defaults.TooltipHeightType : (detectedScreenH >= 2000 ? 400 : 200);
+                int baseAffixTop = defaults.AffixAreaHeightOffsetTop > 0 ? defaults.AffixAreaHeightOffsetTop : (detectedScreenH >= 2000 ? 18 : 10);
+                int baseAffixBottom = defaults.AffixAreaHeightOffsetBottom > 0 ? defaults.AffixAreaHeightOffsetBottom : (detectedScreenH >= 2000 ? 18 : 10);
+                int baseAspectTop = defaults.AspectAreaHeightOffsetTop > 0 ? defaults.AspectAreaHeightOffsetTop : (detectedScreenH >= 2000 ? 18 : 10);
 
-                string tmpCfg = $"{cfgPath}.{Guid.NewGuid():N}.tmp";
-                File.WriteAllText(tmpCfg, JsonSerializer.Serialize(cfg, new JsonSerializerOptions { WriteIndented = true }));
-                File.Move(tmpCfg, cfgPath, overwrite: true);
+                defaults.TooltipWidth = Math.Clamp((int)Math.Round(baseWidth * fontScale), 340, 1100);
+                defaults.TooltipHeightType = Math.Clamp((int)Math.Round(baseHeightType * fontScale), 200, 620);
+                defaults.AffixAreaHeightOffsetTop = (int)Math.Round(baseAffixTop * fontScale);
+                defaults.AffixAreaHeightOffsetBottom = (int)Math.Round(baseAffixBottom * fontScale);
+                defaults.AspectAreaHeightOffsetTop = (int)Math.Round(baseAspectTop * fontScale);
+                // Preserve base preset ThresholdMin (e.g. 100 for 2160p_HSF) instead of overwriting!
 
-                // Scale bullet / splitter templates proportionally so template matching hits cleanly on MF/LF fonts
-                ScaleTemplateAssets(targetDir, fontScale);
+                string targetCfgPath = Path.Combine(targetDir, "config.json");
+                string tmpCfg = $"{targetCfgPath}.{Guid.NewGuid():N}.tmp";
+                try
+                {
+                    File.WriteAllText(tmpCfg, JsonSerializer.Serialize(defaults, new JsonSerializerOptions { WriteIndented = true }));
+                    File.Move(tmpCfg, targetCfgPath, overwrite: true);
+                }
+                finally
+                {
+                    if (File.Exists(tmpCfg)) { try { File.Delete(tmpCfg); } catch { } }
+                }
 
                 return new CustomFontPresetResult(
                     true,
                     newPresetName,
                     targetDir,
-                    tunedTooltipW,
-                    tunedMaxHeight,
-                    $"已基于 {sampleImages.Count} 份实机样本生成专属预设「{newPresetName}」（提示框宽 {tunedTooltipW}px · 字体缩放 {fontScale:F2}x），可直接切换生效！");
+                    defaults.TooltipWidth,
+                    defaults.TooltipHeightType,
+                    $"已基于 {basePresetName} 与 {sampleImages.Count} 份实机样本生成专属预设「{newPresetName}」（宽 {defaults.TooltipWidth}px · 高 {defaults.TooltipHeightType}px · 偏移 {defaults.AffixAreaHeightOffsetTop}px），已自动切换生效！");
             }
             catch (Exception ex)
             {
                 return new CustomFontPresetResult(false, string.Empty, string.Empty, 0, 0, $"生成自定义字体预设失败：{ex.Message}");
             }
+        }
+
+        private static string ResolveCleanBasePreset(string imagesRootDir, string selectedPresetName)
+        {
+            if (string.IsNullOrWhiteSpace(selectedPresetName))
+                return "2160p_HSF";
+
+            // If user already switched to a generated *_HMF_zhCN / *_HLF_zhCN preset, resolve back to its clean base preset
+            if (selectedPresetName.EndsWith("_zhCN", StringComparison.OrdinalIgnoreCase))
+            {
+                string[] candidates =
+                [
+                    selectedPresetName.Replace("_HMF_zhCN", "_HSF", StringComparison.OrdinalIgnoreCase)
+                                      .Replace("_HLF_zhCN", "_HSF", StringComparison.OrdinalIgnoreCase)
+                                      .Replace("_SMF_zhCN", "_SSF", StringComparison.OrdinalIgnoreCase)
+                                      .Replace("_SLF_zhCN", "_SSF", StringComparison.OrdinalIgnoreCase),
+                    selectedPresetName.Replace("_zhCN", string.Empty, StringComparison.OrdinalIgnoreCase)
+                ];
+                foreach (string c in candidates)
+                {
+                    if (!string.Equals(c, selectedPresetName, StringComparison.OrdinalIgnoreCase) &&
+                        Directory.Exists(Path.Combine(imagesRootDir, c)))
+                    {
+                        return c;
+                    }
+                }
+            }
+            return selectedPresetName;
         }
 
         private static void CopyDirectory(string sourceDir, string targetDir)
@@ -146,37 +172,6 @@ namespace D4Companion.Services
             foreach (string sub in Directory.GetDirectories(sourceDir))
             {
                 CopyDirectory(sub, Path.Combine(targetDir, Path.GetFileName(sub)));
-            }
-        }
-
-        private static void ScaleTemplateAssets(string presetDir, double scale)
-        {
-            if (Math.Abs(scale - 1.0) < 0.02) return;
-
-            foreach (string png in Directory.GetFiles(presetDir, "*.png", SearchOption.AllDirectories))
-            {
-                string name = Path.GetFileName(png).ToLowerInvariant();
-                if (!name.Contains("dot") && !name.Contains("affix") && !name.Contains("aspect") && !name.Contains("splitter"))
-                    continue;
-
-                try
-                {
-                    using var src = new Bitmap(png);
-                    int nw = Math.Max(4, (int)Math.Round(src.Width * scale));
-                    int nh = Math.Max(4, (int)Math.Round(src.Height * scale));
-                    using var dst = new Bitmap(nw, nh, PixelFormat.Format32bppArgb);
-                    using (var g = Graphics.FromImage(dst))
-                    {
-                        g.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
-                        g.DrawImage(src, 0, 0, nw, nh);
-                    }
-                    src.Dispose();
-                    dst.Save(png, ImageFormat.Png);
-                }
-                catch
-                {
-                    // Keep original asset if locked
-                }
             }
         }
     }

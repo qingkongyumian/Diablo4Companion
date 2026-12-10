@@ -134,6 +134,7 @@ namespace D4Companion.Tests
                 ItemType = ItemTypeConstants.Gloves,
                 ItemPower = 800,
                 ItemAffixLocations = [new(), new(), new()],
+                TrackedAffixIndices = [0, 1],
                 ItemAffixes =
                 [
                     Tuple.Create(0, new ItemAffix { Id = "A1", Color = Colors.Green }),

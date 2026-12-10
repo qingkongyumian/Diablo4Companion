@@ -36,8 +36,7 @@ namespace D4Companion.Services
 
     /// <summary>
     /// Phase 4.11 #8: Runeword Gap & Jeweler 3-to-1 Craft Scanner.
-    /// Compares active BD tracked runes + curated meta runewords against user-owned rune counts
-    /// and flags which surplus runes are safe to transmute 3-to-1 at the Jeweler for Legendary runes.
+    /// Uses real invariant Rune IdNames from Runes.{lang}.json (verified against Runes.zhCN.json & Runes.enUS.json).
     /// </summary>
     public sealed class RunewordCraftAnalyzer
     {
@@ -48,14 +47,42 @@ namespace D4Companion.Services
             Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping
         };
 
-        // Top universal meta runes players should avoid accidentally burning in 3-to-1 crafts
-        private static readonly HashSet<string> MetaRuneTokens = new(StringComparer.OrdinalIgnoreCase)
+        // Verified real IdNames from D4Companion/Data/Runes.zhCN.json for top universal meta runes
+        private static readonly HashSet<string> MetaRuneIdNames = new(StringComparer.OrdinalIgnoreCase)
         {
-            "Bac", "Kry", "Lith", "Tec", "Poc", "Que", "Cir", "Ceh",
-            "Igni", "Xan", "Ohm", "Eom", "Tam", "Yul", "Jah", "Vex", "Xol", "Ahu", "Qax", "Nagu"
+            "Item_Rune_Condition_OnMove",               // Bac / 跋
+            "Item_Rune_Effect_Spiritborn_Vortex",       // Kry / 克莱
+            "Item_Rune_Condition_StandStill",           // Lith / 丽思
+            "Item_Rune_Effect_Subpower_Earthquake",     // Tec / 泰克
+            "Item_Rune_Condition_OnSpendResource",      // Poc / 珀
+            "Item_Rune_Effect_Druid_EarthenBulwark",    // Que / 奎
+            "Item_Rune_Condition_CastRepeatSkill",      // Cir / 策尔
+            "Item_Rune_Effect_SummonSpiritWolf",        // Ceh / 塞赫
+            "Item_Rune_Condition_Bomb",                 // Igni / 伊格尼
+            "Item_Rune_Effect_CriticalOverpower",       // Xan / 艾克西安
+            "Item_Rune_Effect_Barbarian_WarCry",        // Ohm / 奥姆
+            "Item_Rune_Effect_FlatCDR",                 // Eom / 伊欧姆
+            "Item_Rune_Condition_OnCastCoreSkill",      // Tam / 塔姆
+            "Item_Rune_Condition_AllSkillsOnCD",        // Yul / 尤尔
+            "Item_Rune_Effect_Sorcerer_Teleport",       // Jah / 扎
+            "Item_Rune_Effect_BonusToAllSkills",        // Vex / 威克斯
+            "Item_Rune_Condition_OnCastCrossClassSkill",// Xol / 佐尔
+            "Item_Rune_Condition_HitHealthierEnemy",    // Ahu / 阿胡
+            "Item_Rune_Effect_ResourceToDamage",        // Qax / 卡克
+            "Item_Rune_Condition_Summons"               // Nagu / 纳古
+        };
+
+        // Secondary fallback by English/Chinese display name
+        private static readonly HashSet<string> MetaRuneNames = new(StringComparer.OrdinalIgnoreCase)
+        {
+            "Bac", "Kry", "Lith", "Tec", "Poc", "Que", "Cir", "Ceh", "Igni", "Xan",
+            "Ohm", "Eom", "Tam", "Yul", "Jah", "Vex", "Xol", "Ahu", "Qax", "Nagu",
+            "跋", "克莱", "丽思", "泰克", "珀", "奎", "策尔", "塞赫", "伊格尼", "艾克西安",
+            "奥姆", "伊欧姆", "塔姆", "尤尔", "扎", "威克斯", "佐尔", "阿胡", "卡克", "纳古"
         };
 
         private readonly object _sync = new();
+        private readonly object _fileLock = new();
         private readonly string _inventoryPath;
         private Dictionary<string, int> _ownedCounts = new(StringComparer.OrdinalIgnoreCase);
 
@@ -92,7 +119,7 @@ namespace D4Companion.Services
                 .Where(id => !string.IsNullOrWhiteSpace(id))
                 .ToHashSet(StringComparer.OrdinalIgnoreCase) ?? new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
-            var catalog = affixManager.Runes ?? new List<RuneInfo>();
+            var catalog = affixManager.Runes?.ToList() ?? new List<RuneInfo>();
             var entries = new List<RuneCraftEntry>();
 
             int ownedTracked = 0;
@@ -105,10 +132,8 @@ namespace D4Companion.Services
 
                 int count = owned.TryGetValue(rune.IdName, out int c) ? c : 0;
                 bool isTracked = trackedIds.Contains(rune.IdName);
-                bool isMeta = MetaRuneTokens.Any(tok =>
-                    rune.IdName.Contains("_" + tok, StringComparison.OrdinalIgnoreCase) ||
-                    rune.Name.Equals(tok, StringComparison.OrdinalIgnoreCase) ||
-                    rune.IdName.EndsWith(tok, StringComparison.OrdinalIgnoreCase));
+                bool isMeta = MetaRuneIdNames.Contains(rune.IdName) ||
+                              (!string.IsNullOrWhiteSpace(rune.Name) && MetaRuneNames.Contains(rune.Name.Trim()));
 
                 bool isCondition = rune.RuneType.Equals("condition", StringComparison.OrdinalIgnoreCase);
                 string role = isCondition
@@ -201,18 +226,27 @@ namespace D4Companion.Services
 
         private void Save()
         {
-            string json;
-            lock (_sync) json = JsonSerializer.Serialize(_ownedCounts, JsonOptions);
-            try
+            lock (_fileLock)
             {
-                string full = Path.GetFullPath(_inventoryPath);
-                string? dir = Path.GetDirectoryName(full);
-                if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
-                string tmp = $"{full}.{Guid.NewGuid():N}.tmp";
-                File.WriteAllText(tmp, json);
-                File.Move(tmp, full, overwrite: true);
+                string json;
+                lock (_sync) json = JsonSerializer.Serialize(_ownedCounts, JsonOptions);
+                string? tmp = null;
+                try
+                {
+                    string full = Path.GetFullPath(_inventoryPath);
+                    string? dir = Path.GetDirectoryName(full);
+                    if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
+                    tmp = $"{full}.{Guid.NewGuid():N}.tmp";
+                    File.WriteAllText(tmp, json);
+                    File.Move(tmp, full, overwrite: true);
+                    tmp = null;
+                }
+                catch { }
+                finally
+                {
+                    if (tmp != null) { try { File.Delete(tmp); } catch { } }
+                }
             }
-            catch { }
         }
     }
 }

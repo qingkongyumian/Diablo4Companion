@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.Messaging;
 using D4Companion.Entities;
+using D4Companion.Helpers;
 using D4Companion.Interfaces;
 using D4Companion.Messages;
 using System;
@@ -81,7 +82,9 @@ namespace D4Companion.Services
                 }
             }
 
-            if (screenCopy == null && tooltipSnapshot != null)
+            // Always capture desktop screenshot fallback on Ctrl+Shift+F8 even when FindTooltips missed,
+            // so players can capture a real diagnostic bundle even when recognition is 0%!
+            if (screenCopy == null)
             {
                 screenCopy = CaptureDesktopScreenFallback();
             }
@@ -90,7 +93,7 @@ namespace D4Companion.Services
             {
                 return new OcrFeedbackCaptureResult(
                     false, RecordedCount, string.Empty,
-                    "当前尚无已识别的装备提示框，请先在游戏中悬停装备后再按快捷键记录");
+                    "无法获取当前桌面画面，请稍后重试");
             }
 
             try
@@ -127,6 +130,7 @@ namespace D4Companion.Services
                     }
                 }
 
+                var diag = RecognitionDiagnostics.GetSnapshot();
                 var payload = new
                 {
                     capturedAt = DateTimeOffset.Now,
@@ -134,8 +138,13 @@ namespace D4Companion.Services
                     ocrEngine = _settingsManager?.Settings.OcrEngineType ?? "Tesseract",
                     affixLanguage = _settingsManager?.Settings.SelectedAffixLanguage ?? "zhCN",
                     systemPreset = _settingsManager?.Settings.SelectedSystemPreset ?? string.Empty,
+                    tooltipWidth = _settingsManager?.Settings.TooltipWidth ?? 0,
+                    tooltipMaxHeight = _settingsManager?.Settings.TooltipMaxHeight ?? 0,
+                    thresholdMin = _settingsManager?.Settings.ThresholdMin ?? 0,
+                    thresholdSimilarityTooltip = _settingsManager?.Settings.ThresholdSimilarityTooltip ?? 0,
                     activeBuildPreset = _settingsManager?.Settings.SelectedAffixPreset ?? string.Empty,
                     lowConfidenceThreshold = _settingsManager?.Settings.OcrLowConfidenceThreshold ?? 78,
+                    pipelineDiagnostics = diag,
                     itemType = tooltipSnapshot?.ItemType ?? string.Empty,
                     itemRarity = tooltipSnapshot?.ItemRarity ?? string.Empty,
                     itemPower = tooltipSnapshot?.ItemPower ?? 0,

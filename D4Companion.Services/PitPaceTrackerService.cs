@@ -29,8 +29,8 @@ namespace D4Companion.Services
 
     /// <summary>
     /// Phase 4.11 #7: Pit & Infernal Hordes Pace Tracker + Gear-Swap Speedup Comparison.
-    /// Records clear times tagged by build/gear label and computes exact before-vs-after speedup %.
-    /// Atomic JSON persistence in Config/PitPaceHistory.json.
+    /// Hardened: caps history per GearTag (never evicts baseline runs), renders baseline-only summaries immediately,
+    /// and serializes atomic writes under _fileLock.
     /// </summary>
     public sealed class PitPaceTrackerService
     {
@@ -42,6 +42,7 @@ namespace D4Companion.Services
         };
 
         private readonly object _sync = new();
+        private readonly object _fileLock = new();
         private readonly string _filePath;
         private List<PitRunRecord> _runs = new();
 
@@ -60,9 +61,11 @@ namespace D4Companion.Services
             lock (_sync) return _runs.OrderByDescending(r => r.RecordedAt).ToList();
         }
 
-        public void RecordRun(double durationSeconds, string gearTag, string activity = "深坑", int tier = 65)
+        public bool RecordRun(double durationSeconds, string gearTag, string activity = "深坑", int tier = 65)
         {
-            if (durationSeconds < 5) return;
+            if (durationSeconds < 5) return false;
+            string cleanTag = string.IsNullOrWhiteSpace(gearTag) ? "当前配装" : gearTag.Trim();
+
             lock (_sync)
             {
                 _runs.Add(new PitRunRecord
@@ -70,15 +73,18 @@ namespace D4Companion.Services
                     RecordedAt = DateTimeOffset.UtcNow,
                     Activity = string.IsNullOrWhiteSpace(activity) ? "深坑" : activity.Trim(),
                     Tier = Math.Max(1, tier),
-                    GearTag = string.IsNullOrWhiteSpace(gearTag) ? "当前配装" : gearTag.Trim(),
+                    GearTag = cleanTag,
                     DurationSeconds = Math.Round(durationSeconds, 1)
                 });
-                if (_runs.Count > 200)
-                {
-                    _runs = _runs.OrderByDescending(r => r.RecordedAt).Take(200).ToList();
-                }
+
+                // Keep up to 100 latest runs PER GearTag so baseline ("换装前") runs are never evicted!
+                _runs = _runs
+                    .GroupBy(r => r.GearTag, StringComparer.OrdinalIgnoreCase)
+                    .SelectMany(g => g.OrderByDescending(r => r.RecordedAt).Take(100))
+                    .ToList();
             }
             SaveAndNotify();
+            return true;
         }
 
         public void ClearAll()
@@ -97,14 +103,16 @@ namespace D4Companion.Services
 
             double baseAvg = baseRuns.Count > 0 ? baseRuns.Average(r => r.DurationSeconds) : 0;
             double curAvg = curRuns.Count > 0 ? curRuns.Average(r => r.DurationSeconds) : 0;
-            double runsPerHr = curAvg > 0 ? Math.Round(3600.0 / curAvg, 1) : 0;
+            double runsPerHr = curAvg > 0
+                ? Math.Round(3600.0 / curAvg, 1)
+                : (baseAvg > 0 ? Math.Round(3600.0 / baseAvg, 1) : 0);
 
             double speedupPct = (baseAvg > 0 && curAvg > 0)
                 ? Math.Round(((baseAvg - curAvg) / baseAvg) * 100.0, 1)
                 : 0;
 
             string summary;
-            if (baseRuns.Count > 0 && curRuns.Count > 0)
+            if (baseRuns.Count > 0 && curRuns.Count > 0 && !string.Equals(baselineTag, currentTag, StringComparison.OrdinalIgnoreCase))
             {
                 string sign = speedupPct >= 0 ? "+" : "";
                 summary = isChinese
@@ -117,11 +125,17 @@ namespace D4Companion.Services
                     ? $"「{currentTag}」已录 {curRuns.Count} 把 · 均时 {FormatSec(curAvg)} · 最快 {FormatSec(curRuns.Min(r => r.DurationSeconds))} · 效率 {runsPerHr:F1} 把/小时"
                     : $"{currentTag}: {curRuns.Count} runs · avg {FormatSec(curAvg)} · {runsPerHr:F1}/hr";
             }
+            else if (baseRuns.Count > 0)
+            {
+                summary = isChinese
+                    ? $"基准「{baselineTag}」已录 {baseRuns.Count} 把（均时 {FormatSec(baseAvg)} · 最快 {FormatSec(baseRuns.Min(r => r.DurationSeconds))}）· 换装后切到「{currentTag}」再打即可算出提速百分比！"
+                    : $"Baseline {baselineTag}: {baseRuns.Count} runs (avg {FormatSec(baseAvg)}) — switch to {currentTag} after gear swap to compare!";
+            }
             else
             {
                 summary = isChinese
-                    ? "尚无深坑/魔潮计时记录：打完一把点「记录一圈」，换装后切换标签即可自动对比提速百分比。"
-                    : "No runs yet: record laps before and after gear swaps to measure exact speedup %.";
+                    ? "尚无深坑/魔潮计时记录：进图点「开始本把」→ 打完点「结束记圈」，换装后切到「换装后」自动对比提速百分比。"
+                    : "No runs yet: click Start Run -> Finish Lap before and after gear swaps to measure exact speedup %.";
             }
 
             return new PitPaceComparison(
@@ -154,18 +168,27 @@ namespace D4Companion.Services
 
         private void SaveAndNotify()
         {
-            string json;
-            lock (_sync) json = JsonSerializer.Serialize(_runs, JsonOptions);
-            try
+            lock (_fileLock)
             {
-                string full = Path.GetFullPath(_filePath);
-                string? dir = Path.GetDirectoryName(full);
-                if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
-                string tmp = $"{full}.{Guid.NewGuid():N}.tmp";
-                File.WriteAllText(tmp, json);
-                File.Move(tmp, full, overwrite: true);
+                string json;
+                lock (_sync) json = JsonSerializer.Serialize(_runs, JsonOptions);
+                string? tmp = null;
+                try
+                {
+                    string full = Path.GetFullPath(_filePath);
+                    string? dir = Path.GetDirectoryName(full);
+                    if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
+                    tmp = $"{full}.{Guid.NewGuid():N}.tmp";
+                    File.WriteAllText(tmp, json);
+                    File.Move(tmp, full, overwrite: true);
+                    tmp = null;
+                }
+                catch { }
+                finally
+                {
+                    if (tmp != null) { try { File.Delete(tmp); } catch { } }
+                }
             }
-            catch { }
 
             HistoryChanged?.Invoke(this, EventArgs.Empty);
         }

@@ -29,7 +29,7 @@
                 </StackPanel>
                 <StackPanel VerticalAlignment="Center">
                     <TextBlock Text="两件装备对比器（留 A 还是留 B）" Style="{StaticResource UiHeading}" FontSize="17" />
-                    <TextBlock x:Name="CaptureStatusText" Foreground="{StaticResource UiMuted}" FontSize="12" Margin="0,2,0,0"
+                    <TextBlock x:Name="CaptureStatusText" Foreground="{StaticResource UiMuted}" FontSize="12" Margin="0,2,10,0" TextWrapping="Wrap"
                                Text="点右侧「开始悬停对比采集」后，在游戏里依次把鼠标移到装备 A 和装备 B 即可自动算分。" />
                 </StackPanel>
             </DockPanel>

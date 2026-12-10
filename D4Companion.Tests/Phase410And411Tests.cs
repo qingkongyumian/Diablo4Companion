@@ -184,6 +184,20 @@ namespace D4Companion.Tests
         }
 
         [Test]
+        public void AnyTypeAffixIsFoundAfterSlotSpecificEntryWithSameId()
+        {
+            var settings = new SettingsManager();
+            var manager = new AffixManager(null!, settings);
+            var specific = new ItemAffix { Id = "test-affix", Type = "helm" };
+            var anyType = new ItemAffix { Id = "test-affix", Type = "gloves", IsAnyType = true };
+            var preset = new AffixPreset { Name = "any-type-regression", ItemAffixes = [specific, anyType] };
+            manager.AffixPresets.Add(preset);
+            settings.Settings.SelectedAffixPreset = preset.Name;
+
+            Assert.That(manager.GetAffix("test-affix", "normal", "ring"), Is.SameAs(anyType));
+        }
+
+        [Test]
         public void EnchantDecisionAndRunewordCraftAnalyzer_ProduceAccurateGuidance()
         {
             string invPath = Path.Combine(_tempDir, "RuneInv.json");
@@ -207,7 +221,8 @@ namespace D4Companion.Tests
             var tip = new ItemTooltipDescriptor
             {
                 ItemType = "amulet",
-                ItemAffixes = [Tuple.Create(0, new ItemAffix()), Tuple.Create(1, new ItemAffix())],
+                ItemAffixes = [Tuple.Create(0, new ItemAffix()), Tuple.Create(1, new ItemAffix()), Tuple.Create(2, new ItemAffix())],
+                TrackedAffixIndices = [0, 1],
                 ItemAffixLocations =
                 [
                     new ItemAffixLocationDescriptor { Name = "affix" },

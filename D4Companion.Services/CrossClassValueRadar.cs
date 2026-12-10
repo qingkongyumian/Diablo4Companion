@@ -41,10 +41,11 @@ namespace D4Companion.Services
 
     /// <summary>
     /// Phase 4.10 #1: Cross-Class High-Value Trade Base Radar.
-    /// Prevents players from salvaging multi-GA / BiS gear rolled for OTHER classes.
-    /// Cloud-syncable via Data/ValuableCrossClassAffixes.json.
+    /// Hardened against false positives: skips items already matching player's active BD, skips low-IP/tempered/implicit
+    /// lines, matches exact semicolon-split sub-IDs (never substring "Life"/"Block" inside unrelated affixes),
+    /// and properly classifies offhand/totem/2H slots before gloves.
     /// </summary>
-    public sealed class CrossClassValueRadar
+    public sealed class CrossClassValueRadar : IDisposable
     {
         private static readonly JsonSerializerOptions JsonOptions = new()
         {
@@ -97,14 +98,23 @@ namespace D4Companion.Services
             }
         }
 
-        public CrossClassValueHit? Evaluate(ItemTooltipDescriptor? tooltip, bool isChinese)
+        public CrossClassValueHit? Evaluate(ItemTooltipDescriptor? tooltip, bool isChinese, int minActiveBuildMatches = 2)
         {
             if (tooltip == null || string.IsNullOrWhiteSpace(tooltip.ItemType))
                 return null;
             if (tooltip.IsUniqueItem || tooltip.OcrResultAffixes == null || tooltip.OcrResultAffixes.Count < 2)
                 return null;
 
-            // Skip Sigils / Runes
+            // Only trade-worthy endgame items (IP >= 750 when IP is recognized)
+            if (tooltip.ItemPower > 0 && tooltip.ItemPower < 750)
+                return null;
+
+            // Never fire "Cross-Class" badge on an item that ALREADY matches the player's own active build
+            if (tooltip.TrackedAffixIndices.Count >= Math.Max(2, minActiveBuildMatches))
+                return null;
+            if (!string.IsNullOrWhiteSpace(tooltip.ItemAspect.Id))
+                return null;
+
             string itemType = tooltip.ItemType.ToLowerInvariant();
             if (itemType.Contains("sigil") || itemType.Contains("rune"))
                 return null;
@@ -113,8 +123,16 @@ namespace D4Companion.Services
             lock (_sync) rules = _doc.Rules.ToList();
 
             string normalizedSlot = NormalizeSlot(itemType);
-            int gaCount = tooltip.ItemAffixLocations.Count(a =>
-                a.Name.Contains("greater", StringComparison.OrdinalIgnoreCase));
+            int gaCount = 0;
+            for (int i = 0; i < tooltip.OcrResultAffixes.Count; i++)
+            {
+                if (!EnchantDecisionEvaluator.IsTemperedAffix(tooltip, i) &&
+                    !EnchantDecisionEvaluator.IsImplicitAffix(tooltip, i) &&
+                    EnchantDecisionEvaluator.IsGreaterAffix(tooltip, i))
+                {
+                    gaCount++;
+                }
+            }
 
             CrossClassValueHit? best = null;
             int bestScore = 0;
@@ -128,6 +146,11 @@ namespace D4Companion.Services
                 var matchedIndices = new HashSet<int>();
                 for (int i = 0; i < tooltip.OcrResultAffixes.Count; i++)
                 {
+                    // Skip Tempered and Implicit lines — only tradeable base affixes count!
+                    if (EnchantDecisionEvaluator.IsTemperedAffix(tooltip, i) ||
+                        EnchantDecisionEvaluator.IsImplicitAffix(tooltip, i))
+                        continue;
+
                     var ocr = tooltip.OcrResultAffixes[i].OcrResult;
                     if (MatchesRuleAffix(ocr.AffixId, ocr.TextClean, ocr.Text, rule))
                     {
@@ -135,8 +158,8 @@ namespace D4Companion.Services
                     }
                 }
 
-                // Require either >= MinMatches high-value affixes, OR (>= 2 GA with at least 2 matches)
-                int needed = Math.Max(2, rule.MinMatches);
+                // Relax 3-affix rules to 2 matches when item has >= 2 Greater Affixes (guaranteed multi-GA trade value)
+                int needed = gaCount >= 2 ? Math.Min(Math.Max(2, rule.MinMatches), 2) : Math.Max(2, rule.MinMatches);
                 if (matchedIndices.Count < needed)
                     continue;
 
@@ -160,15 +183,28 @@ namespace D4Companion.Services
 
         private static bool MatchesRuleAffix(string affixId, string textClean, string rawText, CrossClassValueRule rule)
         {
+            // 1. Exact semicolon-split sub-ID matching (eliminates substring false positives like "Life" inside "LifeRegen" or "CoreStats_All")
             if (!string.IsNullOrWhiteSpace(affixId))
             {
+                var subIds = affixId.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
                 foreach (string token in rule.RequiredAffixTokens)
                 {
-                    if (affixId.Contains(token, StringComparison.OrdinalIgnoreCase))
-                        return true;
+                    if (token.EndsWith("_", StringComparison.Ordinal))
+                    {
+                        if (subIds.Any(id => id.StartsWith(token, StringComparison.OrdinalIgnoreCase)))
+                            return true;
+                    }
+                    else
+                    {
+                        if (subIds.Any(id => id.Equals(token, StringComparison.OrdinalIgnoreCase)))
+                            return true;
+                    }
                 }
+                // AffixId was mapped cleanly by OCR — do NOT fall through to fuzzy keyword hints (prevents false positives!)
+                return false;
             }
 
+            // 2. Keyword fallback ONLY when OCR failed to map a structured AffixId
             string combined = (textClean ?? string.Empty) + " " + (rawText ?? string.Empty);
             if (!string.IsNullOrWhiteSpace(combined))
             {
@@ -186,13 +222,23 @@ namespace D4Companion.Services
         {
             if (itemType.Contains("amulet") || itemType.Contains("护符")) return "amulet";
             if (itemType.Contains("ring") || itemType.Contains("戒指")) return "ring";
-            if (itemType.Contains("glove") || itemType.Contains("手")) return "gloves";
+            // Check offhand / totem / 2H weapons BEFORE "手" so "副手" & "双手" are never misclassified as "gloves"!
+            if (itemType.Contains("offhand") || itemType.Contains("focus") || itemType.Contains("shield") ||
+                itemType.Contains("totem") || itemType.Contains("副手") || itemType.Contains("盾") || itemType.Contains("图腾"))
+                return "offhand";
+            if (itemType.Contains("twohanded") || itemType.Contains("双手") || itemType.Contains("单手"))
+                return "weapon";
+            if (itemType.Contains("glove") || itemType.Contains("手套") || itemType.Contains("护手")) return "gloves";
             if (itemType.Contains("helm") || itemType.Contains("头")) return "helm";
             if (itemType.Contains("boot") || itemType.Contains("鞋") || itemType.Contains("靴")) return "boots";
-            if (itemType.Contains("offhand") || itemType.Contains("focus") || itemType.Contains("shield") || itemType.Contains("副手") || itemType.Contains("盾")) return "offhand";
             if (itemType.Contains("chest") || itemType.Contains("胸")) return "chest";
             if (itemType.Contains("pant") || itemType.Contains("腿") || itemType.Contains("裤")) return "pants";
             return "weapon";
+        }
+
+        public void Dispose()
+        {
+            WeakReferenceMessenger.Default.UnregisterAll(this);
         }
     }
 }

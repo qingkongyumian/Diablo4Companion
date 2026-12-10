@@ -41,7 +41,9 @@ namespace D4Companion.Services
 
     /// <summary>
     /// Phase 4.10 #2: Side-by-Side Item Comparison (Keep A vs Keep B) weighted against active BD preset.
-    /// Zero memory reading — captures hovered tooltip OCR frames on demand.
+    /// Hardened: dynamically re-evaluates against active preset (including IsAnyType), detects real tempered
+    /// lines (dot-affixes_temper* / AffixTypeConstants.Tempered), prefers rolling non-GA misses over GA misses,
+    /// suppresses enchant tips on Uniques, and synchronizes all slot reads under _sync.
     /// </summary>
     public sealed class ItemComparisonService : IDisposable
     {
@@ -49,9 +51,11 @@ namespace D4Companion.Services
         private CompareCaptureMode _mode = CompareCaptureMode.Idle;
         private bool _nextAutoIsA = true;
         private string _lastSig = string.Empty;
+        private ComparedItemSlot? _slotA;
+        private ComparedItemSlot? _slotB;
 
-        public ComparedItemSlot? SlotA { get; private set; }
-        public ComparedItemSlot? SlotB { get; private set; }
+        public ComparedItemSlot? SlotA { get { lock (_sync) return _slotA; } }
+        public ComparedItemSlot? SlotB { get { lock (_sync) return _slotB; } }
         public CompareCaptureMode CaptureMode { get { lock (_sync) return _mode; } }
 
         public event EventHandler? ComparisonUpdated;
@@ -67,14 +71,14 @@ namespace D4Companion.Services
             {
                 _mode = mode;
                 if (mode == CompareCaptureMode.AutoAlternate)
-                    _nextAutoIsA = SlotA == null;
+                    _nextAutoIsA = _slotA == null;
             }
             ComparisonUpdated?.Invoke(this, EventArgs.Empty);
         }
 
         public void SwapSlots()
         {
-            lock (_sync) (SlotA, SlotB) = (SlotB, SlotA);
+            lock (_sync) (_slotA, _slotB) = (_slotB, _slotA);
             ComparisonUpdated?.Invoke(this, EventArgs.Empty);
         }
 
@@ -82,8 +86,8 @@ namespace D4Companion.Services
         {
             lock (_sync)
             {
-                SlotA = null;
-                SlotB = null;
+                _slotA = null;
+                _slotB = null;
                 _lastSig = string.Empty;
                 _nextAutoIsA = true;
             }
@@ -94,23 +98,33 @@ namespace D4Companion.Services
         {
             lock (_sync)
             {
-                if (isSlotA) SlotA = slot;
-                else SlotB = slot;
+                if (isSlotA) _slotA = slot;
+                else _slotB = slot;
             }
             ComparisonUpdated?.Invoke(this, EventArgs.Empty);
+        }
+
+        public static bool IsAffixMatchingPreset(ComparedAffixLine af, string itemType, AffixPreset? preset)
+        {
+            if (preset == null) return af.IsTargetMatch;
+            if (string.IsNullOrWhiteSpace(af.AffixId)) return af.IsTargetMatch;
+
+            return preset.ItemAffixes.Any(a =>
+                string.Equals(a.Id, af.AffixId, StringComparison.OrdinalIgnoreCase) &&
+                (a.IsAnyType || string.IsNullOrWhiteSpace(itemType) || string.Equals(a.Type, itemType, StringComparison.OrdinalIgnoreCase)));
         }
 
         public ItemComparisonVerdict Compare(AffixPreset? activePreset, bool isChinese)
         {
             ComparedItemSlot? a;
             ComparedItemSlot? b;
-            lock (_sync) { a = SlotA; b = SlotB; }
+            lock (_sync) { a = _slotA; b = _slotB; }
 
             if (a == null && b == null)
             {
                 return new ItemComparisonVerdict(0, 0, 0, "None",
                     isChinese ? "等待采集装备 A 与装备 B" : "Waiting for Item A and Item B",
-                    isChinese ? "点击「开始对比采集」，在游戏里依次把鼠标移到两件装备上即可自动锁定并算分。" : "Click Start Capture and hover Item A then Item B in-game.",
+                    isChinese ? "点击「开始悬停对比采集」，在游戏里依次把鼠标移到两件装备上即可自动锁定并算分。" : "Click Start Capture and hover Item A then Item B in-game.",
                     string.Empty);
             }
             if (a == null || b == null)
@@ -133,7 +147,10 @@ namespace D4Companion.Services
             double deltaPct = Math.Round(Math.Abs(diff) * 100.0 / baseMax, 1);
 
             string winner = Math.Abs(diff) < 1.5 ? "Tie" : (diff > 0 ? "A" : "B");
-            var winnerEval = winner == "B" ? evalB : evalA;
+            bool pickB = winner == "B" || (winner == "Tie" && evalB.Score > evalA.Score);
+            var winnerSlot = pickB ? b : a;
+            var winnerEval = pickB ? evalB : evalA;
+            string winnerLabel = pickB ? "B" : "A";
 
             string headline = winner switch
             {
@@ -146,13 +163,25 @@ namespace D4Companion.Services
                 ? $"装备 A：{evalA.Score:F1} 分（命中 {evalA.TargetHits} 条 · {evalA.GaCount} 太古 · 装等 {a.ItemPower}）  vs  装备 B：{evalB.Score:F1} 分（命中 {evalB.TargetHits} 条 · {evalB.GaCount} 太古 · 装等 {b.ItemPower}）"
                 : $"Item A: {evalA.Score:F1} ({evalA.TargetHits} hits, {evalA.GaCount} GA, IP {a.ItemPower}) vs Item B: {evalB.Score:F1} ({evalB.TargetHits} hits, {evalB.GaCount} GA, IP {b.ItemPower})";
 
-            string enchantTip = winnerEval.WeakestNonTargetIndex >= 0
-                ? (isChinese
-                    ? $"洗词缀建议：留【装备 {(winner == "B" ? "B" : "A")}】，去秘术师洗掉第 {winnerEval.WeakestNonTargetIndex + 1} 条非目标词缀「{winnerEval.WeakestNonTargetLabel}」。"
-                    : $"Reroll tip: Keep Item {(winner == "B" ? "B" : "A")} and enchant line #{winnerEval.WeakestNonTargetIndex + 1} ({winnerEval.WeakestNonTargetLabel}).")
-                : (isChinese
-                    ? "词缀已全部命中目标 BD，直接回火精造即可！"
-                    : "All affixes already match target BD — ready to temper & masterwork!");
+            string enchantTip;
+            if (winnerSlot.IsUnique)
+            {
+                enchantTip = isChinese
+                    ? $"提示：【装备 {winnerLabel}】为暗金装备（不可附魔/回火），直接按太古与特效数值择优精造即可。"
+                    : $"Note: Item {winnerLabel} is a Unique (cannot enchant/temper) — masterwork the higher-roll unique power.";
+            }
+            else if (winnerEval.WeakestNonTargetIndex >= 0)
+            {
+                enchantTip = isChinese
+                    ? $"洗词缀建议：留【装备 {winnerLabel}】，去秘术师洗掉第 {winnerEval.WeakestNonTargetIndex + 1} 条非目标词缀「{winnerEval.WeakestNonTargetLabel}」。"
+                    : $"Reroll tip: Keep Item {winnerLabel} and enchant line #{winnerEval.WeakestNonTargetIndex + 1} ({winnerEval.WeakestNonTargetLabel}).";
+            }
+            else
+            {
+                enchantTip = isChinese
+                    ? "基础词缀已全部命中目标 BD，直接回火防砖后精造即可！"
+                    : "All base affixes already match target BD — ready to temper & masterwork!";
+            }
 
             return new ItemComparisonVerdict(evalA.Score, evalB.Score, deltaPct, winner, headline, detail, enchantTip);
         }
@@ -161,45 +190,52 @@ namespace D4Companion.Services
 
         private static ItemEval ScoreItem(ComparedItemSlot item, AffixPreset? preset)
         {
-            var targetIds = preset?.ItemAffixes
-                .Where(a => string.Equals(a.Type, item.ItemType, StringComparison.OrdinalIgnoreCase) || string.IsNullOrWhiteSpace(item.ItemType))
-                .Select(a => a.Id)
-                .ToHashSet(StringComparer.OrdinalIgnoreCase) ?? new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-
             double score = 0;
             int hits = 0;
             int gaCount = 0;
-            int weakestIdx = -1;
-            string weakestLabel = string.Empty;
+            int weakestNonGaIdx = -1;
+            string weakestNonGaLabel = string.Empty;
+            int weakestGaIdx = -1;
+            string weakestGaLabel = string.Empty;
 
-            // Item power base contribution (up to 15 pts for IP 800)
             score += Math.Clamp(item.ItemPower / 800.0, 0, 1.1) * 15.0;
 
             for (int i = 0; i < item.Affixes.Count; i++)
             {
                 var af = item.Affixes[i];
-                bool isHit = af.IsTargetMatch || (!string.IsNullOrWhiteSpace(af.AffixId) && targetIds.Contains(af.AffixId));
+                bool isHit = IsAffixMatchingPreset(af, item.ItemType, preset);
                 if (af.IsGreater) gaCount++;
 
                 if (isHit)
                 {
                     hits++;
-                    score += af.IsGreater ? 32.0 : 22.0;
-                    // Reward higher numeric roll subtly (capped at +6 per affix)
+                    score += af.IsGreater ? 32.0 : (af.IsTempered ? 18.0 : 22.0);
+                    // Subtle normalized numeric tie-breaker (bounded so flat +1000 Life doesn't drown out +8% CDR)
                     if (af.Value > 0)
-                        score += Math.Min(6.0, Math.Log10(af.Value + 1) * 2.5);
+                        score += Math.Min(3.0, Math.Log10(af.Value + 1) * 1.1);
                 }
                 else
                 {
                     score += af.IsGreater ? 4.0 : 1.0;
-                    if (!af.IsTempered && weakestIdx < 0)
+                    if (!af.IsTempered)
                     {
-                        weakestIdx = i;
-                        weakestLabel = af.DisplayText;
+                        if (!af.IsGreater && weakestNonGaIdx < 0)
+                        {
+                            weakestNonGaIdx = i;
+                            weakestNonGaLabel = af.DisplayText;
+                        }
+                        else if (af.IsGreater && weakestGaIdx < 0)
+                        {
+                            weakestGaIdx = i;
+                            weakestGaLabel = af.DisplayText;
+                        }
                     }
                 }
             }
 
+            // Always prefer rolling away a non-GA miss over a GA miss
+            int weakestIdx = weakestNonGaIdx >= 0 ? weakestNonGaIdx : weakestGaIdx;
+            string weakestLabel = weakestNonGaIdx >= 0 ? weakestNonGaLabel : weakestGaLabel;
             return new ItemEval(Math.Round(score, 1), hits, gaCount, weakestIdx, weakestLabel);
         }
 
@@ -216,24 +252,23 @@ namespace D4Companion.Services
             string sig = $"{tooltip.ItemType}|{tooltip.ItemPower}|{string.Join(",", tooltip.OcrResultAffixes.Select(a => $"{a.OcrResult.AffixId}:{a.OcrResult.TextValue}"))}";
             lock (_sync)
             {
-                if (sig == _lastSig) return;
+                if (_mode == CompareCaptureMode.Idle || sig == _lastSig) return;
                 _lastSig = sig;
             }
 
-            var matchedIndices = tooltip.ItemAffixes.Select(t => t.Item1).ToHashSet();
+            var matchedIndices = tooltip.TrackedAffixIndices;
             var lines = new List<ComparedAffixLine>();
             for (int i = 0; i < tooltip.OcrResultAffixes.Count; i++)
             {
                 var ocr = tooltip.OcrResultAffixes[i].OcrResult;
-                bool isGa = i < tooltip.ItemAffixLocations.Count &&
-                            tooltip.ItemAffixLocations[i].Name.Contains("greater", StringComparison.OrdinalIgnoreCase);
-                bool isTempered = i < tooltip.ItemAffixLocations.Count &&
-                                  tooltip.ItemAffixLocations[i].Name.Contains("tempered", StringComparison.OrdinalIgnoreCase);
+                int areaIndex = tooltip.OcrResultAffixes[i].AreaIndex;
+                bool isGa = EnchantDecisionEvaluator.IsGreaterAffix(tooltip, areaIndex);
+                bool isTempered = EnchantDecisionEvaluator.IsTemperedAffix(tooltip, areaIndex);
                 lines.Add(new ComparedAffixLine(
                     ocr.AffixId,
                     string.IsNullOrWhiteSpace(ocr.TextClean) ? ocr.Text : ocr.TextClean,
                     ocr.TextValue,
-                    matchedIndices.Contains(i),
+                    matchedIndices.Contains(areaIndex),
                     isGa,
                     isTempered));
             }
@@ -242,20 +277,20 @@ namespace D4Companion.Services
 
             lock (_sync)
             {
-                if (mode == CompareCaptureMode.CaptureA)
+                if (_mode == CompareCaptureMode.CaptureA)
                 {
-                    SlotA = slot;
+                    _slotA = slot;
                     _mode = CompareCaptureMode.Idle;
                 }
-                else if (mode == CompareCaptureMode.CaptureB)
+                else if (_mode == CompareCaptureMode.CaptureB)
                 {
-                    SlotB = slot;
+                    _slotB = slot;
                     _mode = CompareCaptureMode.Idle;
                 }
-                else if (mode == CompareCaptureMode.AutoAlternate)
+                else if (_mode == CompareCaptureMode.AutoAlternate)
                 {
-                    if (_nextAutoIsA) SlotA = slot;
-                    else SlotB = slot;
+                    if (_nextAutoIsA) _slotA = slot;
+                    else _slotB = slot;
                     _nextAutoIsA = !_nextAutoIsA;
                 }
             }

@@ -67,6 +67,7 @@ namespace D4Companion.Tests
             {
                 ItemType = ItemTypeConstants.Ring,
                 ItemAffixLocations = [new(), new(), new()],
+                TrackedAffixIndices = [0],
                 ItemAffixes =
                 [
                     Tuple.Create(0, new ItemAffix { Id = "A1", Color = Colors.Green }),

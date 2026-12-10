@@ -27,7 +27,7 @@ namespace D4Companion.Views
         private readonly DispatcherTimer _uiTimer;
         private readonly bool _isChinese;
         private int _lastHistoryCount = -1;
-        private DateTimeOffset _lastPitLapAt = DateTimeOffset.UtcNow;
+        private System.Diagnostics.Stopwatch? _pitRunWatch;
 
         public FarmingTelemetryWindow(
             FarmingTelemetryService telemetryService,
@@ -237,9 +237,10 @@ namespace D4Companion.Views
 
         private void RefreshPitPaceUi()
         {
-            string activeTag = PitGearTagCombo.SelectedItem as string ?? "换装后";
-            string baseline = activeTag == "换装前" ? "换装前" : "换装前";
-            string current = activeTag == "换装前" ? "换装后" : activeTag;
+            string activeTag = PitGearTagCombo.SelectedItem as string ?? "换装前";
+            // Baseline is always the pre-swap tag; when viewing the baseline itself show its own stats.
+            string baseline = "换装前";
+            string current = activeTag;
             var cmp = _pitPace.CompareTags(baseline, current, _isChinese);
             PitComparisonSummaryText.Text = cmp.SummaryText;
         }
@@ -251,16 +252,25 @@ namespace D4Companion.Views
 
         private void RecordPitRunClick(object sender, RoutedEventArgs e)
         {
-            var now = DateTimeOffset.UtcNow;
-            var snap = _telemetryService.GetSnapshot();
-            double sec = (now - _lastPitLapAt).TotalSeconds;
-            if (sec < 10 && snap.Elapsed.TotalSeconds >= 10)
-                sec = snap.Elapsed.TotalSeconds;
-            if (sec < 10) sec = 120; // Fallback 2m sample if clicked immediately
-            _lastPitLapAt = now;
+            // Explicit start/finish stopwatch: never fabricates durations.
+            if (_pitRunWatch == null)
+            {
+                _pitRunWatch = System.Diagnostics.Stopwatch.StartNew();
+                PitRunButton.Content = "结束并记录本把";
+                PitComparisonSummaryText.Text = "计时中…打完本把后再点一次「结束并记录本把」。";
+                return;
+            }
+
+            double sec = _pitRunWatch.Elapsed.TotalSeconds;
+            _pitRunWatch = null;
+            PitRunButton.Content = "开始本把计时";
 
             string tag = PitGearTagCombo.SelectedItem as string ?? "换装前";
-            _pitPace.RecordRun(sec, tag);
+            if (!_pitPace.RecordRun(sec, tag))
+            {
+                PitComparisonSummaryText.Text = "本把用时不足 5 秒，已忽略（请进图后再点开始）。";
+                return;
+            }
             _telemetryService.RecordLap();
             RefreshPitPaceUi();
         }

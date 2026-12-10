@@ -114,8 +114,7 @@ namespace D4Companion.Services
             }
             else
             {
-                int matched = tooltip.ItemAffixes.Count(a =>
-                    !a.Item2.Color.ToString().Equals(redColor, StringComparison.Ordinal));
+                int matched = tooltip.TrackedAffixIndices.Count;
 
                 return new JunkScreeningResult(matched < threshold, matched, totalAffixes);
             }

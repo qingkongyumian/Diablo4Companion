@@ -50,11 +50,15 @@
                         <Border Background="{StaticResource UiInset}" BorderBrush="{StaticResource UiBorder}" BorderThickness="1"
                                 CornerRadius="3" Padding="8,5" Margin="0,0,0,4">
                             <DockPanel>
-                                <Button DockPanel.Dock="Right" Click="MemberRunClick" Tag="{x:Static iconPacks:PackIconMaterialKind.Plus}"
-                                        Style="{StaticResource UiCompactActionButton}" Width="24" Height="22" MinHeight="0" ToolTip="记该队友放票 +1" />
+                                <Button DockPanel.Dock="Right" Click="MemberRunClick"
+                                        Style="{StaticResource UiCompactActionButton}" Width="26" Height="22" MinWidth="0" MinHeight="0" Padding="0"
+                                        ToolTip="记该队友放票 +1" AutomationProperties.Name="记该队友放票 +1">
+                                    <iconPacks:PackIconMaterial Kind="Plus" Width="12" Height="12" />
+                                </Button>
                                 <TextBlock DockPanel.Dock="Right" Text="{Binding CounterLabel}" Foreground="{StaticResource UiMuted}"
-                                           FontSize="12" VerticalAlignment="Center" Margin="0,0,8,0" />
-                                <TextBlock Text="{Binding DisplayName}" Foreground="{StaticResource UiInk}" FontSize="12.5" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                           FontSize="12" VerticalAlignment="Center" Margin="8,0,8,0" />
+                                <TextBlock Text="{Binding DisplayName}" Foreground="{StaticResource UiInk}" FontSize="12.5" FontWeight="SemiBold"
+                                           VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                             </DockPanel>
                         </Border>
                     </DataTemplate>

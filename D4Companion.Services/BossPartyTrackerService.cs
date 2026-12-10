@@ -15,6 +15,13 @@ namespace D4Companion.Services
         public int RemainingSets { get; set; } = 5;
     }
 
+    public sealed class BossRunLogEntry
+    {
+        public int MemberIndex { get; set; }
+        public int PreviousTurnIndex { get; set; }
+        public bool DecrementedRemaining { get; set; }
+    }
+
     public sealed class BossPartySessionState
     {
         public string BossName { get; set; } = "督瑞尔";
@@ -22,13 +29,14 @@ namespace D4Companion.Services
         public int MythicDrops { get; set; }
         public int CurrentTurnIndex { get; set; }
         public List<BossPartyMember> Members { get; set; } = new();
-        public List<int> RunHistory { get; set; } = new();
+        public List<BossRunLogEntry> RunLog { get; set; } = new();
         public DateTimeOffset UpdatedAt { get; set; } = DateTimeOffset.UtcNow;
     }
 
     /// <summary>
     /// Phase 4.10 #3: 4-Player Boss Rotation (AA Ticket) Tracker & Group Summary Generator.
-    /// Zero memory reading, atomic JSON persistence in Config/BossPartyTracker.json.
+    /// Hardened: exact undo tracking (never creates phantom remaining tickets at 0, restores exact previous turn),
+    /// serialized file lock, and safe Load() index clamping.
     /// </summary>
     public sealed class BossPartyTrackerService
     {
@@ -40,6 +48,7 @@ namespace D4Companion.Services
         };
 
         private readonly object _sync = new();
+        private readonly object _fileLock = new();
         private readonly string _filePath;
         private BossPartySessionState _state = CreateDefaultState();
 
@@ -83,12 +92,7 @@ namespace D4Companion.Services
             {
                 if (_state.Members.Count == 0) return;
                 int idx = Math.Clamp(_state.CurrentTurnIndex, 0, _state.Members.Count - 1);
-                var m = _state.Members[idx];
-                m.SummonsPaid++;
-                if (m.RemainingSets > 0) m.RemainingSets--;
-                _state.TotalRuns++;
-                _state.RunHistory.Add(idx);
-                _state.CurrentTurnIndex = (idx + 1) % _state.Members.Count;
+                RecordInternal(idx);
             }
             SaveAndNotify();
         }
@@ -98,29 +102,47 @@ namespace D4Companion.Services
             lock (_sync)
             {
                 if (memberIndex < 0 || memberIndex >= _state.Members.Count) return;
-                var m = _state.Members[memberIndex];
-                m.SummonsPaid++;
-                if (m.RemainingSets > 0) m.RemainingSets--;
-                _state.TotalRuns++;
-                _state.RunHistory.Add(memberIndex);
-                _state.CurrentTurnIndex = (memberIndex + 1) % _state.Members.Count;
+                RecordInternal(memberIndex);
             }
             SaveAndNotify();
+        }
+
+        private void RecordInternal(int memberIndex)
+        {
+            int prevTurn = Math.Clamp(_state.CurrentTurnIndex, 0, _state.Members.Count - 1);
+            var m = _state.Members[memberIndex];
+            m.SummonsPaid++;
+            bool decremented = false;
+            if (m.RemainingSets > 0)
+            {
+                m.RemainingSets--;
+                decremented = true;
+            }
+            _state.TotalRuns++;
+            _state.RunLog.Add(new BossRunLogEntry
+            {
+                MemberIndex = memberIndex,
+                PreviousTurnIndex = prevTurn,
+                DecrementedRemaining = decremented
+            });
+            _state.CurrentTurnIndex = (memberIndex + 1) % _state.Members.Count;
         }
 
         public void UndoLastRun()
         {
             lock (_sync)
             {
-                if (_state.RunHistory.Count == 0) return;
-                int lastIdx = _state.RunHistory[^1];
-                _state.RunHistory.RemoveAt(_state.RunHistory.Count - 1);
-                if (lastIdx >= 0 && lastIdx < _state.Members.Count)
+                if (_state.RunLog.Count == 0) return;
+                var last = _state.RunLog[^1];
+                _state.RunLog.RemoveAt(_state.RunLog.Count - 1);
+                if (last.MemberIndex >= 0 && last.MemberIndex < _state.Members.Count)
                 {
-                    if (_state.Members[lastIdx].SummonsPaid > 0) _state.Members[lastIdx].SummonsPaid--;
-                    _state.Members[lastIdx].RemainingSets++;
-                    _state.CurrentTurnIndex = lastIdx;
+                    if (_state.Members[last.MemberIndex].SummonsPaid > 0)
+                        _state.Members[last.MemberIndex].SummonsPaid--;
+                    if (last.DecrementedRemaining)
+                        _state.Members[last.MemberIndex].RemainingSets++;
                 }
+                _state.CurrentTurnIndex = Math.Clamp(last.PreviousTurnIndex, 0, Math.Max(0, _state.Members.Count - 1));
                 if (_state.TotalRuns > 0) _state.TotalRuns--;
             }
             SaveAndNotify();
@@ -197,7 +219,9 @@ namespace D4Companion.Services
                 try
                 {
                     var loaded = JsonSerializer.Deserialize<BossPartySessionState>(File.ReadAllText(_filePath), JsonOptions);
-                    _state = loaded != null && loaded.Members.Count == 4 ? loaded : CreateDefaultState();
+                    _state = loaded != null && loaded.Members is { Count: 4 } ? loaded : CreateDefaultState();
+                    _state.RunLog ??= new();
+                    _state.CurrentTurnIndex = Math.Clamp(_state.CurrentTurnIndex, 0, _state.Members.Count - 1);
                 }
                 catch
                 {
@@ -208,25 +232,31 @@ namespace D4Companion.Services
 
         private void SaveAndNotify()
         {
-            string json;
-            lock (_sync)
+            lock (_fileLock)
             {
-                _state.UpdatedAt = DateTimeOffset.UtcNow;
-                json = JsonSerializer.Serialize(_state, JsonOptions);
-            }
+                string json;
+                lock (_sync)
+                {
+                    _state.UpdatedAt = DateTimeOffset.UtcNow;
+                    json = JsonSerializer.Serialize(_state, JsonOptions);
+                }
 
-            try
-            {
-                string full = Path.GetFullPath(_filePath);
-                string? dir = Path.GetDirectoryName(full);
-                if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
-                string tmp = $"{full}.{Guid.NewGuid():N}.tmp";
-                File.WriteAllText(tmp, json);
-                File.Move(tmp, full, overwrite: true);
-            }
-            catch
-            {
-                // Keep resilient on transient locks
+                string? tmp = null;
+                try
+                {
+                    string full = Path.GetFullPath(_filePath);
+                    string? dir = Path.GetDirectoryName(full);
+                    if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
+                    tmp = $"{full}.{Guid.NewGuid():N}.tmp";
+                    File.WriteAllText(tmp, json);
+                    File.Move(tmp, full, overwrite: true);
+                    tmp = null;
+                }
+                catch { }
+                finally
+                {
+                    if (tmp != null) { try { File.Delete(tmp); } catch { } }
+                }
             }
 
             StateChanged?.Invoke(this, EventArgs.Empty);

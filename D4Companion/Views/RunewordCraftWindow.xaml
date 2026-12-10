@@ -25,7 +25,7 @@
                 </StackPanel>
                 <StackPanel VerticalAlignment="Center">
                     <TextBlock Text="符文之语 &amp; 珠宝匠 3 合 1 缺口扫描" Style="{StaticResource UiHeading}" FontSize="17" />
-                    <TextBlock x:Name="SummaryText" Foreground="{StaticResource UiBronze}" FontSize="12.5" FontWeight="SemiBold" Margin="0,3,0,0" />
+                    <TextBlock x:Name="SummaryText" Foreground="{StaticResource UiBronze}" FontSize="12.5" FontWeight="SemiBold" Margin="0,3,10,0" TextWrapping="Wrap" />
                 </StackPanel>
             </DockPanel>
         </Border>
@@ -43,10 +43,16 @@
                                         Background="{StaticResource UiInset}" BorderBrush="{StaticResource UiBorder}" BorderThickness="1">
                                     <TextBlock Text="{Binding DispositionLabel}" Foreground="{StaticResource UiBronze}" FontSize="11.5" FontWeight="SemiBold" />
                                 </Border>
-                                <Button Click="MinusClick" Style="{StaticResource UiCompactActionButton}" Width="24" Height="24" MinHeight="0" Content="-" />
+                                <Button Click="MinusClick" Style="{StaticResource UiCompactActionButton}" Width="24" Height="24" MinWidth="0" MinHeight="0" Padding="0"
+                                        ToolTip="数量 -1" AutomationProperties.Name="数量 -1">
+                                    <iconPacks:PackIconMaterial Kind="Minus" Width="12" Height="12" />
+                                </Button>
                                 <TextBlock Text="{Binding OwnedCount}" Foreground="{StaticResource UiInk}" FontSize="13" FontWeight="Bold"
                                            Width="30" TextAlignment="Center" VerticalAlignment="Center" />
-                                <Button Click="PlusClick" Style="{StaticResource UiCompactActionButton}" Width="24" Height="24" MinHeight="0" Content="+" />
+                                <Button Click="PlusClick" Style="{StaticResource UiCompactActionButton}" Width="24" Height="24" MinWidth="0" MinHeight="0" Padding="0"
+                                        ToolTip="数量 +1" AutomationProperties.Name="数量 +1">
+                                    <iconPacks:PackIconMaterial Kind="Plus" Width="12" Height="12" />
+                                </Button>
                             </StackPanel>
                             <StackPanel>
                                 <StackPanel Orientation="Horizontal">

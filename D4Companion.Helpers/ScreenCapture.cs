@@ -41,6 +41,8 @@ namespace D4Companion.Helpers
 
             try
             {
+                if (!status)
+                    throw new InvalidOperationException("Failed to capture the game window with BitBlt.");
                 bitmap = Image.FromHbitmap(bitmapHandle);
             }
             finally
