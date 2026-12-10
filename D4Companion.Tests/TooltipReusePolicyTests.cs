@@ -1,5 +1,6 @@
 using D4Companion.Services;
 using NUnit.Framework;
+using System;
 using System.Drawing;
 
 namespace D4Companion.Tests;
@@ -28,6 +29,14 @@ public class TooltipReusePolicyTests
         Assert.That(TooltipReusePolicy.IsSameHover(previous, previous, false), Is.True);
         Assert.That(TooltipReusePolicy.IsSameHover(new Point(100, 101), previous, false), Is.False);
         Assert.That(TooltipReusePolicy.IsSameHover(previous, previous, true), Is.False);
+    }
+
+    [Test]
+    public void CachedFrameExpiresEvenWhenMouseHasNotMoved()
+    {
+        Assert.That(TooltipReusePolicy.IsCacheFresh(TimeSpan.FromMilliseconds(499)), Is.True);
+        Assert.That(TooltipReusePolicy.IsCacheFresh(TimeSpan.FromMilliseconds(500)), Is.False);
+        Assert.That(TooltipReusePolicy.IsCacheFresh(TimeSpan.FromSeconds(8)), Is.False);
     }
 
     [Test]

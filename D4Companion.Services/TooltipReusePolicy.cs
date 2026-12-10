@@ -8,6 +8,8 @@ internal static class TooltipReusePolicy
     public static bool IsSameHover(Point current, Point? previous, bool controllerMode) =>
         !controllerMode && previous.HasValue && previous.Value == current;
 
+    public static bool IsCacheFresh(TimeSpan age) => age >= TimeSpan.Zero && age < TimeSpan.FromMilliseconds(500);
+
     public static bool CanCarryType(Point current, Point? previous, bool controllerMode,
         Rectangle previousTooltip, Rectangle currentTooltip) =>
         IsSameHover(current, previous, controllerMode) &&

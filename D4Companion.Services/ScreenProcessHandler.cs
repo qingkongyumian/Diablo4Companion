@@ -57,6 +57,7 @@ namespace D4Companion.Services
         private FrameFingerprint? _lastEmptyScanFingerprint;
         private Rectangle _lastEmptyScanRect;
         private int _consecutiveCachedHits = 0;
+        private long _lastCacheRefreshTimestamp;
         private long _totalFramesProcessed = 0;
         private long _deduplicatedFramesCount = 0;
         private long _ocrRunCount = 0;
@@ -381,6 +382,7 @@ namespace D4Companion.Services
             _lastEmptyScanFingerprint = null;
             _lastEmptyScanRect = Rectangle.Empty;
             _consecutiveCachedHits = 0;
+            _lastCacheRefreshTimestamp = 0;
         }
 
         private Rectangle ComputeTooltipScanRect(Bitmap currentScreenBitmap, Point mousePosition)
@@ -458,7 +460,9 @@ namespace D4Companion.Services
 
                 bool controllerMode = _settingsManager.Settings.ControllerMode;
                 bool sameHover = TooltipReusePolicy.IsSameHover(mousePosition, _lastProcessedMousePosition, controllerMode);
-                bool dedupEnabled = _settingsManager.Settings.IsFrameDeduplicationEnabled && !_settingsManager.Settings.IsDebugInfoEnabled && sameHover;
+                bool cacheFresh = _lastCacheRefreshTimestamp != 0 && TooltipReusePolicy.IsCacheFresh(
+                    System.Diagnostics.Stopwatch.GetElapsedTime(_lastCacheRefreshTimestamp));
+                bool dedupEnabled = _settingsManager.Settings.IsFrameDeduplicationEnabled && !_settingsManager.Settings.IsDebugInfoEnabled && sameHover && cacheFresh;
                 Rectangle currentScanRect = ComputeTooltipScanRect(currentScreen, mousePosition);
 
                 // Fast-path A1: identical tooltip still at the same screen coordinates.
@@ -726,6 +730,7 @@ namespace D4Companion.Services
                 }
 
                 _lastProcessedMousePosition = mousePosition;
+                _lastCacheRefreshTimestamp = System.Diagnostics.Stopwatch.GetTimestamp();
                 PublishTooltip(generation, _currentTooltip);
 
                 _logger.LogDebug($"{MethodBase.GetCurrentMethod()?.Name}: Tooltip data ready:");
