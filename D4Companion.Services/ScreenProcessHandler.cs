@@ -902,17 +902,8 @@ namespace D4Companion.Services
             //    _currentScreenTooltipFilter!.Copy(new Rectangle(0 + offset, startY, _currentScreenTooltip!.Width - offset, height)) :
             //    _currentScreenTooltipFilter!;
 
-            Image<Gray, byte> area;
-            if (_currentTooltip.ItemSplitterLocations.Count > 0)
-            {
-                var rect = new Rectangle(offsetLeft, startY, width, height);
-                area = _currentScreenTooltipFilter!.GetSubRect(rect);
-            }
-            else
-            {
-                area = _currentScreenTooltipFilter!;
-            }
-
+            var rect = new Rectangle(offsetLeft, startY, width, height);
+            using var area = _currentScreenTooltipFilter!.GetSubRect(rect);
             FindItemTypePower(area);
             
             if (IsDebugInfoEnabled)
@@ -949,7 +940,8 @@ namespace D4Companion.Services
         {
             //_logger.LogDebug($"{MethodBase.GetCurrentMethod()?.Name}");
 
-            string rawText = _ocrHandler.ConvertToTextUpperTooltipSection(areaImageSource.ToBitmap());
+            using var bitmap = areaImageSource.ToBitmap();
+            string rawText = _ocrHandler.ConvertToTextUpperTooltipSection(bitmap);
             OcrResult ocrResultPower = _ocrHandler.ConvertToPower(rawText);
             OcrResultItemType ocrResultItemType = _ocrHandler.ConvertToItemType(rawText);
 
@@ -1175,7 +1167,7 @@ namespace D4Companion.Services
 
             if (IsDebugInfoEnabled)
             {
-                var currentScreenTooltip = _currentScreenTooltipFilter!.Convert<Bgr, byte>();
+                using var currentScreenTooltip = _currentScreenTooltipFilter!.Convert<Bgr, byte>();
                 foreach (var area in _currentTooltip.ItemAffixAreas)
                 {
                     CvInvoke.Rectangle(currentScreenTooltip, area.Location, new MCvScalar(0, 0, 255), 2);
@@ -1324,15 +1316,12 @@ namespace D4Companion.Services
 
             // Create image for each area
             var areaImages = new List<Image<Gray, byte>>();
-            foreach (var area in _currentTooltip.ItemAffixAreas)
-            {
-                //areaImages.Add(_currentScreenTooltipFilter!.Copy(area.Location));
-                areaImages.Add(_currentScreenTooltipFilter!.GetSubRect(area.Location));
-            }
-
             ConcurrentBag<ItemAffixDescriptor> itemAffixBag = new ConcurrentBag<ItemAffixDescriptor>();
             try
             {
+                foreach (var area in _currentTooltip.ItemAffixAreas)
+                    areaImages.Add(_currentScreenTooltipFilter!.GetSubRect(area.Location));
+
                 Parallel.For(0, areaImages.Count, index =>
                 {
                     var itemAffixResult = FindItemAffix(areaImages[index], index, _currentTooltip.ItemType);
@@ -1402,7 +1391,8 @@ namespace D4Companion.Services
             itemAffixResult.AreaIndex = index;
             ocrResultDescriptor.AreaIndex = index;
 
-            string rawText = _ocrHandler.ConvertToText(areaImageSource.ToBitmap());
+            using var bitmap = areaImageSource.ToBitmap();
+            string rawText = _ocrHandler.ConvertToText(bitmap);
 
             OcrResultAffix ocrResult = 
                 itemType.Equals(ItemTypeConstants.Sigil) ? _ocrHandler.ConvertToSigil(rawText) :
@@ -1619,7 +1609,7 @@ namespace D4Companion.Services
 
             if (IsDebugInfoEnabled)
             {
-                var currentScreenTooltip = _currentScreenTooltipFilter!.Convert<Bgr, byte>();
+                using var currentScreenTooltip = _currentScreenTooltipFilter!.Convert<Bgr, byte>();
                 CvInvoke.Rectangle(currentScreenTooltip, _currentTooltip.ItemAspectArea, new MCvScalar(0, 0, 255), 2);
 
                 WeakReferenceMessenger.Default.Send(new ScreenProcessItemAspectAreaReadyMessage(new ScreenProcessItemAspectAreaReadyMessageParams
@@ -1647,7 +1637,7 @@ namespace D4Companion.Services
             bool IsDebugInfoEnabled = _settingsManager.Settings.IsDebugInfoEnabled;
 
             //var area = _currentScreenTooltipFilter!.Copy(_currentTooltip.ItemAspectArea);
-            var area = _currentScreenTooltipFilter!.GetSubRect(_currentTooltip.ItemAspectArea);
+            using var area = _currentScreenTooltipFilter!.GetSubRect(_currentTooltip.ItemAspectArea);
 
             var itemAspectResult = FindItemAspect(area, _currentTooltip.ItemType);
             _currentTooltip.ItemAspect = itemAspectResult.ItemAspect;
@@ -1674,7 +1664,8 @@ namespace D4Companion.Services
             //_logger.LogDebug($"{MethodBase.GetCurrentMethod()?.Name}");
 
             ItemAspectDescriptor itemAspectResult = new ItemAspectDescriptor();
-            string rawText = _ocrHandler.ConvertToText(areaImageSource.ToBitmap());
+            using var bitmap = areaImageSource.ToBitmap();
+            string rawText = _ocrHandler.ConvertToText(bitmap);
             OcrResultAffix ocrResult = _ocrHandler.ConvertToAspect(rawText);
             itemAspectResult.ItemAspect = _affixManager.GetAspect(ocrResult.AffixId, itemType);
 
@@ -1696,7 +1687,7 @@ namespace D4Companion.Services
             bool IsDebugInfoEnabled = _settingsManager.Settings.IsDebugInfoEnabled;
 
             //var area = _currentScreenTooltipFilter!.Copy(_currentTooltip.ItemAspectArea);
-            var area = _currentScreenTooltipFilter!.GetSubRect(_currentTooltip.ItemAspectArea);
+            using var area = _currentScreenTooltipFilter!.GetSubRect(_currentTooltip.ItemAspectArea);
 
             var itemAspectResult = FindItemUniqueAspect(area, _currentTooltip.ItemType);
             _currentTooltip.ItemAspect = itemAspectResult.ItemAspect;
@@ -1723,7 +1714,8 @@ namespace D4Companion.Services
             //_logger.LogDebug($"{MethodBase.GetCurrentMethod()?.Name}");
 
             ItemAspectDescriptor itemUniqueAspectResult = new ItemAspectDescriptor();
-            string rawText = _ocrHandler.ConvertToText(areaImageSource.ToBitmap());
+            using var bitmap = areaImageSource.ToBitmap();
+            string rawText = _ocrHandler.ConvertToText(bitmap);
             OcrResultAffix ocrResult = _ocrHandler.ConvertToUnique(rawText);
             itemUniqueAspectResult.ItemAspect = _affixManager.GetUnique(ocrResult.AffixId, itemType);
 
