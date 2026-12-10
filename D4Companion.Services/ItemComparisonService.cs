@@ -69,6 +69,8 @@ namespace D4Companion.Services
         {
             lock (_sync)
             {
+                if (_mode != mode)
+                    _lastSig = string.Empty;
                 _mode = mode;
                 if (mode == CompareCaptureMode.AutoAlternate)
                     _nextAutoIsA = _slotA == null;

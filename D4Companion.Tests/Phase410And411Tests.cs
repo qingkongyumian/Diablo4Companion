@@ -1,6 +1,8 @@
 using D4Companion.Entities;
 using D4Companion.Interfaces;
 using D4Companion.Services;
+using D4Companion.Messages;
+using CommunityToolkit.Mvvm.Messaging;
 using NUnit.Framework;
 using System;
 using System.Collections.Generic;
@@ -64,6 +66,28 @@ namespace D4Companion.Tests
             Assert.That(hit!.GreaterAffixCount, Is.EqualTo(2));
             Assert.That(hit.OverlayBadge, Does.Contain("2太古"));
             Assert.That(hit.OverlayBadge, Does.Contain("别拆"));
+        }
+
+        [Test]
+        public void ItemComparisonCanRecaptureSameItemAfterRearming()
+        {
+            using var service = new ItemComparisonService();
+            var tooltip = new ItemTooltipDescriptor
+            {
+                ItemType = "amulet",
+                ItemPower = 800,
+                OcrResultAffixes = [new() { AreaIndex = 0, OcrResult = new() { AffixId = "CooldownReductionCDR" } }]
+            };
+            var message = new TooltipDataReadyMessage(new TooltipDataReadyMessageParams { Tooltip = tooltip });
+
+            service.SetCaptureMode(CompareCaptureMode.CaptureA);
+            WeakReferenceMessenger.Default.Send(message);
+            service.SetCaptureMode(CompareCaptureMode.CaptureB);
+            WeakReferenceMessenger.Default.Send(message);
+
+            Assert.That(service.SlotA, Is.Not.Null);
+            Assert.That(service.SlotB, Is.Not.Null);
+            Assert.That(service.CaptureMode, Is.EqualTo(CompareCaptureMode.Idle));
         }
 
         [Test]
@@ -242,6 +266,26 @@ namespace D4Companion.Tests
             Assert.That(advice.IsReadyKeep, Is.False);
             Assert.That(advice.TargetLineIndex, Is.EqualTo(2));
             Assert.That(advice.OverlayBanner, Does.Contain("洗第 3 条"));
+
+            var withImplicit = new ItemTooltipDescriptor
+            {
+                ItemType = "amulet",
+                ItemAffixAreas =
+                [
+                    new() { AffixType = D4Companion.Constants.AffixTypeConstants.Implicit },
+                    new(),
+                    new()
+                ],
+                OcrResultAffixes =
+                [
+                    new() { AreaIndex = 0 },
+                    new() { AreaIndex = 1 },
+                    new() { AreaIndex = 2 }
+                ],
+                TrackedAffixIndices = [1, 2]
+            };
+            var implicitAdvice = EnchantDecisionEvaluator.Evaluate(withImplicit, am, preset, isChinese: true);
+            Assert.That(implicitAdvice.IsReadyKeep, Is.True);
 
             // Verify RunewordCraftAnalyzer flags Bac kept & Kry missing
             var fakeRunes = new List<RuneInfo>

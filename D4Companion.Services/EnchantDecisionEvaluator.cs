@@ -51,6 +51,8 @@ namespace D4Companion.Services
             for (int i = 0; i < totalAffixes; i++)
             {
                 int areaIndex = tooltip.OcrResultAffixes[i].AreaIndex;
+                if (IsImplicitAffix(tooltip, areaIndex))
+                    continue;
                 bool isTempered = IsTemperedAffix(tooltip, areaIndex);
                 if (isTempered)
                 {
