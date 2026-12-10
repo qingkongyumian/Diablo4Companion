@@ -25,8 +25,10 @@ namespace D4Companion.Services
         private readonly ISystemPresetManager _systemPresetManager;
         private readonly ITradeItemManager _tradeItemManager;
 
+        private readonly object _mouseLock = new();
         private int _mouseCoordsX;
         private int _mouseCoordsY;
+        private Point? _lastProcessedMousePosition;
         private Image<Bgr, byte>? _currentScreenTooltip;
         private Image<Gray, byte>? _currentScreenTooltipFilter;
         private ItemTooltipDescriptor _currentTooltip = new ItemTooltipDescriptor();
@@ -171,9 +173,11 @@ namespace D4Companion.Services
                     return;
                 }
 
+                Point mousePosition;
+                lock (_mouseLock) mousePosition = new Point(_mouseCoordsX, _mouseCoordsY);
                 _processTask = Task.Run(() =>
                 {
-                    try { ProcessScreen(frame, generation); }
+                    try { ProcessScreen(frame, generation, mousePosition); }
                     finally { frame.Dispose(); }
                     Thread.Sleep(_settingsManager.Settings.OverlayUpdateDelay);
                 });
@@ -226,8 +230,11 @@ namespace D4Companion.Services
         {
             var mouseUpdatedMessageParams = message.Value;
 
-            _mouseCoordsX = mouseUpdatedMessageParams.CoordsMouseX;
-            _mouseCoordsY = mouseUpdatedMessageParams.CoordsMouseY;
+            lock (_mouseLock)
+            {
+                _mouseCoordsX = mouseUpdatedMessageParams.CoordsMouseX;
+                _mouseCoordsY = mouseUpdatedMessageParams.CoordsMouseY;
+            }
         }
 
         #endregion
@@ -376,12 +383,12 @@ namespace D4Companion.Services
             _consecutiveCachedHits = 0;
         }
 
-        private Rectangle ComputeTooltipScanRect(Bitmap currentScreenBitmap)
+        private Rectangle ComputeTooltipScanRect(Bitmap currentScreenBitmap, Point mousePosition)
         {
             return TooltipScanGeometry.GetScanRectangle(
                 currentScreenBitmap.Width,
                 currentScreenBitmap.Height,
-                _mouseCoordsX,
+                mousePosition.X,
                 _settingsManager.Settings.TooltipWidth,
                 _settingsManager.Settings.ScanHeight,
                 _settingsManager.Settings.ControllerMode);
@@ -399,7 +406,7 @@ namespace D4Companion.Services
             }));
         }
 
-        private void ProcessScreen(Bitmap? currentScreen, long generation)
+        private void ProcessScreen(Bitmap? currentScreen, long generation, Point mousePosition)
         {
             //_logger.LogDebug($"{MethodBase.GetCurrentMethod()?.Name}");
 
@@ -414,6 +421,7 @@ namespace D4Companion.Services
                     _processedGeneration = generation;
                     ClearFrameDedupCache();
                     _currentTooltip = new ItemTooltipDescriptor();
+                    _lastProcessedMousePosition = null;
                     _previousItemPower = 0;
                     _previousItemType = string.Empty;
                     _previousItemRarity = string.Empty;
@@ -448,8 +456,10 @@ namespace D4Companion.Services
                     return;
                 }
 
-                bool dedupEnabled = _settingsManager.Settings.IsFrameDeduplicationEnabled && !_settingsManager.Settings.IsDebugInfoEnabled;
-                Rectangle currentScanRect = ComputeTooltipScanRect(currentScreen);
+                bool controllerMode = _settingsManager.Settings.ControllerMode;
+                bool sameHover = TooltipReusePolicy.IsSameHover(mousePosition, _lastProcessedMousePosition, controllerMode);
+                bool dedupEnabled = _settingsManager.Settings.IsFrameDeduplicationEnabled && !_settingsManager.Settings.IsDebugInfoEnabled && sameHover;
+                Rectangle currentScanRect = ComputeTooltipScanRect(currentScreen, mousePosition);
 
                 // Fast-path A1: identical tooltip still at the same screen coordinates.
                 if (dedupEnabled &&
@@ -490,13 +500,16 @@ namespace D4Companion.Services
                 bool hadCachedTooltip = _cachedTooltipResult != null;
 
                 // Clear previous tooltip
+                var previousTooltipRect = new Rectangle(_currentTooltip.Location.X + _currentTooltip.OffsetX,
+                    _currentTooltip.Location.Y, _currentTooltip.Location.Width, _currentTooltip.Location.Height);
                 _previousItemPower = _currentTooltip.ItemPower;
                 _previousItemType = _currentTooltip.ItemType;
                 _previousItemRarity = _currentTooltip.ItemRarity;
 
                 _currentTooltip = new ItemTooltipDescriptor();
 
-                bool result = FindTooltips(currentScreen);
+                bool result = FindTooltips(currentScreen, mousePosition);
+                bool tooltipFound = result;
                 FrameFingerprint? detectedTooltipFp = null;
                 Rectangle detectedTooltipScreenRect = Rectangle.Empty;
 
@@ -579,10 +592,19 @@ namespace D4Companion.Services
                     }
                     else
                     {
-                        // Restore last known values for item tooltips with scrollbar
-                        _currentTooltip.ItemPower = _previousItemPower;
-                        _currentTooltip.ItemType = _previousItemType;
-                        _currentTooltip.ItemRarity = _previousItemRarity;
+                        // The title may have scrolled out of view. Only reuse its type while
+                        // the mouse and tooltip anchor remain unchanged; controller selection
+                        // cannot establish that continuity from a mouse position.
+                        var currentTooltipRect = new Rectangle(_currentTooltip.Location.X + _currentTooltip.OffsetX,
+                            _currentTooltip.Location.Y, _currentTooltip.Location.Width, _currentTooltip.Location.Height);
+                        bool canCarry = TooltipReusePolicy.CanCarryType(mousePosition, _lastProcessedMousePosition,
+                            controllerMode, previousTooltipRect, currentTooltipRect);
+                        if (canCarry)
+                        {
+                            _currentTooltip.ItemPower = _previousItemPower;
+                            _currentTooltip.ItemType = _previousItemType;
+                            _currentTooltip.ItemRarity = _previousItemRarity;
+                        }
                         result = !string.IsNullOrWhiteSpace(_currentTooltip.ItemType);
                     }
 
@@ -695,12 +717,15 @@ namespace D4Companion.Services
                     _cachedTooltipResult = null;
                     _lastTooltipFingerprint = null;
                     _lastTooltipScreenRect = Rectangle.Empty;
-                    _lastEmptyScanRect = currentScanRect;
-                    _lastEmptyScanFingerprint = FrameFingerprint.ComputeFromBitmap(currentScreen, currentScanRect);
+                    // A located tooltip whose OCR failed is not an empty screen. Retry it
+                    // instead of suppressing recognition for the next cached frames.
+                    _lastEmptyScanRect = tooltipFound ? Rectangle.Empty : currentScanRect;
+                    _lastEmptyScanFingerprint = tooltipFound ? null : FrameFingerprint.ComputeFromBitmap(currentScreen, currentScanRect);
                     _consecutiveCachedHits = 0;
                     PublishFrameActivity(frameChanged: hadCachedTooltip, wasDeduplicated: false);
                 }
 
+                _lastProcessedMousePosition = mousePosition;
                 PublishTooltip(generation, _currentTooltip);
 
                 _logger.LogDebug($"{MethodBase.GetCurrentMethod()?.Name}: Tooltip data ready:");
@@ -713,6 +738,10 @@ namespace D4Companion.Services
             catch (Exception ex)
             {
                 _logger.LogError(ex, MethodBase.GetCurrentMethod()?.Name);
+                _invalidateFrameCache = true;
+                _lastProcessedMousePosition = null;
+                _currentTooltip = new ItemTooltipDescriptor();
+                PublishTooltip(generation, _currentTooltip);
             }
         }
 
@@ -748,7 +777,7 @@ namespace D4Companion.Services
         /// Searches the current screen for an item tooltip.
         /// </summary>
         /// <returns>True when item tooltip is found.</returns>
-        private bool FindTooltips(Bitmap currentScreenBitmap)
+        private bool FindTooltips(Bitmap currentScreenBitmap, Point mousePosition)
         {
             //_logger.LogDebug($"{MethodBase.GetCurrentMethod()?.Name}");
 
@@ -757,7 +786,7 @@ namespace D4Companion.Services
             bool IsDebugInfoEnabled = _settingsManager.Settings.IsDebugInfoEnabled;
 
             // Create ROI for current tooltip
-            var scanRect = ComputeTooltipScanRect(currentScreenBitmap);
+            var scanRect = ComputeTooltipScanRect(currentScreenBitmap, mousePosition);
             int scanPosX = scanRect.X;
             int scanPosY = scanRect.Y;
             using var currentScreenSource = currentScreenBitmap.ToImage<Bgr, byte>();
@@ -915,9 +944,10 @@ namespace D4Companion.Services
                 }));
             }
 
-            _currentTooltip.ItemPower = string.IsNullOrWhiteSpace(_currentTooltip.OcrResultPower.TextClean) ? 0 : int.Parse(_currentTooltip.OcrResultPower.TextClean);
-            _currentTooltip.ItemType = string.IsNullOrWhiteSpace(_currentTooltip.OcrResultItemType.TypeId) ? _previousItemType : _currentTooltip.OcrResultItemType.TypeId;
-            _currentTooltip.ItemRarity = string.IsNullOrWhiteSpace(_currentTooltip.OcrResultItemType.TypeId) ? _previousItemRarity : _currentTooltip.OcrResultItemType.Rarity;
+            _currentTooltip.ItemPower = int.TryParse(_currentTooltip.OcrResultPower.TextClean, out var power) ? power : 0;
+            // A visible title that OCR could not read cannot prove this is the previous item.
+            _currentTooltip.ItemType = _currentTooltip.OcrResultItemType.TypeId;
+            _currentTooltip.ItemRarity = _currentTooltip.OcrResultItemType.Rarity;
             bool result = !string.IsNullOrWhiteSpace(_currentTooltip.ItemType);
 
             if (IsDebugInfoEnabled)

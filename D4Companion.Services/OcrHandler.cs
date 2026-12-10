@@ -367,7 +367,7 @@ namespace D4Companion.Services
             {
                 string resultString = Regex.Match(lines[i], @"^\d+").Value;
                 // Item power 150 is the minimum value for Tier 1 items.
-                if (resultString.Length >= 3 && int.Parse(resultString) >= 150)
+                if (resultString.Length >= 3 && int.TryParse(resultString, out int power) && power >= 150)
                 {
                     powerIndex = i;
                     break;
@@ -448,7 +448,9 @@ namespace D4Companion.Services
         /// <summary>
         /// Finds power value in tooltip text.
         /// </summary>
-        public OcrResult ConvertToPower(string rawText)
+        public OcrResult ConvertToPower(string rawText) => ParsePower(rawText);
+
+        internal static OcrResult ParsePower(string rawText)
         {
             OcrResult result = new OcrResult();
             var lines = rawText.Split(new string[] { "\n" }, StringSplitOptions.None).ToList();
@@ -458,7 +460,7 @@ namespace D4Companion.Services
             {
                 string resultString = Regex.Match(lines[i], @"^\d+").Value;
                 // Item power 150 is the minimum value for Tier 1 items.
-                if (resultString.Length >= 3 && int.Parse(resultString) >= 150)
+                if (resultString.Length >= 3 && int.TryParse(resultString, out int power) && power >= 150)
                 {
                     result.Text = lines[i];
                     result.TextClean = resultString;
@@ -957,7 +959,7 @@ namespace D4Companion.Services
 
                 string resultString = Regex.Match(lines[i].Text, @"^\d+").Value;
                 // Item power 150 is the minimum value for Tier 1 items.
-                if (resultString.Length >= 3 && int.Parse(resultString) >= 150)
+                if (resultString.Length >= 3 && int.TryParse(resultString, out int power) && power >= 150)
                 {
                     powerIndex = i;
                     break;
