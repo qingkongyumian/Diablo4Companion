@@ -222,6 +222,30 @@ namespace D4Companion.Tests
         }
 
         [Test]
+        public void AnySlotAndComparisonRespectImplicitAndTemperedAffixKinds()
+        {
+            var settings = new SettingsManager();
+            var manager = new AffixManager(null!, settings);
+            var normal = new ItemAffix { Id = "shared", Type = "helm", IsAnyType = true };
+            var tempered = new ItemAffix { Id = "shared", Type = "helm", IsAnyType = true, IsTempered = true };
+            var preset = new AffixPreset { Name = "affix-kind-regression", ItemAffixes = [normal, tempered] };
+            manager.AffixPresets.Add(preset);
+            settings.Settings.SelectedAffixPreset = preset.Name;
+
+            Assert.That(manager.GetAffix("shared", "normal", "ring"), Is.SameAs(normal));
+            Assert.That(manager.GetAffix("shared", "tempered", "ring"), Is.SameAs(tempered));
+            Assert.That(manager.GetAffix("shared", "implicit", "ring"), Is.Not.SameAs(normal));
+            Assert.That(manager.GetAffix("shared", "implicit", "ring"), Is.Not.SameAs(tempered));
+
+            var temperedLine = new ComparedAffixLine("shared", "", 0, false, false, true);
+            var implicitLine = new ComparedAffixLine("shared", "", 0, false, false, false, true);
+            var normalOnly = new AffixPreset { ItemAffixes = [normal] };
+            Assert.That(ItemComparisonService.IsAffixMatchingPreset(temperedLine, "ring", normalOnly), Is.False);
+            Assert.That(ItemComparisonService.IsAffixMatchingPreset(implicitLine, "ring", normalOnly), Is.False);
+            Assert.That(ItemComparisonService.IsAffixMatchingPreset(temperedLine, "ring", preset), Is.True);
+        }
+
+        [Test]
         public void EnchantDecisionAndRunewordCraftAnalyzer_ProduceAccurateGuidance()
         {
             string invPath = Path.Combine(_tempDir, "RuneInv.json");

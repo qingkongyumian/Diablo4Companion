@@ -21,7 +21,8 @@ namespace D4Companion.Services
         double Value,
         bool IsTargetMatch,
         bool IsGreater,
-        bool IsTempered);
+        bool IsTempered,
+        bool IsImplicit = false);
 
     public sealed record ComparedItemSlot(
         string ItemType,
@@ -113,7 +114,9 @@ namespace D4Companion.Services
 
             return preset.ItemAffixes.Any(a =>
                 string.Equals(a.Id, af.AffixId, StringComparison.OrdinalIgnoreCase) &&
-                (a.IsAnyType || string.IsNullOrWhiteSpace(itemType) || string.Equals(a.Type, itemType, StringComparison.OrdinalIgnoreCase)));
+                (a.IsAnyType || string.IsNullOrWhiteSpace(itemType) || string.Equals(a.Type, itemType, StringComparison.OrdinalIgnoreCase)) &&
+                a.IsImplicit == af.IsImplicit &&
+                (a.IsTempered == af.IsTempered || (a.IsTempered && af.IsGreater)));
         }
 
         public ItemComparisonVerdict Compare(AffixPreset? activePreset, bool isChinese)
@@ -266,13 +269,15 @@ namespace D4Companion.Services
                 int areaIndex = tooltip.OcrResultAffixes[i].AreaIndex;
                 bool isGa = EnchantDecisionEvaluator.IsGreaterAffix(tooltip, areaIndex);
                 bool isTempered = EnchantDecisionEvaluator.IsTemperedAffix(tooltip, areaIndex);
+                bool isImplicit = EnchantDecisionEvaluator.IsImplicitAffix(tooltip, areaIndex);
                 lines.Add(new ComparedAffixLine(
                     ocr.AffixId,
                     string.IsNullOrWhiteSpace(ocr.TextClean) ? ocr.Text : ocr.TextClean,
                     ocr.TextValue,
                     matchedIndices.Contains(areaIndex),
                     isGa,
-                    isTempered));
+                    isTempered,
+                    isImplicit));
             }
 
             var slot = new ComparedItemSlot(tooltip.ItemType, tooltip.ItemPower, tooltip.IsUniqueItem, lines, DateTimeOffset.Now);

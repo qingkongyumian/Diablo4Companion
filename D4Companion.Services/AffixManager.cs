@@ -553,7 +553,8 @@ namespace D4Companion.Services
             // Check if the affix is set to accept any item type.
             if (affix == null)
             {
-                affix = preset.ItemAffixes.FirstOrDefault(a => a.Id.Equals(affixId) && a.IsAnyType);
+                affix = preset.ItemAffixes.FirstOrDefault(a => a.Id.Equals(affixId) && a.IsAnyType && a.IsImplicit == isImplicit &&
+                    (a.IsTempered == isTempered || (a.IsTempered && isGreater)));
             }
 
             if (affix == null) return affixDefault;

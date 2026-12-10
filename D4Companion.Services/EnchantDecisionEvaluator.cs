@@ -102,12 +102,12 @@ namespace D4Companion.Services
 
         internal static bool IsTemperedAffix(ItemTooltipDescriptor tooltip, int index)
         {
-            if (index < tooltip.ItemAffixAreas.Count &&
+            if (index >= 0 && index < tooltip.ItemAffixAreas.Count &&
                 string.Equals(tooltip.ItemAffixAreas[index].AffixType, AffixTypeConstants.Tempered, StringComparison.OrdinalIgnoreCase))
             {
                 return true;
             }
-            if (index < tooltip.ItemAffixLocations.Count)
+            if (index >= 0 && index < tooltip.ItemAffixLocations.Count)
             {
                 string name = tooltip.ItemAffixLocations[index].Name ?? string.Empty;
                 if (name.Contains("_temper", StringComparison.OrdinalIgnoreCase) ||
@@ -121,12 +121,12 @@ namespace D4Companion.Services
 
         internal static bool IsGreaterAffix(ItemTooltipDescriptor tooltip, int index)
         {
-            if (index < tooltip.ItemAffixAreas.Count &&
+            if (index >= 0 && index < tooltip.ItemAffixAreas.Count &&
                 string.Equals(tooltip.ItemAffixAreas[index].AffixType, AffixTypeConstants.Greater, StringComparison.OrdinalIgnoreCase))
             {
                 return true;
             }
-            if (index < tooltip.ItemAffixLocations.Count)
+            if (index >= 0 && index < tooltip.ItemAffixLocations.Count)
             {
                 string name = tooltip.ItemAffixLocations[index].Name ?? string.Empty;
                 if (name.Contains("greater", StringComparison.OrdinalIgnoreCase))
@@ -137,7 +137,7 @@ namespace D4Companion.Services
 
         internal static bool IsImplicitAffix(ItemTooltipDescriptor tooltip, int index)
         {
-            if (index < tooltip.ItemAffixAreas.Count &&
+            if (index >= 0 && index < tooltip.ItemAffixAreas.Count &&
                 string.Equals(tooltip.ItemAffixAreas[index].AffixType, AffixTypeConstants.Implicit, StringComparison.OrdinalIgnoreCase))
             {
                 return true;
