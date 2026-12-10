@@ -35,7 +35,9 @@ namespace D4Companion.Services
         Dictionary<string, Image<Gray, byte>> _imageListItemAspectLocations = new Dictionary<string, Image<Gray, byte>>();
         Dictionary<string, Image<Gray, byte>> _imageListItemSocketLocations = new Dictionary<string, Image<Gray, byte>>();
         Dictionary<string, Image<Gray, byte>> _imageListItemSplitterLocations = new Dictionary<string, Image<Gray, byte>>();
-        private bool _isEnabled = false;
+        private readonly FramePublicationGate _publicationGate = new();
+        private readonly object _processingLock = new();
+        private long _processedGeneration = -1;
         private object _lockCloneImage = new object();
         private object _lockOcrDebugInfo = new object();
         private string _previousItemRarity = string.Empty;
@@ -106,7 +108,11 @@ namespace D4Companion.Services
 
         #region Properties
 
-        public bool IsEnabled { get => _isEnabled; set => _isEnabled = value; }
+        public bool IsEnabled
+        {
+            get => _publicationGate.IsEnabled;
+            set => _publicationGate.SetEnabled(value, PublishEmptyTooltip);
+        }
 
         #endregion
 
@@ -139,42 +145,58 @@ namespace D4Companion.Services
 
         private void HandleScreenCaptureReadyMessage(object recipient, ScreenCaptureReadyMessage message)
         {
-            var screenCaptureReadyMessageParams = message.Value;
+            var parameters = message.Value;
+            var frame = parameters.CurrentScreen;
+            parameters.CurrentScreen = null;
 
-            bool doDispose = false;
-            if (!IsEnabled) doDispose = true;
-            if (_processTask is { IsCompleted: false }) doDispose = true;
-
-            if (doDispose)
-            {
-                // Dispose Bitmap image of screen when previous ProcessScreen task is not yet ready.
-                screenCaptureReadyMessageParams.CurrentScreen?.Dispose();
-                screenCaptureReadyMessageParams.CurrentScreen = null;
-                return;
-            }
-
-            // Note: Do not move this inside ProcessScreen task. It delays the garbage collection.
-            // Publish empty tooltip to clear overlay when currentScreen is empty.
-            if (screenCaptureReadyMessageParams.CurrentScreen == null)
+            // Capture loss must invalidate even while OCR is still processing an older frame.
+            if (frame == null)
             {
                 _invalidateFrameCache = true;
-                _currentTooltip = new ItemTooltipDescriptor();
-                WeakReferenceMessenger.Default.Send(new TooltipDataReadyMessage(new TooltipDataReadyMessageParams
-                {
-                    Tooltip = _currentTooltip
-                }));
-
+                _publicationGate.Invalidate(PublishEmptyTooltip);
                 return;
             }
 
-            _processTask = Task.Run(() =>
+            if (!_publicationGate.TryGetGeneration(out long generation))
             {
-                ProcessScreen(screenCaptureReadyMessageParams.CurrentScreen);
-                // Dispose Bitmap image of screen when ready.
-                screenCaptureReadyMessageParams.CurrentScreen?.Dispose();
-                screenCaptureReadyMessageParams.CurrentScreen = null;
+                frame.Dispose();
+                return;
+            }
 
-                Thread.Sleep(_settingsManager.Settings.OverlayUpdateDelay);
+            lock (_processingLock)
+            {
+                if (_processTask is { IsCompleted: false })
+                {
+                    frame.Dispose();
+                    return;
+                }
+
+                _processTask = Task.Run(() =>
+                {
+                    try { ProcessScreen(frame, generation); }
+                    finally { frame.Dispose(); }
+                    Thread.Sleep(_settingsManager.Settings.OverlayUpdateDelay);
+                });
+            }
+        }
+
+        private static void PublishEmptyTooltip()
+        {
+            WeakReferenceMessenger.Default.Send(new TooltipDataReadyMessage(new TooltipDataReadyMessageParams
+            {
+                Tooltip = new ItemTooltipDescriptor()
+            }));
+        }
+
+        private void PublishTooltip(long generation, ItemTooltipDescriptor tooltip)
+        {
+            _publicationGate.TryPublish(generation, () =>
+            {
+                RecognitionDiagnostics.UpdateRecognizedItem(tooltip.ItemType, tooltip.TrackedAffixIndices.Count);
+                WeakReferenceMessenger.Default.Send(new TooltipDataReadyMessage(new TooltipDataReadyMessageParams
+                {
+                    Tooltip = tooltip
+                }));
             });
         }
 
@@ -377,7 +399,7 @@ namespace D4Companion.Services
             }));
         }
 
-        private void ProcessScreen(Bitmap? currentScreen)
+        private void ProcessScreen(Bitmap? currentScreen, long generation)
         {
             //_logger.LogDebug($"{MethodBase.GetCurrentMethod()?.Name}");
 
@@ -387,6 +409,15 @@ namespace D4Companion.Services
             {
                 var watch = System.Diagnostics.Stopwatch.StartNew();
                 _totalFramesProcessed++;
+                if (_processedGeneration != generation)
+                {
+                    _processedGeneration = generation;
+                    ClearFrameDedupCache();
+                    _currentTooltip = new ItemTooltipDescriptor();
+                    _previousItemPower = 0;
+                    _previousItemType = string.Empty;
+                    _previousItemRarity = string.Empty;
+                }
 
                 // Reload images when:
                 // - New images have been added
@@ -412,10 +443,7 @@ namespace D4Companion.Services
                     _currentTooltip = new ItemTooltipDescriptor();
 
                     // Publish empty tooltip to clear overlay.
-                    WeakReferenceMessenger.Default.Send(new TooltipDataReadyMessage(new TooltipDataReadyMessageParams
-                    {
-                        Tooltip = _currentTooltip
-                    }));
+                    PublishTooltip(generation, _currentTooltip);
                     PublishFrameActivity(frameChanged: false, wasDeduplicated: false);
                     return;
                 }
@@ -499,10 +527,7 @@ namespace D4Companion.Services
 
                         watch.Stop();
                         _currentTooltip.PerformanceResults["Total"] = (int)watch.ElapsedMilliseconds;
-                        WeakReferenceMessenger.Default.Send(new TooltipDataReadyMessage(new TooltipDataReadyMessageParams
-                        {
-                            Tooltip = _currentTooltip
-                        }));
+                        PublishTooltip(generation, _currentTooltip);
                         PublishFrameActivity(frameChanged: false, wasDeduplicated: true);
                         return;
                     }
@@ -676,11 +701,7 @@ namespace D4Companion.Services
                     PublishFrameActivity(frameChanged: hadCachedTooltip, wasDeduplicated: false);
                 }
 
-                RecognitionDiagnostics.UpdateRecognizedItem(_currentTooltip.ItemType, _currentTooltip.TrackedAffixIndices.Count);
-                WeakReferenceMessenger.Default.Send(new TooltipDataReadyMessage(new TooltipDataReadyMessageParams
-                {
-                    Tooltip = _currentTooltip
-                }));
+                PublishTooltip(generation, _currentTooltip);
 
                 _logger.LogDebug($"{MethodBase.GetCurrentMethod()?.Name}: Tooltip data ready:");
                 _logger.LogDebug($"{MethodBase.GetCurrentMethod()?.Name}:    Item type: {_currentTooltip.ItemType}");
