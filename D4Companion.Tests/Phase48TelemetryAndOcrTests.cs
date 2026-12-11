@@ -159,6 +159,43 @@ namespace D4Companion.Tests
         }
 
         [Test]
+        public void SimplifiedChineseOcrResultFeedsComparisonSnapshotAndTelemetry()
+        {
+            var settings = new SettingsManager
+            {
+                Settings = new SettingsD4 { SelectedAffixLanguage = "zhCN" }
+            };
+            var ocr = new OcrHandler(Microsoft.Extensions.Logging.Abstractions.NullLogger<OcrHandler>.Instance, settings);
+            var type = ocr.ConvertToItemType("先祖稀有裤子\n782物品强度");
+            var affix = ocr.ConvertToAffix("+63点智力");
+            Assert.That(type.TypeId, Is.EqualTo("pants"));
+            Assert.That(affix.AffixId, Does.Contain("Intelligence"));
+            Assert.That(affix.TextValue, Is.EqualTo(63));
+
+            using var comparison = new ItemComparisonService();
+            using var snapshot = new CharacterSnapshotService(null, Path.Combine(_tempDir, "snapshot.json"));
+            using var telemetry = new FarmingTelemetryService(settings, Path.Combine(_tempDir, "telemetry.json"));
+            comparison.SetCaptureMode(CompareCaptureMode.CaptureA);
+            snapshot.IsCapturing = true;
+            var tooltip = new ItemTooltipDescriptor
+            {
+                ItemType = type.TypeId,
+                ItemPower = 782,
+                ItemRarity = type.Rarity,
+                TrackedAffixIndices = [0],
+                OcrResultAffixes = [new() { AreaIndex = 0, OcrResult = affix }]
+            };
+
+            WeakReferenceMessenger.Default.Send(new TooltipDataReadyMessage(new TooltipDataReadyMessageParams { Tooltip = tooltip }));
+
+            Assert.That(comparison.SlotA?.Affixes[0].IsTargetMatch, Is.True);
+            var equipped = snapshot.GetSnapshotCopy().Slots["pants"];
+            Assert.That(equipped.ItemPower, Is.EqualTo(782));
+            Assert.That(equipped.Affixes[0].Value, Is.EqualTo(63));
+            Assert.That(telemetry.GetSnapshot().InspectedItems, Is.EqualTo(1));
+        }
+
+        [Test]
         public void FarmingTelemetryService_CountsDistinctItemsAndPersistsSessionHistory()
         {
             string histPath = Path.Combine(_tempDir, "FarmingSessions.json");
