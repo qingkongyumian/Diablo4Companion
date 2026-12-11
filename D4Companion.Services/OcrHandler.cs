@@ -479,9 +479,7 @@ namespace D4Companion.Services
             string engineType = _settingsManager.Settings.OcrEngineType;
             if (string.Equals(engineType, "PaddleOcrV5", StringComparison.OrdinalIgnoreCase))
             {
-                string paddleText = _paddleOcr.RecognizeText(image, preserveNewLines: false);
-                if (!string.IsNullOrWhiteSpace(paddleText))
-                    return paddleText;
+                return _paddleOcr.RecognizeText(image, preserveNewLines: false);
             }
             else if (string.Equals(engineType, "WindowsOcr", StringComparison.OrdinalIgnoreCase))
             {
@@ -549,9 +547,7 @@ namespace D4Companion.Services
             string engineType = _settingsManager.Settings.OcrEngineType;
             if (string.Equals(engineType, "PaddleOcrV5", StringComparison.OrdinalIgnoreCase))
             {
-                string paddleText = _paddleOcr.RecognizeText(image, preserveNewLines: true);
-                if (!string.IsNullOrWhiteSpace(paddleText))
-                    return paddleText;
+                return _paddleOcr.RecognizeText(image, preserveNewLines: true);
             }
             else if (string.Equals(engineType, "WindowsOcr", StringComparison.OrdinalIgnoreCase))
             {

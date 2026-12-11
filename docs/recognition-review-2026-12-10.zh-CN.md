@@ -93,3 +93,5 @@
 Windows OCR 有时会把百分比拆成逐位字符。数值解析现在先合并百分比开头的数字与标点，避免把 `+ 1 2 . 5 %` 当作 1。增加了 12.5 和千位数 3722 的断言。若 OCR 完全漏掉小数点，这个处理仍无法恢复该点。
 
 游戏快捷浮层新增「复制 AI 配装提问」与「OpenAI 联网建议」。复制功能可粘贴给 ChatGPT、Codex 或其他助手。要在浮层直接收到带网页来源的建议，请为启动程序的 Windows 用户配置 `OPENAI_API_KEY` 和 `D4COMPANION_OPENAI_MODEL`（支持 Responses API 网页搜索的模型 ID），然后重启 Companion。点击联网建议会提交所选配装、攻略说明和装备快照文本，API 用量按账户计费。无凭据时仍可复制提问。
+
+PaddleOCR 独立验收。选择 PaddleOCR 时，标题和词缀现在直接返回该引擎结果，缺模型或推理失败会记日志。使用实际 ONNX 模型重跑 4 张公开简中整帧，两张正样本仍各读出 4 条词缀、各命中 1 条配装规则，两张负样本无输出。Paddle 中文文字直读回归通过。日志见本机 `/data/dev/build/diablo4/paddle-only-replay.log`。

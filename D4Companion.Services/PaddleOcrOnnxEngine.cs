@@ -60,10 +60,14 @@ namespace D4Companion.Services
                     {
                         string fallback = Path.Combine("Data", "OcrModels", "ch_PP-OCRv5_rec_mobile.onnx");
                         if (File.Exists(fallback)) path = fallback;
-                        else return false;
+                        else
+                        {
+                            _logger?.LogWarning("PaddleOCR model not found at {ModelPath}", _modelPath);
+                            return false;
+                        }
                     }
 
-                    var opts = new SessionOptions
+                    using var opts = new SessionOptions
                     {
                         IntraOpNumThreads = 2,
                         InterOpNumThreads = 1,
@@ -96,7 +100,7 @@ namespace D4Companion.Services
                 }
                 catch (Exception ex)
                 {
-                    _logger?.LogWarning(ex, "PaddleOcrOnnxEngine failed to initialize; will fall back to Tesseract.");
+                    _logger?.LogWarning(ex, "PaddleOcrOnnxEngine failed to initialize.");
                     return false;
                 }
                 finally
@@ -137,7 +141,7 @@ namespace D4Companion.Services
             }
             catch (Exception ex)
             {
-                _logger?.LogWarning(ex, "PaddleOcrOnnxEngine inference failed; falling back to Tesseract.");
+                _logger?.LogWarning(ex, "PaddleOcrOnnxEngine inference failed.");
                 return string.Empty;
             }
         }
