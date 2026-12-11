@@ -1482,6 +1482,7 @@ namespace D4Companion.Services
             int lastInk = -1;
             int candidates = 0;
             int recognized = 0;
+            int wideMarkerRows = 0;
 
             for (int y = 0; y <= body.Height && candidates < 24; y++)
             {
@@ -1527,6 +1528,12 @@ namespace D4Companion.Services
                 if (markerInk < Math.Max(4, height / 2))
                     continue;
 
+                if (HasWideTooltipGutterIcon(source, lineTop, height))
+                {
+                    wideMarkerRows++;
+                    continue;
+                }
+
                 candidates++;
                 int pad = Math.Max(3, height / 5);
                 var crop = Rectangle.FromLTRB(0, Math.Max(0, lineTop - top - pad),
@@ -1570,14 +1577,53 @@ namespace D4Companion.Services
             }
 
             tooltip.PerformanceResults["Affixes"] += (int)watch.ElapsedMilliseconds;
-            _logger.LogDebug("Chinese tooltip text rows: {Candidates} candidates, {Recognized} added beside {Markers} template markers",
-                candidates, recognized, templateMarkers.Count);
+            _logger.LogDebug("Chinese tooltip text rows: {Candidates} candidates, {Recognized} added beside {Markers} template markers, {WideMarkerRows} wide icon rows skipped",
+                candidates, recognized, templateMarkers.Count, wideMarkerRows);
+        }
+
+        internal static bool HasWideTooltipGutterIcon(byte[,,] grayscale, int lineTop, int lineHeight)
+        {
+            int width = grayscale.GetLength(1);
+            int minimumSpan = Math.Max(9, width / 25);
+            int minimumRows = Math.Max(3, lineHeight / 6);
+            int broadRows = 0;
+
+            // A gem has a broad icon in the left gutter. Affix markers, including stars,
+            // are compact. Scan below the text baseline too because the icon can sit lower.
+            int bottom = Math.Min(grayscale.GetLength(0), lineTop + lineHeight + lineHeight / 3);
+            for (int y = lineTop; y < bottom; y++)
+            {
+                int first = -1;
+                int last = -1;
+                int ink = 0;
+                for (int x = width / 40; x < width * 19 / 200; x++)
+                {
+                    if (grayscale[y, x, 0] < 105)
+                        continue;
+                    if (first < 0)
+                        first = x;
+                    last = x;
+                    ink++;
+                }
+
+                if (last - first + 1 >= minimumSpan && ink >= minimumSpan / 2)
+                {
+                    if (++broadRows >= minimumRows)
+                        return true;
+                }
+                else
+                {
+                    broadRows = 0;
+                }
+            }
+
+            return false;
         }
 
         private OcrResultAffix? ReadNumericAffix(Bitmap bitmap)
         {
-            string raw = _ocrHandler.ConvertToText(bitmap);
-            if (!System.Text.RegularExpressions.Regex.IsMatch(raw.Trim(), @"^(?:[+＋]\s*[0-9]|[0-9][0-9.,\s]*[%％])"))
+            string raw = OcrTextNormalizer.NormalizeRawLine(_ocrHandler.ConvertToText(bitmap));
+            if (!System.Text.RegularExpressions.Regex.IsMatch(raw, @"^(?:\+\s*[0-9]|[xX×]?\s*[0-9][0-9.,\s]*%)"))
                 return null;
 
             var result = _ocrHandler.ConvertToAffix(raw);

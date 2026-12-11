@@ -46,6 +46,27 @@ namespace D4Companion.Tests
             Assert.That(OcrTextNormalizer.CleanForAffixMatch(rawEn), Is.EqualTo("Cooldown Reduction"));
         }
 
+        [TestCase(375, false)]
+        [TestCase(750, false)]
+        [TestCase(375, true)]
+        [TestCase(750, true)]
+        public void ChineseTextRowsDistinguishGemIconsFromCompactAffixMarkers(int width, bool socket)
+        {
+            int scale = width / 375;
+            var pixels = new byte[70 * scale, width, 1];
+            int radius = (socket ? 11 : 5) * scale;
+            int centerX = 22 * scale;
+            int centerY = 30 * scale;
+            for (int y = centerY - radius; y <= centerY + radius; y++)
+            for (int x = centerX - radius; x <= centerX + radius; x++)
+            {
+                if ((x - centerX) * (x - centerX) + (y - centerY) * (y - centerY) <= radius * radius)
+                    pixels[y, x, 0] = 190;
+            }
+
+            Assert.That(ScreenProcessHandler.HasWideTooltipGutterIcon(pixels, 10 * scale, 19 * scale), Is.EqualTo(socket));
+        }
+
         [Test]
         public void PaddleOcrV5OnnxEngine_InitializesAndRecognizesRenderedChineseText()
         {
@@ -205,6 +226,10 @@ namespace D4Companion.Tests
             Assert.That(affix.TextValue, Is.EqualTo(63));
             Assert.That(ocr.ConvertToAffix("+ 1 2 . 5 % 攻击速度").TextValue, Is.EqualTo(12.5));
             Assert.That(ocr.ConvertToAffix("+3,722 生命上限").TextValue, Is.EqualTo(3722));
+            var multiplier = ocr.ConvertToAffix("× １ ８ . ５ ％ 火焰伤害增倍");
+            Assert.That(multiplier.TextValue, Is.EqualTo(18.5));
+            Assert.That(multiplier.TextClean, Is.EqualTo("x 火焰伤害增倍"));
+            Assert.That(multiplier.Similarity, Is.EqualTo(100));
             var crit = ocr.ConvertToAffix("+35.0% 暴击几率");
             var cnCrit = ocr.ConvertToAffix("+35.0% 会心一击几率");
             Assert.That(cnCrit.AffixId, Is.EqualTo(crit.AffixId).And.Not.Empty);

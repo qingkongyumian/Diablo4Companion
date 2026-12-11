@@ -17,6 +17,9 @@ namespace D4Companion.Services
         [GeneratedRegex(@"\s{2,}")]
         private static partial Regex MultiSpaceRegex();
 
+        [GeneratedRegex(@"^[xX×]\s*(?=[0-9])")]
+        private static partial Regex AffixMultiplierPrefixRegex();
+
         public static string NormalizeRawLine(string raw)
         {
             if (string.IsNullOrWhiteSpace(raw))
@@ -55,6 +58,7 @@ namespace D4Companion.Services
                 return string.Empty;
 
             string text = NormalizeRawLine(rawText).Replace("\n", " ");
+            text = AffixMultiplierPrefixRegex().Replace(text, "x ");
 
             // Strip numeric ranges, brackets, punctuation, and decorative glyphs common in D4 tooltips
             var sb = new StringBuilder(text.Length);
