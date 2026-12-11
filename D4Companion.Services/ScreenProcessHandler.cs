@@ -523,7 +523,7 @@ namespace D4Companion.Services
                 {
                     detectedTooltipScreenRect = new Rectangle(
                         _currentTooltip.Location.X + _currentTooltip.OffsetX,
-                        0,
+                        _currentTooltip.Location.Y,
                         _currentTooltip.Location.Width,
                         _currentTooltip.Location.Height);
                     detectedTooltipFp = FrameFingerprint.ComputeFromBitmap(currentScreen, detectedTooltipScreenRect);
@@ -592,7 +592,12 @@ namespace D4Companion.Services
                 // Processes top of tooltip for itemtypes and power info
                 if (result)
                 {
-                    if (_currentTooltip.ItemSplitterLocations.Any() && _currentTooltip.HasTooltipTopSplitter)
+                    if (!string.IsNullOrEmpty(_currentTooltip.ItemType))
+                    {
+                        // Border fallback already verified the title and power on this frame.
+                        result = true;
+                    }
+                    else if (_currentTooltip.ItemSplitterLocations.Any() && _currentTooltip.HasTooltipTopSplitter)
                     {
                         result = FindItemTypesPower();
                     }
@@ -757,7 +762,7 @@ namespace D4Companion.Services
             (int Count, string Template, double Error) probe, bool tooltipFound, bool typeFound, long elapsedMs)
         {
             var tooltip = _currentTooltip;
-            string stage = probe.Count == 0 ? "no-templates"
+            string stage = probe.Count == 0 && !tooltipFound ? "no-templates"
                 : !tooltipFound ? "tooltip-not-found"
                 : !typeFound ? "item-type-not-found"
                 : tooltip.OcrResultAffixes.Count == 0 ? "no-affix-ocr"
@@ -880,19 +885,27 @@ namespace D4Companion.Services
                 }));
             }
 
-            var result = !_currentTooltip.Location.IsEmpty;
-            if (result)
+            Rectangle location;
+            if (!_currentTooltip.Location.IsEmpty)
             {
-                // Check if tooltip is out of bounds
-                var location = _currentTooltip.Location;
-                location.Width = currentScreenSource.Width > location.Width + location.X + _currentTooltip.OffsetX ? location.Width : currentScreenSource.Width - (location.X + _currentTooltip.OffsetX);
-                location.Height = _currentTooltip.OffsetY + location.Height;
-                _currentTooltip.Location = location;
+                var templateLocation = _currentTooltip.Location;
+                location = Rectangle.Intersect(new Rectangle(Point.Empty, currentScreenSource.Size),
+                    new Rectangle(templateLocation.X + _currentTooltip.OffsetX, 0,
+                        templateLocation.Width, templateLocation.Height + _currentTooltip.OffsetY));
+                _currentTooltip.Location = new Rectangle(templateLocation.X, 0, location.Width, location.Height);
+            }
+            else
+            {
+                location = FindChineseTooltipByBorder(currentScreenSource, scanRect);
+                if (!location.IsEmpty)
+                {
+                    probe.Template = "chinese-tooltip-border";
+                    RecognitionDiagnostics.UpdateTooltipProbe(probe.Error, probe.Template, true);
+                }
+            }
 
-                // Create ROI for current tooltip
-                location.X += _currentTooltip.OffsetX;
-                location.Y = 0;
-
+            if (location.Width > 0 && location.Height > 0)
+            {
                 _currentScreenTooltip?.Dispose();
                 _currentScreenTooltipFilter?.Dispose();
                 _currentScreenTooltip = currentScreenSource.Copy(location);
@@ -905,7 +918,63 @@ namespace D4Companion.Services
             _currentTooltip.PerformanceResults["Tooltip"] = (int)elapsedMs;
             _logger.LogDebug($"{MethodBase.GetCurrentMethod()?.Name}: Elapsed time: {elapsedMs}");
 
-            return result;
+            return location.Width > 0 && location.Height > 0;
+        }
+
+        private Rectangle FindChineseTooltipByBorder(Image<Bgr, byte> frame, Rectangle scanRect)
+        {
+            var settings = _settingsManager.Settings;
+            if (!string.Equals(settings.SelectedAffixLanguage, "zhCN", StringComparison.OrdinalIgnoreCase))
+                return Rectangle.Empty;
+
+            // The title may be above the footer search area.
+            var search = new Rectangle(scanRect.X, 0, scanRect.Width, frame.Height);
+            using var gray = frame.Convert<Gray, byte>();
+            var candidates = TooltipBorderSearch.Find(gray, search, settings.TooltipWidth);
+            _logger.LogDebug("Chinese tooltip border candidates: {Count}", candidates.Count);
+            foreach (var bounds in candidates)
+            {
+                int margin = Math.Max(4, bounds.Width / 32);
+                int titleHeight = Math.Min(bounds.Height / 2, settings.TooltipMaxHeight);
+                if (titleHeight < 24 || bounds.Width <= margin * 2)
+                    continue;
+
+                var header = new Rectangle(bounds.X + margin, bounds.Y + margin,
+                    bounds.Width * 2 / 3, Math.Max(1, titleHeight - margin));
+                using var crop = gray.GetSubRect(header);
+                using var filtered = new Image<Gray, byte>(crop.Size);
+                CvInvoke.Threshold(crop, filtered, 0, 255, ThresholdType.BinaryInv | ThresholdType.Otsu);
+                using var bitmap = filtered.ToBitmap();
+                var text = _ocrHandler.ConvertToTextUpperTooltipSection(bitmap);
+                _logger.LogDebug("Chinese tooltip candidate {Bounds}: {Header}", bounds, text.Trim());
+                string[] lines = text.Split('\n');
+                int powerLine = Array.FindIndex(lines, line =>
+                {
+                    string compact = string.Concat(line.Where(c => !char.IsWhiteSpace(c))).Replace('強', '强');
+                    return compact.Contains("物品强度", StringComparison.Ordinal) ||
+                           compact.Contains("装备强度", StringComparison.Ordinal);
+                });
+                if (powerLine < 1)
+                    continue;
+
+                string powerText = lines[powerLine].Trim();
+                var type = _ocrHandler.ConvertToItemType(lines[powerLine - 1] + "\n" + powerText);
+                var power = _ocrHandler.ConvertToPower(powerText);
+                if (string.IsNullOrWhiteSpace(type.TypeId) || type.Similarity < Math.Max(80, settings.MinimalOcrMatchType) ||
+                    !int.TryParse(power.TextClean, out int itemPower))
+                    continue;
+
+                _currentTooltip.Location = bounds;
+                _currentTooltip.ItemType = type.TypeId;
+                _currentTooltip.ItemRarity = type.Rarity;
+                _currentTooltip.ItemPower = itemPower;
+                _currentTooltip.OcrResultItemType = type;
+                _currentTooltip.OcrResultPower = power;
+                _logger.LogDebug("Chinese tooltip border verified at {Bounds} with item type {Type} and power {Power}",
+                    bounds, type.TypeId, itemPower);
+                return bounds;
+            }
+            return Rectangle.Empty;
         }
 
         private (ItemTooltipDescriptor Tooltip, double Similarity) FindTooltip(Image<Gray, byte> currentScreen, string currentItemTooltip)
