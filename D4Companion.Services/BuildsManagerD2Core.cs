@@ -29,13 +29,14 @@ namespace D4Companion.Services
 
         private string _buildId = string.Empty;
         private string _buildUrl = string.Empty;
-        private object _lockTimerTimeout = new();
         private List<D2CoreBuild> _d2CoreBuilds = new();
         private System.Timers.Timer _timerTimeout = new();
         private ChromeDriver? _webDriver = null;
         private DevToolsSession? _devToolsSession = null;
         private WebDriverWait? _webDriverWait = null;
         private int _webDriverProcessId = 0;
+        private int _downloadActive;
+        private volatile bool _payloadSaved;
 
         // Start of Constructors region
 
@@ -49,7 +50,8 @@ namespace D4Companion.Services
             _settingsManager = settingsManager;
 
             // Init timers
-            _timerTimeout.Interval = 10000;
+            _timerTimeout.Interval = 30000;
+            _timerTimeout.AutoReset = false;
             _timerTimeout.Elapsed += TimerTimeoutElapsedHandler;
 
             // Load available D2Core builds
@@ -82,6 +84,8 @@ namespace D4Companion.Services
         private void TimerTimeoutElapsedHandler(object? sender, System.Timers.ElapsedEventArgs e)
         {
             _timerTimeout.Stop();
+            if (_payloadSaved)
+                return;
 
             WeakReferenceMessenger.Default.Send(new D2CoreStatusUpdateMessage(new D2CoreStatusUpdateMessageParams
             {
@@ -158,13 +162,6 @@ namespace D4Companion.Services
                 {
                     try
                     {
-                        lock (_lockTimerTimeout)
-                        {
-                            // Reset timeout timer
-                            _timerTimeout.Stop();
-                            _timerTimeout.Start();
-                        }
-
                         // Use dynamic since we don’t know the exact type
                         dynamic args = e;
                                           
@@ -205,6 +202,7 @@ namespace D4Companion.Services
                                 Directory.CreateDirectory(@".\Builds\D2Core");
                                 File.WriteAllText(@$".\Builds\D2Core\{buildId}.json", payload);
                                 LoadAvailableD2CoreBuilds();
+                                _payloadSaved = true;
                                 FinalizeBuildDownload();
                             }
                         }
@@ -226,7 +224,7 @@ namespace D4Companion.Services
         private void InitSelenium()
         {
             // Options: Headless, size, security, ...
-            var options = new ChromeOptions();
+            var options = new ChromeOptions { PageLoadStrategy = PageLoadStrategy.None };
 
             // Note: ChromeDriver 129 is bugged and causes blank window when using headless mode. Test again with the release of 130.
             //options.AddArgument("--headless=old"); //v129 and older
@@ -294,7 +292,7 @@ namespace D4Companion.Services
         {
             var notes = new List<string>();
             AddNote(null, build.Description);
-            foreach (var section in build.Guide?.Sections ?? [])
+            foreach (var section in (build.PublishedGuide ?? build.Guide)?.Sections ?? [])
             {
                 string? content = section.Scope == "build"
                     ? section.Content
@@ -472,7 +470,11 @@ namespace D4Companion.Services
             // Add all aspects / legendary powers
             foreach (var aspect in aspects)
             {
-                var aspectId = aspect.Replace("Affix_", string.Empty, StringComparison.OrdinalIgnoreCase);
+                var aspectId = (aspect ?? string.Empty).Trim();
+                if (aspectId.StartsWith("Affix_", StringComparison.OrdinalIgnoreCase))
+                    aspectId = aspectId["Affix_".Length..];
+                if (string.IsNullOrWhiteSpace(aspectId))
+                    continue;
 
                 if (!affixPreset.ItemAspects.Any(a => a.Id.Equals(aspectId)))
                 {
@@ -497,10 +499,11 @@ namespace D4Companion.Services
                 {
                     var paragonBoard = new ParagonBoard();
                     string name = paragonBoardData.Key;
-                    string glyph = paragonBoardData.Value.Glyph.First().Value;
+                    string? glyph = paragonBoardData.Value.Glyph?.Values.FirstOrDefault();
 
                     paragonBoard.Name = _affixManager.GetParagonBoardLocalisation(name);
-                    paragonBoard.Glyph = _affixManager.GetParagonGlyphLocalisationByNumber(glyph);
+                    if (!string.IsNullOrWhiteSpace(glyph))
+                        paragonBoard.Glyph = _affixManager.GetParagonGlyphLocalisationByNumber(glyph);
                     string rotationInfo = paragonBoardData.Value.Rotate == 0 ? "0°" :
                         paragonBoardData.Value.Rotate == 1 ? "90°" :
                         paragonBoardData.Value.Rotate == 2 ? "180°" :
@@ -513,8 +516,10 @@ namespace D4Companion.Services
                     int rotation = paragonBoardData.Value.Rotate;
                     foreach (var locationString in paragonBoardData.Value.Data)
                     {
-                        int x = int.Parse(locationString.Split('_')[1]);
-                        int y = int.Parse(locationString.Split('_')[0]);
+                        var parts = locationString.Split('_');
+                        if (parts.Length != 2 || !int.TryParse(parts[1], out int x) || !int.TryParse(parts[0], out int y) ||
+                            x is < 0 or >= 21 || y is < 0 or >= 21)
+                            continue;
                         int location = x + y * 21;
 
                         int locationT = location;
@@ -568,8 +573,11 @@ namespace D4Companion.Services
 
         public void DownloadD2CoreBuild(string buildId)
         {
-            string buildUrl = string.Empty;
+            if (Interlocked.CompareExchange(ref _downloadActive, 1, 0) != 0)
+                return;
 
+            _payloadSaved = false;
+            string buildUrl = string.Empty;
             try
             {
                 WeakReferenceMessenger.Default.Send(new D2CoreStatusUpdateMessage(new D2CoreStatusUpdateMessageParams
@@ -590,10 +598,14 @@ namespace D4Companion.Services
                 {
                     Status = $"Downloading {buildUrl}."
                 }));
+                _timerTimeout.Start();
                 _webDriver.Navigate().GoToUrl(buildUrl);
             }
             catch (Exception ex)
             {
+                if (_payloadSaved)
+                    return;
+
                 _logger.LogError(ex, $"{MethodBase.GetCurrentMethod()?.Name} ({buildUrl})");
 
                 WeakReferenceMessenger.Default.Send(new ErrorOccurredMessage(new ErrorOccurredMessageParams
@@ -612,23 +624,32 @@ namespace D4Companion.Services
 
         private void FinalizeBuildDownload()
         {
-            // Kill process because of issue with lingering Chrome processes.
-            var process = System.Diagnostics.Process.GetProcesses().FirstOrDefault(p => p.Id == _webDriverProcessId);
-            process?.Kill(true);
-            process?.WaitForExit(1000);
-
-            // The following fix to close Chrome processes the correct way does not always work.
-            // Note: You need to call driver.close() before driver.quit() otherwise you get lingering chrome processes with high resource usage.
-            // This is an issue with recent chrome versions (124+).
-            //_webDriver?.Close(); // Can't use Close() in combination with process?.Kill(true).
-            _webDriver?.Quit();
-            _webDriver?.Dispose();
-            _webDriver = null;
-            _webDriverWait = null;
+            if (Interlocked.CompareExchange(ref _downloadActive, 2, 1) != 1)
+                return;
 
             _timerTimeout.Stop();
-
-            WeakReferenceMessenger.Default.Send(new D2CoreCompletedMessage());
+            try
+            {
+                using var process = System.Diagnostics.Process.GetProcesses().FirstOrDefault(p => p.Id == _webDriverProcessId);
+                process?.Kill(true);
+                process?.WaitForExit(1000);
+                _webDriver?.Quit();
+            }
+            catch (Exception exception)
+            {
+                _logger.LogDebug(exception, "D2Core browser closed during cleanup.");
+            }
+            finally
+            {
+                try { _webDriver?.Dispose(); }
+                catch (Exception exception) { _logger.LogDebug(exception, "D2Core driver cleanup failed."); }
+                _webDriver = null;
+                _webDriverWait = null;
+                _devToolsSession = null;
+                _webDriverProcessId = 0;
+                Interlocked.Exchange(ref _downloadActive, 0);
+                WeakReferenceMessenger.Default.Send(new D2CoreCompletedMessage());
+            }
         }
 
         private void LoadAvailableD2CoreBuilds()

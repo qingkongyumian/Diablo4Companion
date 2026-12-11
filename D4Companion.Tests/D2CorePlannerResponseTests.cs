@@ -37,7 +37,7 @@ public class D2CorePlannerResponseTests
         const string json = """
             {
               "desc": "<p>通用打法</p>",
-              "guide": { "sections": [
+              "buildGuide": { "sections": [
                 { "id": "intro", "title": "介绍", "scope": "build", "content": "<p>保持屏障</p>" },
                 { "id": "gear", "title": "装备", "scope": "variant" }
               ] },

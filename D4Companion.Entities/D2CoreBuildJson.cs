@@ -42,6 +42,9 @@ namespace D4Companion.Entities
         [JsonPropertyName("guide")]
         public D2CoreBuildGuideJson? Guide { get; set; }
 
+        [JsonPropertyName("buildGuide")]
+        public D2CoreBuildGuideJson? PublishedGuide { get; set; }
+
         [JsonPropertyName("_createTime")]
         public long CreateTime { get; set; }
 

@@ -35,10 +35,8 @@ public static class BuildAdvicePrompt
             }
         }
 
-        if (preset?.ItemAspects is { Count: > 0 } aspects)
-            prompt.AppendLine("目标威能：" + string.Join("、", aspects.Select(item => Fallback(affixes.GetAspectName(item.Id), item.Id))));
-        if (preset?.ItemUniques is { Count: > 0 } uniques)
-            prompt.AppendLine("目标暗金：" + string.Join("、", uniques.Select(item => Fallback(affixes.GetUniqueName(item.Id), item.Id))));
+        AddTargets("目标威能", preset?.ItemAspects, affixes.GetAspectName);
+        AddTargets("目标暗金", preset?.ItemUniques, affixes.GetUniqueName);
 
         prompt.AppendLine("装备快照：");
         if (snapshot.Slots.Count == 0)
@@ -55,6 +53,14 @@ public static class BuildAdvicePrompt
             }
         }
         return prompt.ToString();
+
+        void AddTargets(string caption, IEnumerable<ItemAffix>? items, Func<string, string> getName)
+        {
+            var ids = items?.Select(item => item.Id).Where(id => !string.IsNullOrWhiteSpace(id))
+                .Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+            if (ids is { Length: > 0 })
+                prompt.AppendLine($"{caption}：" + string.Join("、", ids.Select(id => Fallback(getName(id), id))));
+        }
     }
 
     private static string Fallback(string? label, string value) => string.IsNullOrWhiteSpace(label) ? value : label;

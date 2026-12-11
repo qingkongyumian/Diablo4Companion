@@ -74,6 +74,38 @@ namespace D4Companion.Tests
             Assert.That(text, Does.Contain("缩短"));
         }
 
+        [TestCase("sigil", "不可阻挡怪物", "DungeonAffix_Minor_Monster_Unstoppable")]
+        [TestCase("aspect", "你的带有冷却时间的爆焰技能每经过一秒冷却，造成的伤害提高20%。", "legendary_sorc_101_x2")]
+        [TestCase("unique", "幸运一击：风暴技能最多有20%几率产生3点灵力。本身属于风暴类的技能现在也将被视作狼人技能。", "Helm_Unique_Druid_100")]
+        [TestCase("rune", "你的仆从或同伴消灭一名敌人或死亡。", "Item_Rune_Condition_OnPetKillOrDie")]
+        public void PaddleReadsRenderedSimplifiedChineseAndMatchesItsDictionary(string category, string sample, string expectedId)
+        {
+            var settings = new SettingsManager { Settings = new SettingsD4
+            {
+                SelectedAffixLanguage = "zhCN",
+                OcrEngineType = "PaddleOcrV5"
+            } };
+            var ocr = new OcrHandler(Microsoft.Extensions.Logging.Abstractions.NullLogger<OcrHandler>.Instance, settings);
+            using var image = new Bitmap(sample.Length * 21 + 32, 52);
+            using (var graphics = Graphics.FromImage(image))
+            {
+                graphics.Clear(System.Drawing.Color.White);
+                graphics.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
+                using var font = new Font("Microsoft YaHei UI", 20, GraphicsUnit.Pixel);
+                graphics.DrawString(sample, font, System.Drawing.Brushes.Black, new PointF(12, 10));
+            }
+
+            string text = ocr.ConvertToText(image);
+            var result = category switch
+            {
+                "sigil" => ocr.ConvertToSigil(text),
+                "aspect" => ocr.ConvertToAspect(text),
+                "unique" => ocr.ConvertToUnique(text),
+                _ => ocr.ConvertToRune(text)
+            };
+            Assert.That(result.AffixId.Split(';'), Does.Contain(expectedId), text);
+        }
+
         [Test]
         public void PerformanceMonitor_RecordsOcrLatenciesAndSamplesCpuRamCsv()
         {
