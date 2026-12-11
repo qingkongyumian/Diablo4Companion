@@ -669,16 +669,19 @@ namespace D4Companion.Services
                 Parallel.Invoke(
                                 () =>
                                 {
-                                    // Only search for affixes when the item tooltip contains them.
+                                    bool useTextSearch = result && probe.Template == "chinese-tooltip-border" &&
+                                        _currentTooltip.ItemType is not (ItemTypeConstants.Rune or ItemTypeConstants.Sigil
+                                            or ItemTypeConstants.Charm or ItemTypeConstants.HoradricSeal or ItemTypeConstants.DungeonEscalation);
+                                    var templateMarkers = useTextSearch
+                                        ? _currentTooltip.ItemAffixLocations.Select(marker => marker.Location).ToArray()
+                                        : Array.Empty<Rectangle>();
                                     if (_currentTooltip.ItemAffixLocations.Any())
                                     {
                                         FindItemAffixes();
                                         UpdateItemAffixAreasWithOcrResults();
                                     }
-                                    else if (result && probe.Template == "chinese-tooltip-border")
-                                    {
-                                        FindChineseAffixesByText();
-                                    }
+                                    if (useTextSearch)
+                                        FindChineseAffixesByText(templateMarkers);
                                 },
                                 () =>
                                 {
@@ -1416,7 +1419,7 @@ namespace D4Companion.Services
             //_logger.LogDebug($"~{MethodBase.GetCurrentMethod()?.Name}");
         }
 
-        private void FindChineseAffixesByText()
+        private void FindChineseAffixesByText(IReadOnlyList<Rectangle> templateMarkers)
         {
             var watch = System.Diagnostics.Stopwatch.StartNew();
             var tooltip = _currentTooltip;
@@ -1437,6 +1440,7 @@ namespace D4Companion.Services
             int start = -1;
             int lastInk = -1;
             int candidates = 0;
+            int recognized = 0;
 
             for (int y = 0; y <= body.Height && candidates < 24; y++)
             {
@@ -1465,6 +1469,13 @@ namespace D4Companion.Services
                 if (height < minimumLineHeight || height > maximumLineHeight)
                     continue;
 
+                // Keep template matches authoritative, including markers filtered out by user settings.
+                int markerTolerance = Math.Max(3, height / 4);
+                if (templateMarkers.Any(marker =>
+                    marker.Top + marker.Height / 2 >= lineTop - markerTolerance &&
+                    marker.Top + marker.Height / 2 <= lineTop + height + markerTolerance))
+                    continue;
+
                 // Indented continuation lines and footer text have no marker in the left gutter.
                 int markerInk = 0;
                 for (int row = lineTop; row < lineTop + height; row++)
@@ -1489,7 +1500,8 @@ namespace D4Companion.Services
                 if (ocr.Similarity < 88 || string.IsNullOrEmpty(ocr.AffixId))
                     continue;
 
-                int index = tooltip.OcrResultAffixes.Count;
+                int index = tooltip.ItemAffixAreas.Count;
+                recognized++;
                 var bounds = new Rectangle(left, lineTop, body.Width, height);
                 tooltip.HasUnclassifiedAffixes = true;
                 tooltip.ItemAffixLocations.Add(new ItemAffixLocationDescriptor
@@ -1511,9 +1523,9 @@ namespace D4Companion.Services
                 tooltip.ItemAffixes.Add(Tuple.Create(index, affix));
             }
 
-            tooltip.PerformanceResults["Affixes"] = (int)watch.ElapsedMilliseconds;
-            _logger.LogDebug("Chinese tooltip text rows: {Candidates} candidates, {Recognized} recognized",
-                candidates, tooltip.OcrResultAffixes.Count);
+            tooltip.PerformanceResults["Affixes"] += (int)watch.ElapsedMilliseconds;
+            _logger.LogDebug("Chinese tooltip text rows: {Candidates} candidates, {Recognized} added beside {Markers} template markers",
+                candidates, recognized, templateMarkers.Count);
         }
 
         private void UpdateItemAffixAreasWithOcrResults()
