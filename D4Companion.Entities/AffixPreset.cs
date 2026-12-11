@@ -33,6 +33,9 @@ namespace D4Companion.Entities
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public DateTimeOffset? LastSyncedAt { get; set; }
 
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? BuildNotes { get; set; }
+
         [JsonIgnore]
         public bool HasSyncSource => !string.IsNullOrWhiteSpace(SourceSite) && !string.IsNullOrWhiteSpace(SourceBuildId);
 

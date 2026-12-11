@@ -30,6 +30,19 @@ namespace D4Companion.Services
         private bool _isSaveScreenshotRequested = false;
         private ScreenCapture _screenCapture = new ScreenCapture();
         private int _offsetTop = 0;
+        private (string Stage, int ProcessCount, int Width, int Height)? _lastCaptureLog;
+        private bool LogCaptureState(string stage, int processCount, int width = 0, int height = 0)
+        {
+            var state = (stage, processCount, width, height);
+            if (_lastCaptureLog == state)
+                return false;
+
+            _lastCaptureLog = state;
+            _logger.LogInformation("Game capture {Stage} processes={Processes} frame={Width}x{Height} origin={X},{Y}",
+                stage, processCount, width, height, _offsetLeft, _offsetTop);
+            return true;
+        }
+
         private int _offsetLeft = 0;
         private System.Timers.Timer _timerDispose = new();
 
@@ -296,6 +309,7 @@ namespace D4Companion.Services
                 if (!windowFound)
                 {
                     RecognitionDiagnostics.UpdateCaptureState(IsEnabled, false, processes.Length);
+                    LogCaptureState(IsEnabled ? "waiting-for-game-foreground" : "disabled", processes.Length);
 
                     // Reset offset used for mousecoordinates.
                     _offsetTop = 0;
@@ -350,7 +364,8 @@ namespace D4Companion.Services
                     }
                     catch (Exception exception)
                     {
-                        _logger.LogWarning(exception, "Unable to capture the game window.");
+                        if (LogCaptureState("capture-failed", processes.Length))
+                            _logger.LogWarning(exception, "Unable to capture the game window.");
                         RecognitionDiagnostics.UpdateCaptureState(true, true, processes.Length);
                         WeakReferenceMessenger.Default.Send(new ScreenCaptureReadyMessage(new ScreenCaptureReadyMessageParams
                         {
@@ -367,6 +382,8 @@ namespace D4Companion.Services
                         frame.Width,
                         frame.Height);
 
+                    LogCaptureState("capturing", Math.Max(1, processes.Length), frame.Width, frame.Height);
+
                     if (_isSaveScreenshotRequested)
                     {
                         _isSaveScreenshotRequested = false;
@@ -381,6 +398,7 @@ namespace D4Companion.Services
                 else
                 {
                     RecognitionDiagnostics.UpdateCaptureState(false, true, Math.Max(1, processes.Length), region.right - region.left, region.bottom - region.top);
+                    LogCaptureState("disabled", Math.Max(1, processes.Length));
                 }
 
                 _delayUpdateScreen = _adaptiveCapturePolicy.ComputeNextDelayMs(

@@ -35,6 +35,13 @@
             <ComboBox x:Name="QuickPresetCombo" MinHeight="28" DisplayMemberPath="Name" Margin="0,0,0,9"
                       SelectionChanged="PresetChanged" />
 
+            <Expander x:Name="QuickBuildNotes" Visibility="Collapsed" Foreground="{StaticResource UiBronze}" Margin="0,0,0,8">
+                <ScrollViewer MaxHeight="104" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <TextBlock x:Name="QuickBuildNotesText" Foreground="{StaticResource UiInk}"
+                               TextWrapping="Wrap" Margin="4,4,4,0" />
+                </ScrollViewer>
+            </Expander>
+
             <!-- OCR Engine Switcher -->
             <TextBlock Text="{loc:LocExtension rsOcrEngineLabel}" Foreground="{StaticResource UiMuted}" FontSize="11.5" Margin="0,0,0,4" />
             <ComboBox x:Name="QuickOcrEngineCombo" MinHeight="28" DisplayMemberPath="Label" Margin="0,0,0,10"

@@ -40,6 +40,8 @@ namespace D4Companion.Services
         private readonly FramePublicationGate _publicationGate = new();
         private readonly object _processingLock = new();
         private long _processedGeneration = -1;
+        private long _lastRecognitionLogAt;
+        private string? _lastRecognitionStage;
         private object _lockCloneImage = new object();
         private object _lockOcrDebugInfo = new object();
         private string _previousItemRarity = string.Empty;
@@ -512,7 +514,7 @@ namespace D4Companion.Services
 
                 _currentTooltip = new ItemTooltipDescriptor();
 
-                bool result = FindTooltips(currentScreen, mousePosition);
+                bool result = FindTooltips(currentScreen, currentScanRect, controllerMode, out var probe);
                 bool tooltipFound = result;
                 FrameFingerprint? detectedTooltipFp = null;
                 Rectangle detectedTooltipScreenRect = Rectangle.Empty;
@@ -729,6 +731,7 @@ namespace D4Companion.Services
                     PublishFrameActivity(frameChanged: hadCachedTooltip, wasDeduplicated: false);
                 }
 
+                LogRecognition(currentScreen, mousePosition, currentScanRect, probe, tooltipFound, result, elapsedMs);
                 _lastProcessedMousePosition = mousePosition;
                 _lastCacheRefreshTimestamp = System.Diagnostics.Stopwatch.GetTimestamp();
                 PublishTooltip(generation, _currentTooltip);
@@ -748,6 +751,34 @@ namespace D4Companion.Services
                 _currentTooltip = new ItemTooltipDescriptor();
                 PublishTooltip(generation, _currentTooltip);
             }
+        }
+
+        private void LogRecognition(Bitmap frame, Point cursor, Rectangle scan,
+            (int Count, string Template, double Error) probe, bool tooltipFound, bool typeFound, long elapsedMs)
+        {
+            var tooltip = _currentTooltip;
+            string stage = probe.Count == 0 ? "no-templates"
+                : !tooltipFound ? "tooltip-not-found"
+                : !typeFound ? "item-type-not-found"
+                : tooltip.OcrResultAffixes.Count == 0 ? "no-affix-ocr"
+                : tooltip.TrackedAffixIndices.Count == 0 ? "no-preset-hits"
+                : "tracked";
+            long now = Environment.TickCount64;
+            if (stage == _lastRecognitionStage && now - _lastRecognitionLogAt < 5000)
+                return;
+
+            _lastRecognitionStage = stage;
+            _lastRecognitionLogAt = now;
+            var settings = _settingsManager.Settings;
+            _logger.LogInformation(
+                "Recognition {Stage} frame={Width}x{Height} cursor={Cursor} scan={Scan} systemPreset={SystemPreset} language={Language} configuredOcr={Engine} templateCount={TemplateCount} bestTemplate={Template} error={Error:F4} threshold={Threshold:F4} crop={Crop} cropOffsetX={Offset} titleHeight={TitleHeight} type={ItemType} power={Power} affixMarkers={Markers} affixRows={Rows} lowConfidenceRows={LowConfidence} aspectIdentified={AspectIdentified} selectedPreset={Preset} trackedRows={Tracked} timeMs={Elapsed}",
+                stage, frame.Width, frame.Height, cursor, scan, settings.SelectedSystemPreset,
+                settings.SelectedAffixLanguage, settings.OcrEngineType, probe.Count, probe.Template, probe.Error,
+                settings.ThresholdSimilarityTooltip, tooltip.Location, tooltip.OffsetX, settings.TooltipMaxHeight,
+                tooltip.ItemType, tooltip.ItemPower, tooltip.ItemAffixLocations.Count, tooltip.OcrResultAffixes.Count,
+                tooltip.OcrResultAffixes.Count(row => row.OcrResult.IsLowConfidence),
+                !string.IsNullOrWhiteSpace(tooltip.OcrResultAspect.AffixId), settings.SelectedAffixPreset,
+                tooltip.TrackedAffixIndices.Count, elapsedMs);
         }
 
         private static (double Similarity, Point Location) FindMatchTemplate(Image<Gray, byte> image, Image<Gray, byte> template)
@@ -782,8 +813,10 @@ namespace D4Companion.Services
         /// Searches the current screen for an item tooltip.
         /// </summary>
         /// <returns>True when item tooltip is found.</returns>
-        private bool FindTooltips(Bitmap currentScreenBitmap, Point mousePosition)
+        private bool FindTooltips(Bitmap currentScreenBitmap, Rectangle scanRect, bool controllerMode,
+            out (int Count, string Template, double Error) probe)
         {
+            probe = (0, string.Empty, 1.0);
             //_logger.LogDebug($"{MethodBase.GetCurrentMethod()?.Name}");
 
             var watch = System.Diagnostics.Stopwatch.StartNew();
@@ -791,11 +824,10 @@ namespace D4Companion.Services
             bool IsDebugInfoEnabled = _settingsManager.Settings.IsDebugInfoEnabled;
 
             // Create ROI for current tooltip
-            var scanRect = ComputeTooltipScanRect(currentScreenBitmap, mousePosition);
             int scanPosX = scanRect.X;
             int scanPosY = scanRect.Y;
             using var currentScreenSource = currentScreenBitmap.ToImage<Bgr, byte>();
-            using var currentScreen = _settingsManager.Settings.ControllerMode ? currentScreenSource.Clone() : currentScreenSource.Copy(scanRect);
+            using var currentScreen = controllerMode ? currentScreenSource.Clone() : currentScreenSource.Copy(scanRect);
 
             // Handle window resize issues
             if (currentScreen.Width == 1) return false;
@@ -804,7 +836,7 @@ namespace D4Companion.Services
             using var currentScreenFilter = currentScreen.Convert<Gray, byte>();
 
             // Filter Tooltip images
-            var tooltipImagesFiltered = _settingsManager.Settings.ControllerMode ?
+            var tooltipImagesFiltered = controllerMode ?
                 _imageListItemTooltips.Keys.ToList().FindAll(t => (t.StartsWith("tooltip_gc_", StringComparison.OrdinalIgnoreCase) || t.StartsWith("tooltip_kb_", StringComparison.OrdinalIgnoreCase)) && _systemPresetManager.IsControllerActive(t)) :
                 _imageListItemTooltips.Keys.ToList().FindAll(t => t.StartsWith("tooltip_kb_", StringComparison.OrdinalIgnoreCase));
 
@@ -818,9 +850,8 @@ namespace D4Companion.Services
             // Sort results by similarity
             var itemTooltips = itemTooltipBag.OrderBy(item => item.Similarity).ToList();
             var best = itemTooltips.FirstOrDefault();
-            RecognitionDiagnostics.UpdateTooltipProbe(
-                best.Tooltip != null ? best.Similarity : 1.0,
-                best.Template ?? string.Empty,
+            probe = (itemTooltips.Count, best.Template ?? string.Empty, best.Tooltip != null ? best.Similarity : 1.0);
+            RecognitionDiagnostics.UpdateTooltipProbe(probe.Error, probe.Template,
                 best.Tooltip != null && !best.Tooltip.Location.IsEmpty);
 
             foreach (var match in itemTooltips)
@@ -829,8 +860,8 @@ namespace D4Companion.Services
                 if (itemTooltip.Location.IsEmpty) continue;
 
                 _currentTooltip.Location = itemTooltip.Location;
-                _currentTooltip.OffsetX = _settingsManager.Settings.ControllerMode ? 0 : scanPosX;
-                _currentTooltip.OffsetY = _settingsManager.Settings.ControllerMode ? 0 : scanPosY;
+                _currentTooltip.OffsetX = controllerMode ? 0 : scanPosX;
+                _currentTooltip.OffsetY = controllerMode ? 0 : scanPosY;
 
                 if (IsDebugInfoEnabled)
                 {

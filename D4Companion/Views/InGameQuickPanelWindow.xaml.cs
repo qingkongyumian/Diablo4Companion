@@ -46,6 +46,7 @@ namespace D4Companion.Views
             _isChinese = TranslationSource.Instance.CurrentCulture?.TwoLetterISOLanguageName == "zh";
 
             InitializeComponent();
+            QuickBuildNotes.Header = _isChinese ? "配装说明" : "Build notes";
             PositionTopRight();
             RefreshState();
         }
@@ -60,6 +61,7 @@ namespace D4Companion.Views
                 QuickPresetCombo.SelectedItem = presets.FirstOrDefault(p =>
                     string.Equals(p.Name, _settingsManager.Settings.SelectedAffixPreset, StringComparison.OrdinalIgnoreCase))
                     ?? presets.FirstOrDefault();
+                RefreshBuildNotes(QuickPresetCombo.SelectedItem as AffixPreset);
 
                 var engines = new List<EngineChoice>
                 {
@@ -113,6 +115,7 @@ namespace D4Companion.Views
             if (_suppressEvents || QuickPresetCombo.SelectedItem is not AffixPreset preset)
                 return;
 
+            RefreshBuildNotes(preset);
             _settingsManager.Settings.SelectedAffixPreset = preset.Name;
             _settingsManager.SaveSettings();
             WeakReferenceMessenger.Default.Send(new AffixPresetChangedMessage(new AffixPresetChangedMessageParams
@@ -120,6 +123,13 @@ namespace D4Companion.Views
                 PresetName = preset.Name
             }));
             SetStatus(_isChinese ? $"已切换目标 BD：{preset.Name}" : $"Switched build: {preset.Name}", true);
+        }
+
+        private void RefreshBuildNotes(AffixPreset? preset)
+        {
+            string notes = preset?.BuildNotes ?? string.Empty;
+            QuickBuildNotesText.Text = notes;
+            QuickBuildNotes.Visibility = string.IsNullOrWhiteSpace(notes) ? Visibility.Collapsed : Visibility.Visible;
         }
 
         private void EngineChanged(object sender, SelectionChangedEventArgs e)

@@ -199,31 +199,19 @@ namespace D4Companion.Services
                             //System.Diagnostics.Debug.WriteLine($"Response body for {args.Response.Url}: {body?.Body}");
                             string json = body?.Body ?? string.Empty;
 
-                            // Only interested in request function-planner-queryplan
-                            if (json.Contains($"{{\"response_data\":\"{{\\\"data\\\":{{\\\"_id\\\":\\\"{_buildId}\\\""))
+                            string buildId = _buildId;
+                            if (TryReadPlannerResponse(json, buildId, out string payload))
                             {
-                                D2CoreBuildJson? d2CoreBuildJson = JsonSerializer.Deserialize<D2CoreBuildJson>(json);
-                                if (d2CoreBuildJson != null)
-                                {
-                                    D2CoreBuildDataJson? d2CoreBuildDataJson = null;
-                                    d2CoreBuildDataJson = JsonSerializer.Deserialize<D2CoreBuildDataJson>(d2CoreBuildJson.Data.ResponseData);
-                                    if (d2CoreBuildDataJson != null)
-                                    {
-                                        // Valid json - Save and refresh available builds.
-                                        Directory.CreateDirectory(@".\Builds\D2Core");
-                                        File.WriteAllText(@$".\Builds\D2Core\{_buildId}.json", d2CoreBuildJson.Data.ResponseData);
-                                        LoadAvailableD2CoreBuilds();
-
-                                        FinalizeBuildDownload();
-                                    }
-                                }
+                                Directory.CreateDirectory(@".\Builds\D2Core");
+                                File.WriteAllText(@$".\Builds\D2Core\{buildId}.json", payload);
+                                LoadAvailableD2CoreBuilds();
+                                FinalizeBuildDownload();
                             }
                         }
                     }
-                    catch (Exception)
+                    catch (Exception exception)
                     {
-                        // Ignore exceptions in event handler
-                        // Failed processes will be handled by the timeout timer.
+                        _logger.LogWarning(exception, "Could not process a D2Core planner response for {BuildId}", _buildId);
                     }
                 });
 
@@ -277,6 +265,59 @@ namespace D4Companion.Services
             InitDevTools();
         }
 
+        internal static bool TryReadPlannerResponse(string json, string buildId, out string payload)
+        {
+            payload = string.Empty;
+            if (string.IsNullOrWhiteSpace(json) || string.IsNullOrWhiteSpace(buildId))
+                return false;
+
+            var response = JsonSerializer.Deserialize<D2CoreBuildJson>(json)?.Data?.ResponseData;
+            if (string.IsNullOrWhiteSpace(response))
+                return false;
+
+            using var document = JsonDocument.Parse(response);
+            if (document.RootElement.ValueKind != JsonValueKind.Object ||
+                !document.RootElement.TryGetProperty("data", out var plan) ||
+                plan.ValueKind != JsonValueKind.Object ||
+                !plan.TryGetProperty("_id", out var id) ||
+                id.ValueKind != JsonValueKind.String ||
+                !string.Equals(id.GetString(), buildId, StringComparison.Ordinal) ||
+                !plan.TryGetProperty("variants", out var variants) ||
+                variants.ValueKind != JsonValueKind.Array || variants.GetArrayLength() == 0)
+                return false;
+
+            payload = response;
+            return true;
+        }
+
+        internal static string? ReadBuildNotes(D2CoreBuildDataJson build, D2CoreBuildDataVariantJson variant)
+        {
+            var notes = new List<string>();
+            AddNote(null, build.Description);
+            foreach (var section in build.Guide?.Sections ?? [])
+            {
+                string? content = section.Scope == "build"
+                    ? section.Content
+                    : variant.GuideSections?.Find(entry => entry.Id == section.Id)?.Content;
+                AddNote(section.Title, content);
+            }
+
+            return notes.Count == 0 ? null : string.Join("\n\n", notes);
+
+            void AddNote(string? title, string? html)
+            {
+                if (string.IsNullOrWhiteSpace(html))
+                    return;
+
+                string lines = System.Text.RegularExpressions.Regex.Replace(html, @"</(?:p|div|li|h[1-6])\s*>|<br\s*/?>", "\n",
+                    System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+                string body = System.Net.WebUtility.HtmlDecode(
+                    System.Text.RegularExpressions.Regex.Replace(lines, "<[^>]+>", string.Empty)).Trim();
+                if (!string.IsNullOrWhiteSpace(body))
+                    notes.Add(string.IsNullOrWhiteSpace(title) ? body : $"{title}\n{body}");
+            }
+        }
+
         public void CreatePresetFromD2CoreBuild(D2CoreBuild d2CoreBuild, string buildNameOriginal, string buildName)
         {
             buildName = string.IsNullOrWhiteSpace(buildName) ? buildNameOriginal : buildName;
@@ -286,7 +327,6 @@ namespace D4Companion.Services
 
             // Note: Only allow one D2Core build. Update if already exists while preserving checklist progress.
             var previous = _affixManager.AffixPresets.FirstOrDefault(p => p.Name.Equals(buildName));
-            _affixManager.AffixPresets.RemoveAll(p => p.Name.Equals(buildName));
 
             var affixPreset = new AffixPreset
             {
@@ -294,6 +334,7 @@ namespace D4Companion.Services
                 SourceSite = "D2Core",
                 SourceBuildId = d2CoreBuild.Id,
                 SourceVariantName = buildNameOriginal,
+                BuildNotes = ReadBuildNotes(d2CoreBuild.Data, d2CoreBuildDataVariantJson),
                 LastSyncedAt = DateTimeOffset.UtcNow
             };
             affixPreset.PreserveProgressFrom(previous);
@@ -521,6 +562,7 @@ namespace D4Companion.Services
 
                 affixPreset.ParagonBoardsList.Add(paragonBoards);
             }
+            _affixManager.AffixPresets.RemoveAll(p => p.Name.Equals(buildName));
             _affixManager.AddAffixPreset(affixPreset);
         }
 

@@ -36,6 +36,12 @@ namespace D4Companion.Entities
         [JsonPropertyName("title")]
         public string Title { get; set; } = string.Empty;
 
+        [JsonPropertyName("desc")]
+        public string? Description { get; set; }
+
+        [JsonPropertyName("guide")]
+        public D2CoreBuildGuideJson? Guide { get; set; }
+
         [JsonPropertyName("_createTime")]
         public long CreateTime { get; set; }
 
@@ -56,6 +62,30 @@ namespace D4Companion.Entities
 
         [JsonPropertyName("paragon")]
         public Dictionary<string, D2CoreBuildDataVariantParagonJson> Paragon { get; set; } = [];
+
+        [JsonPropertyName("guideSections")]
+        public List<D2CoreBuildGuideSectionJson>? GuideSections { get; set; }
+    }
+
+    public class D2CoreBuildGuideJson
+    {
+        [JsonPropertyName("sections")]
+        public List<D2CoreBuildGuideSectionJson>? Sections { get; set; }
+    }
+
+    public class D2CoreBuildGuideSectionJson
+    {
+        [JsonPropertyName("id")]
+        public string? Id { get; set; }
+
+        [JsonPropertyName("title")]
+        public string? Title { get; set; }
+
+        [JsonPropertyName("scope")]
+        public string? Scope { get; set; }
+
+        [JsonPropertyName("content")]
+        public string? Content { get; set; }
     }
 
     public class D2CoreBuildVariantGearJson
