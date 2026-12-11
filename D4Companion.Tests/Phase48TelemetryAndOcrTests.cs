@@ -189,6 +189,7 @@ namespace D4Companion.Tests
             {
                 ItemType = type.TypeId,
                 ItemPower = 782,
+                IsEquipped = true,
                 ItemRarity = type.Rarity,
                 TrackedAffixIndices = [0],
                 OcrResultAffixes = [new() { AreaIndex = 0, OcrResult = affix }]

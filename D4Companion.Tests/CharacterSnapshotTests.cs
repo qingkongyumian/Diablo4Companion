@@ -1,3 +1,4 @@
+using CommunityToolkit.Mvvm.Messaging;
 using D4Companion.Constants;
 using D4Companion.Entities;
 using D4Companion.Services;
@@ -25,6 +26,32 @@ namespace D4Companion.Tests
         public void TearDown()
         {
             try { if (Directory.Exists(_tempDir)) Directory.Delete(_tempDir, recursive: true); } catch { }
+        }
+
+        [Test]
+        public void SnapshotMessageRequiresEquippedHeaderAndRetainsPartialStatus()
+        {
+            using var svc = new CharacterSnapshotService(null, Path.Combine(_tempDir, "equipped.json"));
+            svc.IsCapturing = true;
+            var item = new ItemTooltipDescriptor
+            {
+                ItemType = ItemTypeConstants.Pants,
+                ItemPower = 782,
+                HasUnclassifiedAffixes = true,
+                OcrResultAffixes = [new() { AreaIndex = 0, OcrResult = new() { AffixId = "life", Text = "生命上限", TextValue = 504 } }]
+            };
+            void Publish() => CommunityToolkit.Mvvm.Messaging.WeakReferenceMessenger.Default.Send(
+                new D4Companion.Messages.TooltipDataReadyMessage(new D4Companion.Messages.TooltipDataReadyMessageParams { Tooltip = item }));
+
+            Publish();
+            Assert.That(svc.GetSnapshotCopy().Slots, Is.Empty);
+
+            item.IsEquipped = ScreenProcessHandler.HasEquippedHeader("已 装 备\n先祖暗金裤子");
+            Publish();
+            var stored = svc.GetSnapshotCopy().Slots[ItemTypeConstants.Pants];
+            Assert.That(stored.IsPartial, Is.True);
+            Assert.That(stored.Affixes[0].Value, Is.EqualTo(504));
+            Assert.That(ScreenProcessHandler.HasEquippedHeader("装备时失去属性"), Is.False);
         }
 
         [Test]

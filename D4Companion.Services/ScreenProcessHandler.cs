@@ -24,6 +24,7 @@ namespace D4Companion.Services
         private readonly ISettingsManager _settingsManager;
         private readonly ISystemPresetManager _systemPresetManager;
         private readonly ITradeItemManager _tradeItemManager;
+        private readonly CharacterSnapshotService? _characterSnapshot;
 
         private readonly object _mouseLock = new();
         private int _mouseCoordsX;
@@ -70,7 +71,8 @@ namespace D4Companion.Services
         #region Constructors
 
         public ScreenProcessHandler(ILogger<ScreenProcessHandler> logger, IAffixManager affixManager,
-            IOcrHandler ocrHandler, ISettingsManager settingsManager, ISystemPresetManager systemPresetManager, ITradeItemManager tradeItemManager)
+            IOcrHandler ocrHandler, ISettingsManager settingsManager, ISystemPresetManager systemPresetManager, ITradeItemManager tradeItemManager,
+            CharacterSnapshotService? characterSnapshot = null)
         {
             // Init services
             _affixManager = affixManager;
@@ -79,6 +81,7 @@ namespace D4Companion.Services
             _settingsManager = settingsManager;
             _systemPresetManager = systemPresetManager;
             _tradeItemManager = tradeItemManager;
+            _characterSnapshot = characterSnapshot;
 
             // Init messages
             WeakReferenceMessenger.Default.Register<AffixLanguageChangedMessage>(this, HandleAffixLanguageChangedMessage);
@@ -464,7 +467,7 @@ namespace D4Companion.Services
                 bool sameHover = TooltipReusePolicy.IsSameHover(mousePosition, _lastProcessedMousePosition, controllerMode);
                 bool cacheFresh = _lastCacheRefreshTimestamp != 0 && TooltipReusePolicy.IsCacheFresh(
                     System.Diagnostics.Stopwatch.GetElapsedTime(_lastCacheRefreshTimestamp));
-                bool dedupEnabled = _settingsManager.Settings.IsFrameDeduplicationEnabled && !_settingsManager.Settings.IsDebugInfoEnabled && sameHover && cacheFresh;
+                bool dedupEnabled = _characterSnapshot?.IsCapturing != true && _settingsManager.Settings.IsFrameDeduplicationEnabled && !_settingsManager.Settings.IsDebugInfoEnabled && sameHover && cacheFresh;
                 Rectangle currentScanRect = ComputeTooltipScanRect(currentScreen, mousePosition);
 
                 // Fast-path A1: identical tooltip still at the same screen coordinates.
@@ -894,8 +897,17 @@ namespace D4Companion.Services
                 }));
             }
 
-            Rectangle location;
-            if (!_currentTooltip.Location.IsEmpty)
+            Rectangle location = Rectangle.Empty;
+            if (_characterSnapshot?.IsCapturing == true)
+            {
+                int left = Math.Max(0, scanRect.Left - _settingsManager.Settings.TooltipWidth);
+                var equippedScan = Rectangle.FromLTRB(left, 0, scanRect.Right, currentScreenSource.Height);
+                location = FindChineseTooltipByBorder(currentScreenSource, equippedScan, requireEquipped: true);
+                if (!location.IsEmpty)
+                    _currentTooltip.OffsetX = _currentTooltip.OffsetY = 0;
+            }
+
+            if (location.IsEmpty && !_currentTooltip.Location.IsEmpty)
             {
                 var templateLocation = _currentTooltip.Location;
                 location = Rectangle.Intersect(new Rectangle(Point.Empty, currentScreenSource.Size),
@@ -905,7 +917,8 @@ namespace D4Companion.Services
             }
             else
             {
-                location = FindChineseTooltipByBorder(currentScreenSource, scanRect);
+                if (location.IsEmpty)
+                    location = FindChineseTooltipByBorder(currentScreenSource, scanRect);
                 if (!location.IsEmpty)
                 {
                     probe.Template = "chinese-tooltip-border";
@@ -930,7 +943,7 @@ namespace D4Companion.Services
             return location.Width > 0 && location.Height > 0;
         }
 
-        private Rectangle FindChineseTooltipByBorder(Image<Bgr, byte> frame, Rectangle scanRect)
+        private Rectangle FindChineseTooltipByBorder(Image<Bgr, byte> frame, Rectangle scanRect, bool requireEquipped = false)
         {
             var settings = _settingsManager.Settings;
             if (!string.Equals(settings.SelectedAffixLanguage, "zhCN", StringComparison.OrdinalIgnoreCase))
@@ -973,6 +986,22 @@ namespace D4Companion.Services
                     !int.TryParse(power.TextClean, out int itemPower))
                     continue;
 
+                bool equipped = HasEquippedHeader(text);
+                if (!equipped && requireEquipped)
+                {
+                    int bandHeight = Math.Max(12, bounds.Width / 8);
+                    int bandTop = Math.Max(0, bounds.Y - bandHeight);
+                    var badge = Rectangle.FromLTRB(bounds.X + bounds.Width / 6, bandTop,
+                        bounds.Right - bounds.Width / 6, bounds.Y + bandHeight / 4);
+                    using var badgeImage = gray.GetSubRect(badge);
+                    using var invertedBadge = badgeImage.Not();
+                    using var badgeBitmap = invertedBadge.ToBitmap();
+                    equipped = HasEquippedHeader(_ocrHandler.ConvertToTextUpperTooltipSection(badgeBitmap));
+                }
+                if (requireEquipped && !equipped)
+                    continue;
+
+                _currentTooltip.IsEquipped = equipped;
                 _currentTooltip.Location = bounds;
                 _currentTooltip.ItemType = type.TypeId;
                 _currentTooltip.ItemRarity = type.Rarity;
@@ -1080,12 +1109,24 @@ namespace D4Companion.Services
             return result;
         }        
 
+        internal static bool HasEquippedHeader(string text)
+        {
+            foreach (var line in text.Split('\n').Take(3))
+            {
+                string label = string.Concat(line.Where(c => !char.IsWhiteSpace(c)));
+                if (label is "已装备" or "已裝備" || label.Equals("Equipped", StringComparison.OrdinalIgnoreCase))
+                    return true;
+            }
+            return false;
+        }
+
         private void FindItemTypePower(Image<Gray, byte> areaImageSource)
         {
             //_logger.LogDebug($"{MethodBase.GetCurrentMethod()?.Name}");
 
             using var bitmap = areaImageSource.ToBitmap();
             string rawText = _ocrHandler.ConvertToTextUpperTooltipSection(bitmap);
+            _currentTooltip.IsEquipped = HasEquippedHeader(rawText);
             OcrResult ocrResultPower = _ocrHandler.ConvertToPower(rawText);
             OcrResultItemType ocrResultItemType = _ocrHandler.ConvertToItemType(rawText);
 

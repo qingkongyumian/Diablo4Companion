@@ -219,7 +219,7 @@ namespace D4Companion.Services
         /// </summary>
         public EquippedItemSnapshot? TryCaptureFromTooltip(ItemTooltipDescriptor? tooltip)
         {
-            if (tooltip == null || tooltip.HasUnclassifiedAffixes || string.IsNullOrWhiteSpace(tooltip.ItemType))
+            if (tooltip == null || (tooltip.HasUnclassifiedAffixes && !tooltip.IsEquipped) || string.IsNullOrWhiteSpace(tooltip.ItemType))
                 return null;
 
             string normalizedType = NormalizeItemType(tooltip.ItemType);
@@ -243,6 +243,7 @@ namespace D4Companion.Services
                     ? (tooltip.IsUniqueItem ? "Unique" : "Legendary")
                     : tooltip.ItemRarity,
                 ItemPower = tooltip.ItemPower,
+                IsPartial = tooltip.HasUnclassifiedAffixes,
                 IsUnique = tooltip.IsUniqueItem || string.Equals(tooltip.ItemRarity, "Unique", StringComparison.OrdinalIgnoreCase),
                 AspectOrUniqueId = aspectId,
                 AspectOrUniqueName = aspectName,
@@ -257,6 +258,8 @@ namespace D4Companion.Services
             {
                 string slotKey = ResolveTargetSlotKeyLocked(normalizedType, newSig);
                 candidate.SlotKey = slotKey;
+                if (candidate.IsPartial && Snapshot.Slots.TryGetValue(slotKey, out var existing) && !existing.IsPartial)
+                    return null;
 
                 // Skip identical repeated tooltip frames while cursor hovers on the same item
                 if (_slotSignatures.TryGetValue(slotKey, out string? existingSig) &&
@@ -328,7 +331,8 @@ namespace D4Companion.Services
             if (!IsCapturing)
                 return;
 
-            TryCaptureFromTooltip(message.Value?.Tooltip);
+            if (message.Value?.Tooltip is { IsEquipped: true } tooltip)
+                TryCaptureFromTooltip(tooltip);
         }
 
         private string ResolveTargetSlotKeyLocked(string normalizedType, string newSig)
@@ -371,9 +375,6 @@ namespace D4Companion.Services
                     if (!string.IsNullOrWhiteSpace(id) && !seenIds.Add(id))
                         continue;
 
-                    var matchedTracked = tooltip.ItemAffixes.FirstOrDefault(a =>
-                        string.Equals(a.Item2.Id, id, StringComparison.OrdinalIgnoreCase))?.Item2;
-
                     string display = !string.IsNullOrWhiteSpace(id)
                         ? ResolveAffixName(id, raw)
                         : raw;
@@ -384,10 +385,10 @@ namespace D4Companion.Services
                         DisplayName = display,
                         RawText = raw,
                         Value = ocr.TextValue,
-                        IsGreater = matchedTracked?.IsGreater ?? false,
-                        IsTempered = matchedTracked?.IsTempered ?? false,
-                        IsImplicit = matchedTracked?.IsImplicit ?? false,
-                        IsLowConfidence = ocr.IsLowConfidence
+                        IsGreater = EnchantDecisionEvaluator.IsGreaterAffix(tooltip, desc.AreaIndex),
+                        IsTempered = EnchantDecisionEvaluator.IsTemperedAffix(tooltip, desc.AreaIndex),
+                        IsImplicit = EnchantDecisionEvaluator.IsImplicitAffix(tooltip, desc.AreaIndex),
+                        IsLowConfidence = ocr.IsLowConfidence || tooltip.HasUnclassifiedAffixes
                     });
                 }
             }
@@ -442,9 +443,9 @@ namespace D4Companion.Services
         private static string BuildSignature(EquippedItemSnapshot item)
         {
             string affixKey = string.Join("|", item.Affixes
-                .Select(a => string.IsNullOrWhiteSpace(a.Id) ? a.RawText : a.Id)
+                .Select(a => FormattableString.Invariant($"{(string.IsNullOrWhiteSpace(a.Id) ? a.RawText : a.Id)}:{a.Value:R}:{a.IsGreater}:{a.IsTempered}:{a.IsImplicit}"))
                 .OrderBy(s => s, StringComparer.OrdinalIgnoreCase));
-            return $"{item.ItemType}:{item.ItemPower}:{item.IsUnique}:{item.AspectOrUniqueId}:{affixKey}";
+            return $"{item.ItemType}:{item.ItemPower}:{item.IsUnique}:{item.IsPartial}:{item.AspectOrUniqueId}:{affixKey}";
         }
 
         public void Dispose()

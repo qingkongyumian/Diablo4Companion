@@ -45,7 +45,7 @@ public static class BuildAdvicePrompt
             prompt.AppendLine("尚无装备快照。");
         foreach (var (slot, item) in snapshot.Slots.OrderBy(pair => pair.Key))
         {
-            prompt.AppendLine($"- {slot}：{item.ItemRarity}，物品强度 {item.ItemPower}，记录于 {item.CapturedAt:yyyy-MM-dd HH:mm zzz}。");
+            prompt.AppendLine($"- {slot}：{item.ItemRarity}，物品强度 {item.ItemPower}，记录于 {item.CapturedAt:yyyy-MM-dd HH:mm zzz}。{(item.IsPartial ? "仅录到部分词缀，请核对。" : "")}");
             if (!string.IsNullOrWhiteSpace(item.AspectOrUniqueName))
                 prompt.AppendLine($"  {item.AspectOrUniqueName}");
             foreach (var affix in item.Affixes)

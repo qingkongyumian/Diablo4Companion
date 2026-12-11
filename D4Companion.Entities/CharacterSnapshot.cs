@@ -23,6 +23,7 @@ namespace D4Companion.Entities
         public string ItemRarity { get; set; } = string.Empty;
         public int ItemPower { get; set; }
         public bool IsUnique { get; set; }
+        public bool IsPartial { get; set; }
         public string AspectOrUniqueId { get; set; } = string.Empty;
         public string AspectOrUniqueName { get; set; } = string.Empty;
         public List<SnapshotAffix> Affixes { get; set; } = new();
