@@ -173,6 +173,12 @@ namespace D4Companion.Tests
             Assert.That(affix.TextValue, Is.EqualTo(63));
             Assert.That(ocr.ConvertToAffix("+ 1 2 . 5 % 攻击速度").TextValue, Is.EqualTo(12.5));
             Assert.That(ocr.ConvertToAffix("+3,722 生命上限").TextValue, Is.EqualTo(3722));
+            var crit = ocr.ConvertToAffix("+35.0% 暴击几率");
+            var cnCrit = ocr.ConvertToAffix("+35.0% 会心一击几率");
+            Assert.That(cnCrit.AffixId, Is.EqualTo(crit.AffixId).And.Not.Empty);
+            Assert.That(cnCrit.Similarity, Is.EqualTo(100));
+            Assert.That(ocr.ConvertToAffix("+442 腐液点抗性").AffixId,
+                Is.EqualTo(ocr.ConvertToAffix("+442 点毒素抗性").AffixId).And.Not.Empty);
 
             using var comparison = new ItemComparisonService();
             using var snapshot = new CharacterSnapshotService(null, Path.Combine(_tempDir, "snapshot.json"));

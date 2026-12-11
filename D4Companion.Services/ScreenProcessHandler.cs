@@ -1492,12 +1492,17 @@ namespace D4Companion.Services
                     body.Width, Math.Min(body.Height, lineTop - top + height + pad));
                 using var line = binary.GetSubRect(crop);
                 using var bitmap = line.ToBitmap();
-                var raw = _ocrHandler.ConvertToText(bitmap);
-                if (!System.Text.RegularExpressions.Regex.IsMatch(raw.Trim(), @"^(?:[+＋]\s*[0-9]|[0-9][0-9.,\s]*[%％])"))
-                    continue;
-
-                var ocr = _ocrHandler.ConvertToAffix(raw);
-                if (ocr.Similarity < 88 || string.IsNullOrEmpty(ocr.AffixId))
+                var ocr = ReadNumericAffix(bitmap);
+                if (ocr == null && string.Equals(_settingsManager.Settings.OcrEngineType, "PaddleOcrV5", StringComparison.OrdinalIgnoreCase))
+                {
+                    // Global binarization can erase dim colored glyphs and thin punctuation.
+                    // Retry the same row with its original shades, inverted for the detector.
+                    using var original = body.GetSubRect(crop);
+                    using var inverted = original.Not();
+                    using var originalBitmap = inverted.ToBitmap();
+                    ocr = ReadNumericAffix(originalBitmap);
+                }
+                if (ocr == null)
                     continue;
 
                 int index = tooltip.ItemAffixAreas.Count;
@@ -1526,6 +1531,16 @@ namespace D4Companion.Services
             tooltip.PerformanceResults["Affixes"] += (int)watch.ElapsedMilliseconds;
             _logger.LogDebug("Chinese tooltip text rows: {Candidates} candidates, {Recognized} added beside {Markers} template markers",
                 candidates, recognized, templateMarkers.Count);
+        }
+
+        private OcrResultAffix? ReadNumericAffix(Bitmap bitmap)
+        {
+            string raw = _ocrHandler.ConvertToText(bitmap);
+            if (!System.Text.RegularExpressions.Regex.IsMatch(raw.Trim(), @"^(?:[+＋]\s*[0-9]|[0-9][0-9.,\s]*[%％])"))
+                return null;
+
+            var result = _ocrHandler.ConvertToAffix(raw);
+            return result.Similarity >= 88 && !string.IsNullOrEmpty(result.AffixId) ? result : null;
         }
 
         private void UpdateItemAffixAreasWithOcrResults()

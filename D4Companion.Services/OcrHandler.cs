@@ -987,6 +987,13 @@ namespace D4Companion.Services
         private (int, string, string, string) TextToAffix(string text)
         {
             string language = _settingsManager.Settings.SelectedAffixLanguage;
+            if (language.Equals("zhCN", StringComparison.OrdinalIgnoreCase))
+            {
+                text = text.Replace("会心一击几率", "暴击几率", StringComparison.Ordinal)
+                    .Replace("会心一击机率", "暴击几率", StringComparison.Ordinal)
+                    .Replace("暴击机率", "暴击几率", StringComparison.Ordinal)
+                    .Replace("腐液点抗性", "点毒素抗性", StringComparison.Ordinal);
+            }
             bool disablePreprocessor = language.Equals("zhCN") || language.Equals("zhTW") || language.Equals("ruRU");
 
             // Notes
