@@ -14,6 +14,7 @@
     PreviewKeyDown="WindowPreviewKeyDown">
     <Border CornerRadius="6" BorderBrush="{StaticResource UiBronze}" BorderThickness="1.2"
             Background="#F212100E" Padding="12,10" Margin="4">
+        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
         <StackPanel>
             <!-- Draggable Header -->
             <DockPanel Margin="0,0,0,8" Background="Transparent" MouseLeftButtonDown="DragWindow">
@@ -95,8 +96,29 @@
                         Tag="{x:Static iconPacks:PackIconMaterialKind.DiamondStone}" Content="符文3合1扫描" />
             </UniformGrid>
 
+            <UniformGrid Columns="2" Margin="0,0,0,8">
+                <Button x:Name="QuickCopyAdvice" Click="CopyBuildAdviceClick" Style="{StaticResource UiCompactActionButton}"
+                        MinHeight="28" Margin="0,0,4,0" />
+                <Button x:Name="QuickAskAdvice" Click="AskBuildAdviceClick" Style="{StaticResource UiCompactActionButton}"
+                        MinHeight="28" Margin="4,0,0,0" />
+            </UniformGrid>
+            <StackPanel x:Name="QuickAdviceAnswer" Visibility="Collapsed" Margin="0,0,0,8">
+                <TextBlock x:Name="QuickAdviceText" Foreground="{StaticResource UiInk}" TextWrapping="Wrap" />
+                <ItemsControl x:Name="QuickAdviceSources">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <TextBlock TextWrapping="Wrap">
+                                <Hyperlink NavigateUri="{Binding Url}" RequestNavigate="OpenAdviceSource">
+                                    <Run Text="{Binding Title}" />
+                                </Hyperlink>
+                            </TextBlock>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
             <TextBlock x:Name="QuickStatusText" Foreground="{StaticResource UiMuted}" FontSize="11"
                        TextWrapping="Wrap" Text="{loc:LocExtension rsQuickHudHint}" />
         </StackPanel>
+        </ScrollViewer>
     </Border>
 </Window>

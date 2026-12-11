@@ -46,6 +46,10 @@ namespace D4Companion.Views
             _isChinese = TranslationSource.Instance.CurrentCulture?.TwoLetterISOLanguageName == "zh";
 
             InitializeComponent();
+            QuickAskAdvice.Content = _isChinese ? "OpenAI 联网建议" : "OpenAI web advice";
+            QuickAskAdvice.ToolTip = _isChinese ? "将所选配装和装备快照发送到 OpenAI API 查询建议。"
+                : "Send the selected build and gear snapshot to the OpenAI API for advice.";
+            QuickCopyAdvice.Content = _isChinese ? "复制 AI 配装提问" : "Copy AI build question";
             QuickBuildNotes.Header = _isChinese ? "配装说明" : "Build notes";
             PositionTopRight();
             RefreshState();
@@ -130,6 +134,74 @@ namespace D4Companion.Views
             string notes = preset?.BuildNotes ?? string.Empty;
             QuickBuildNotesText.Text = notes;
             QuickBuildNotes.Visibility = string.IsNullOrWhiteSpace(notes) ? Visibility.Collapsed : Visibility.Visible;
+        }
+
+        private void CopyBuildAdviceClick(object sender, RoutedEventArgs e)
+        {
+            try
+            {
+                var prompt = BuildAdvicePrompt.Create(QuickPresetCombo.SelectedItem as AffixPreset,
+                    _snapshotService.GetSnapshotCopy(), _affixManager);
+                Clipboard.SetText(prompt);
+                SetStatus(_isChinese ? "已复制配装和词缀，粘贴到 ChatGPT 或其他助手即可分析。"
+                    : "Build and affixes copied. Paste into ChatGPT or another assistant.", true);
+            }
+            catch (System.Runtime.InteropServices.ExternalException)
+            {
+                SetStatus(_isChinese ? "剪贴板暂时不可用，请重试。" : "Clipboard is busy. Try again.", false);
+            }
+        }
+
+        private async void AskBuildAdviceClick(object sender, RoutedEventArgs e)
+        {
+            string? key = Environment.GetEnvironmentVariable("OPENAI_API_KEY");
+            string? model = Environment.GetEnvironmentVariable("D4COMPANION_OPENAI_MODEL");
+            if (string.IsNullOrWhiteSpace(key) || string.IsNullOrWhiteSpace(model))
+            {
+                SetStatus(_isChinese ? "请配置 OPENAI_API_KEY 和 D4COMPANION_OPENAI_MODEL 后重启。"
+                    : "Set OPENAI_API_KEY and D4COMPANION_OPENAI_MODEL, then restart.", false);
+                return;
+            }
+
+            QuickAskAdvice.IsEnabled = false;
+            QuickAdviceAnswer.Visibility = Visibility.Collapsed;
+            SetStatus(_isChinese ? "正在查询赛季资料…" : "Looking up season information…", true);
+            try
+            {
+                var preset = QuickPresetCombo.SelectedItem as AffixPreset;
+                var prompt = BuildAdvicePrompt.Create(preset, _snapshotService.GetSnapshotCopy(), _affixManager);
+                var answer = await OpenAiBuildAdvisor.AskAsync(prompt, key, model, System.Threading.CancellationToken.None);
+                QuickAdviceText.Text = preset == null ? answer.Text : $"{preset.Name}\n\n{answer.Text}";
+                QuickAdviceSources.ItemsSource = answer.Sources;
+                QuickAdviceAnswer.Visibility = Visibility.Visible;
+                SetStatus(_isChinese ? "建议已生成，请核对来源。" : "Advice is ready. Check its sources.", true);
+            }
+            catch (Exception ex)
+            {
+                string reason = ex is System.Net.Http.HttpRequestException { StatusCode: { } code }
+                    ? $"HTTP {(int)code}" : ex.GetType().Name;
+                SetStatus(_isChinese ? $"联网建议失败（{reason}）。可复制提问后手动分析。"
+                    : $"Web advice failed ({reason}). You can copy the question and ask manually.", false);
+            }
+            finally
+            {
+                QuickAskAdvice.IsEnabled = true;
+            }
+        }
+
+        private void OpenAdviceSource(object sender, System.Windows.Navigation.RequestNavigateEventArgs e)
+        {
+            if (e.Uri.Scheme != Uri.UriSchemeHttps)
+                return;
+            try
+            {
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(e.Uri.AbsoluteUri) { UseShellExecute = true });
+                e.Handled = true;
+            }
+            catch (System.ComponentModel.Win32Exception)
+            {
+                SetStatus(_isChinese ? "无法打开来源链接。" : "Could not open the source link.", false);
+            }
         }
 
         private void EngineChanged(object sender, SelectionChangedEventArgs e)
