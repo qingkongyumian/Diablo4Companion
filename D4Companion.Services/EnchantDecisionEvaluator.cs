@@ -29,7 +29,7 @@ namespace D4Companion.Services
             bool isChinese)
         {
             if (tooltip == null || affixManager == null || activePreset == null ||
-                tooltip.IsUniqueItem || string.IsNullOrWhiteSpace(tooltip.ItemType))
+                tooltip.IsUniqueItem || tooltip.HasUnclassifiedAffixes || string.IsNullOrWhiteSpace(tooltip.ItemType))
             {
                 return new EnchantDecisionAdvice(false, false, -1, 0, 0, string.Empty);
             }

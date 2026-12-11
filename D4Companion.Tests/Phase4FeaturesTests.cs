@@ -91,6 +91,23 @@ namespace D4Companion.Tests
         }
 
         [Test]
+        public void PartialTextRecognitionCannotClassifyGearAsJunk()
+        {
+            var tooltip = new ItemTooltipDescriptor
+            {
+                ItemType = ItemTypeConstants.Ring,
+                HasUnclassifiedAffixes = true,
+                ItemAffixLocations = [new(), new()],
+                TrackedAffixIndices = [0]
+            };
+
+            var result = ItemScreeningEvaluator.EvaluateJunkScreening(tooltip, isMultiBuildMode: false, minAffixMatches: 2);
+
+            Assert.That(result.IsJunk, Is.False);
+            Assert.That(result.BestMatchedAffixes, Is.EqualTo(1));
+        }
+
+        [Test]
         public void EnchantPoolServiceQueriesRealZhCnAffixesForAmuletAndGloves()
         {
             string path = Path.Combine(AppContext.BaseDirectory, "Data", "Affixes.zhCN.json");

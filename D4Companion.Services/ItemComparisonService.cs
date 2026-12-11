@@ -247,7 +247,7 @@ namespace D4Companion.Services
         private void OnTooltipReady(object recipient, TooltipDataReadyMessage message)
         {
             var tooltip = message.Value?.Tooltip;
-            if (tooltip == null || string.IsNullOrWhiteSpace(tooltip.ItemType) || tooltip.OcrResultAffixes.Count == 0)
+            if (tooltip == null || tooltip.HasUnclassifiedAffixes || string.IsNullOrWhiteSpace(tooltip.ItemType) || tooltip.OcrResultAffixes.Count == 0)
                 return;
 
             CompareCaptureMode mode;

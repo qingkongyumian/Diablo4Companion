@@ -558,6 +558,8 @@ namespace D4Companion.Services
                 {
                     FindItemAffixLocations();
                     FindItemAspectLocations();
+                    if (probe.Template == "chinese-tooltip-border")
+                        _currentTooltip.IsUniqueItem |= _currentTooltip.ItemRarity is ItemRarityConstants.Unique or ItemRarityConstants.Mythic;
                     if (_settingsManager.Settings.IsSocketDetectionEnabled)
                     {
                         FindItemSocketLocations();
@@ -673,6 +675,10 @@ namespace D4Companion.Services
                                         FindItemAffixes();
                                         UpdateItemAffixAreasWithOcrResults();
                                     }
+                                    else if (result && probe.Template == "chinese-tooltip-border")
+                                    {
+                                        FindChineseAffixesByText();
+                                    }
                                 },
                                 () =>
                                 {
@@ -696,13 +702,13 @@ namespace D4Companion.Services
                                 });
 
                 // Find tradable item
-                if (_settingsManager.Settings.IsTradeOverlayEnabled && _currentTooltip.ItemAffixes.Any())
+                if (_settingsManager.Settings.IsTradeOverlayEnabled && !_currentTooltip.HasUnclassifiedAffixes && _currentTooltip.ItemAffixes.Any())
                 {
                     _currentTooltip.TradeItem = _tradeItemManager.FindTradeItem(_currentTooltip.ItemType, _currentTooltip.ItemAffixes, _currentTooltip.ItemAffixAreas);
                 }
 
                 // Multi build mode
-                if (_settingsManager.Settings.IsMultiBuildModeEnabled)
+                if (_settingsManager.Settings.IsMultiBuildModeEnabled && !_currentTooltip.HasUnclassifiedAffixes)
                 {
                     SetMultiBuildMode();
                 }
@@ -1408,6 +1414,106 @@ namespace D4Companion.Services
             }
 
             //_logger.LogDebug($"~{MethodBase.GetCurrentMethod()?.Name}");
+        }
+
+        private void FindChineseAffixesByText()
+        {
+            var watch = System.Diagnostics.Stopwatch.StartNew();
+            var tooltip = _currentTooltip;
+            var preset = _affixManager.AffixPresets.FirstOrDefault(preset => preset.Name == _settingsManager.Settings.SelectedAffixPreset);
+            using var gray = _currentScreenTooltip!.Convert<Gray, byte>();
+            int left = gray.Width / 10;
+            int right = gray.Width * 94 / 100;
+            int top = gray.Height / 6;
+            int bottom = gray.Height * 9 / 10;
+            using var body = gray.GetSubRect(Rectangle.FromLTRB(left, top, right, bottom));
+            using var binary = new Image<Gray, byte>(body.Size);
+            CvInvoke.Threshold(body, binary, 0, 255, ThresholdType.BinaryInv | ThresholdType.Otsu);
+            var pixels = binary.Data;
+            var source = gray.Data;
+            int minimumInk = Math.Max(3, body.Width / 80);
+            int minimumLineHeight = Math.Max(6, gray.Width / 70);
+            int maximumLineHeight = Math.Max(20, gray.Width / 9);
+            int start = -1;
+            int lastInk = -1;
+            int candidates = 0;
+
+            for (int y = 0; y <= body.Height && candidates < 24; y++)
+            {
+                int ink = 0;
+                if (y < body.Height)
+                {
+                    for (int x = 0; x < body.Width; x++)
+                        if (pixels[y, x, 0] == 0)
+                            ink++;
+                }
+
+                if (ink >= minimumInk && ink < body.Width * 3 / 4)
+                {
+                    if (start < 0)
+                        start = y;
+                    lastInk = y;
+                    continue;
+                }
+
+                if (start < 0 || (y < body.Height && y - lastInk <= 3))
+                    continue;
+
+                int height = lastInk - start + 1;
+                int lineTop = top + start;
+                start = -1;
+                if (height < minimumLineHeight || height > maximumLineHeight)
+                    continue;
+
+                // Indented continuation lines and footer text have no marker in the left gutter.
+                int markerInk = 0;
+                for (int row = lineTop; row < lineTop + height; row++)
+                for (int x = gray.Width / 24; x < left; x++)
+                    if (source[row, x, 0] >= 105)
+                        markerInk++;
+
+                if (markerInk < Math.Max(4, height / 2))
+                    continue;
+
+                candidates++;
+                int pad = Math.Max(3, height / 5);
+                var crop = Rectangle.FromLTRB(0, Math.Max(0, lineTop - top - pad),
+                    body.Width, Math.Min(body.Height, lineTop - top + height + pad));
+                using var line = binary.GetSubRect(crop);
+                using var bitmap = line.ToBitmap();
+                var raw = _ocrHandler.ConvertToText(bitmap);
+                if (!System.Text.RegularExpressions.Regex.IsMatch(raw.Trim(), @"^(?:[+＋]\s*[0-9]|[0-9][0-9.,\s]*[%％])"))
+                    continue;
+
+                var ocr = _ocrHandler.ConvertToAffix(raw);
+                if (ocr.Similarity < 88 || string.IsNullOrEmpty(ocr.AffixId))
+                    continue;
+
+                int index = tooltip.OcrResultAffixes.Count;
+                var bounds = new Rectangle(left, lineTop, body.Width, height);
+                tooltip.HasUnclassifiedAffixes = true;
+                tooltip.ItemAffixLocations.Add(new ItemAffixLocationDescriptor
+                {
+                    Location = bounds, Name = "text-affix-unclassified"
+                });
+                tooltip.ItemAffixAreas.Add(new ItemAffixAreaDescriptor
+                {
+                    Location = bounds, AffixValue = ocr.TextValue, OcrSimilarity = ocr.Similarity,
+                    AffixThresholdValue = _affixManager.GetAffixMinimalValue(ocr.AffixId)
+                });
+                tooltip.OcrResultAffixes.Add(new OcrResultDescriptor { AreaIndex = index, OcrResult = ocr });
+
+                var affix = _affixManager.GetAffix(ocr.AffixId, AffixTypeConstants.Normal, tooltip.ItemType);
+                if (affix.IsGreater || affix.IsTempered || affix.IsImplicit)
+                    affix = new ItemAffix { Id = ocr.AffixId, Type = tooltip.ItemType, Color = Colors.Red };
+                if (preset?.ItemAffixes.Contains(affix) == true)
+                    tooltip.TrackedAffixIndices.Add(index);
+                tooltip.ItemAffixes.Add(Tuple.Create(index, affix));
+            }
+
+            tooltip.PerformanceResults["Affixes"] = (int)watch.ElapsedMilliseconds;
+            _logger.LogDebug("Chinese tooltip text rows: {Candidates} candidates, {Recognized} recognized",
+                candidates, tooltip.OcrResultAffixes.Count);
         }
 
         private void UpdateItemAffixAreasWithOcrResults()

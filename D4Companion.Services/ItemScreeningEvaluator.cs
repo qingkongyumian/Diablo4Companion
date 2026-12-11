@@ -82,6 +82,9 @@ namespace D4Companion.Services
 
             int threshold = Math.Clamp(minAffixMatches, 1, 5);
             int totalAffixes = Math.Max(tooltip.ItemAffixLocations.Count, tooltip.ItemAffixes.Count);
+            if (tooltip.HasUnclassifiedAffixes)
+                return new JunkScreeningResult(false, tooltip.TrackedAffixIndices.Count, totalAffixes);
+
             if (totalAffixes == 0)
                 return new JunkScreeningResult(false, 0, 0);
 

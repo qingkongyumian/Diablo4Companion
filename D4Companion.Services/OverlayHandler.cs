@@ -166,7 +166,7 @@ namespace D4Companion.Services
                     else
                     {
                         // Affix mode
-                        if (_settingsManager.Settings.IsMultiBuildModeEnabled)
+                        if (_settingsManager.Settings.IsMultiBuildModeEnabled && !_currentTooltip.HasUnclassifiedAffixes)
                         {
                             DrawGraphicsAffixesMulti(sender, e, itemPowerLimitCheckOk);
                             DrawGraphicsAspectsMulti(sender, e, itemPowerLimitCheckOk);
@@ -180,7 +180,7 @@ namespace D4Companion.Services
 
                         // Phase 4.10 #1: Cross-class high-value trade base radar (protects valuable bases from salvage flag!)
                         bool isChineseUi = _settingsManager.Settings.SelectedAppLanguage.StartsWith("zh", StringComparison.OrdinalIgnoreCase);
-                        var crossClassHit = _settingsManager.Settings.IsCrossClassRadarEnabled
+                        var crossClassHit = _settingsManager.Settings.IsCrossClassRadarEnabled && !_currentTooltip.HasUnclassifiedAffixes
                             ? _crossClassRadar.Evaluate(_currentTooltip, isChineseUi)
                             : null;
                         bool drewExtraTopBanner = false;

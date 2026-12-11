@@ -219,7 +219,7 @@ namespace D4Companion.Services
         /// </summary>
         public EquippedItemSnapshot? TryCaptureFromTooltip(ItemTooltipDescriptor? tooltip)
         {
-            if (tooltip == null || string.IsNullOrWhiteSpace(tooltip.ItemType))
+            if (tooltip == null || tooltip.HasUnclassifiedAffixes || string.IsNullOrWhiteSpace(tooltip.ItemType))
                 return null;
 
             string normalizedType = NormalizeItemType(tooltip.ItemType);
