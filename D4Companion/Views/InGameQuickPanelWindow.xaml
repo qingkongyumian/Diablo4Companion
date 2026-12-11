@@ -102,6 +102,12 @@
                 <Button x:Name="QuickAskAdvice" Click="AskBuildAdviceClick" Style="{StaticResource UiCompactActionButton}"
                         MinHeight="28" Margin="4,0,0,0" />
             </UniformGrid>
+            <UniformGrid Columns="2" Margin="0,0,0,8">
+                <Button x:Name="QuickAskCodex" Click="AskCodexClick" Style="{StaticResource UiCompactActionButton}"
+                        MinHeight="28" Margin="0,0,4,0" />
+                <Button x:Name="QuickOpenChatGpt" Click="OpenChatGptClick" Style="{StaticResource UiCompactActionButton}"
+                        MinHeight="28" Margin="4,0,0,0" />
+            </UniformGrid>
             <StackPanel x:Name="QuickAdviceAnswer" Visibility="Collapsed" Margin="0,0,0,8">
                 <TextBlock x:Name="QuickAdviceText" Foreground="{StaticResource UiInk}" TextWrapping="Wrap" />
                 <ItemsControl x:Name="QuickAdviceSources">

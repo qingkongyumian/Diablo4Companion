@@ -95,3 +95,7 @@ Windows OCR 有时会把百分比拆成逐位字符。数值解析现在先合�
 游戏快捷浮层新增「复制 AI 配装提问」与「OpenAI 联网建议」。复制功能可粘贴给 ChatGPT、Codex 或其他助手。要在浮层直接收到带网页来源的建议，请为启动程序的 Windows 用户配置 `OPENAI_API_KEY` 和 `D4COMPANION_OPENAI_MODEL`（支持 Responses API 网页搜索的模型 ID），然后重启 Companion。点击联网建议会提交所选配装、攻略说明和装备快照文本，API 用量按账户计费。无凭据时仍可复制提问。
 
 PaddleOCR 独立验收。选择 PaddleOCR 时，标题和词缀现在直接返回该引擎结果，缺模型或推理失败会记日志。使用实际 ONNX 模型重跑 4 张公开简中整帧，两张正样本仍各读出 4 条词缀、各命中 1 条配装规则，两张负样本无输出。Paddle 中文文字直读回归通过。日志见本机 `/data/dev/build/diablo4/paddle-only-replay.log`。
+
+Paddle 简中回放补测：二值化后的行读不出来时，用原始灰度反相重试。暗金护符从 4 条提升为 5 条，补回 `+15.0% 每层压制伤害`；裤装仍识别 4 条，两个正样本各命中 1 条配装规则，两个负样本无结果。国服「会心一击几率」「腐液点抗性」和国际服对应词缀 ID 已用真实词缀库做回归。无窗口运行 88 项通过，另有旧模糊匹配套件未纳入。当季游戏未运行，特殊词缀类型和实机浮层仍未验收。
+
+快捷浮层新增「用本机 Codex 分析」和「打开 ChatGPT」。Codex 会从 Windows PATH 找 `codex.exe`，也可以通过 `D4COMPANION_CODEX_EXE` 配置完整路径。WSL 用户可通过 `D4COMPANION_CODEX_WSL_DISTRO` 和 `D4COMPANION_CODEX_WSL_PATH` 指定发行版和可直接运行的 Linux Codex 可执行文件。Codex 调用使用现有登录态、只读权限、网页搜索，并在浮层返回建议和来源。ChatGPT 按钮复制提问，尝试打开已注册的桌面版，网页作为后备入口，用户粘贴后发送。
