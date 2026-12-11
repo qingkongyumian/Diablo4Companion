@@ -171,6 +171,8 @@ namespace D4Companion.Tests
             Assert.That(type.TypeId, Is.EqualTo("pants"));
             Assert.That(affix.AffixId, Does.Contain("Intelligence"));
             Assert.That(affix.TextValue, Is.EqualTo(63));
+            Assert.That(ocr.ConvertToAffix("+ 1 2 . 5 % 攻击速度").TextValue, Is.EqualTo(12.5));
+            Assert.That(ocr.ConvertToAffix("+3,722 生命上限").TextValue, Is.EqualTo(3722));
 
             using var comparison = new ItemComparisonService();
             using var snapshot = new CharacterSnapshotService(null, Path.Combine(_tempDir, "snapshot.json"));

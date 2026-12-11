@@ -1013,6 +1013,9 @@ namespace D4Companion.Services
         private double TextToAffixValue(string text)
         {
             string normalized = OcrTextNormalizer.NormalizeRawLine(text.Replace("\n", " "));
+            // Windows OCR can split each digit of a leading percentage into a word.
+            normalized = Regex.Replace(normalized, @"^[+\-]?\s*(?<number>[0-9](?:[0-9., \t]*[0-9])?)\s*%",
+                match => match.Value.Replace(" ", string.Empty).Replace("\t", string.Empty));
             string textClean = String.Concat(normalized.Where(c =>
                         (c != '[') &&
                         (c != ']') &&
