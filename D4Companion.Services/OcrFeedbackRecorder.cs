@@ -210,7 +210,7 @@ namespace D4Companion.Services
             }
         }
 
-        private static Bitmap? CaptureForegroundGameWindow()
+        internal static Bitmap? CaptureForegroundGameWindow()
         {
             try
             {

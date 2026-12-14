@@ -13,7 +13,7 @@
     UseLayoutRounding="True" SnapsToDevicePixels="True"
     PreviewKeyDown="WindowPreviewKeyDown">
     <Border CornerRadius="6" BorderBrush="{StaticResource UiBronze}" BorderThickness="1.2"
-            Background="#F212100E" Padding="12,10" Margin="4">
+            Background="{StaticResource UiWindowSurface}" Padding="12,10" Margin="4">
         <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
         <StackPanel>
             <!-- Draggable Header -->
@@ -66,12 +66,77 @@
                     <DockPanel>
                         <CheckBox x:Name="QuickSnapshotCheck" DockPanel.Dock="Left" Style="{StaticResource UiSquareCheck}" Margin="0,0,8,0"
                                   Checked="SnapshotToggleChanged" Unchecked="SnapshotToggleChanged" />
-                        <TextBlock Text="{loc:LocExtension rsQuickHudSnapshotToggle}" Foreground="{StaticResource UiInk}" FontSize="12.5"
+                        <TextBlock x:Name="QuickCaptureLabel" Foreground="{StaticResource UiInk}" FontSize="12.5"
                                    VerticalAlignment="Center" TextWrapping="Wrap" />
                     </DockPanel>
                 </StackPanel>
             </Border>
 
+            <TextBlock x:Name="QuickGear" Foreground="{StaticResource UiInk}" TextWrapping="Wrap" Margin="0,0,0,6" />
+            <Expander Header="角色页面 · 自动采集" Foreground="{StaticResource UiBronze}" Margin="0,0,0,8">
+                <StackPanel>
+                    <Button x:Name="ScanButton" Style="{StaticResource UiButton}" Content="扫描四页 · 60 秒" Click="ScanPages" Margin="0,6"/>
+                    <TextBlock x:Name="PageStatus" Text="仅识别前台游戏的简中页面。请关闭聊天，逐页展开详情。草稿仅保存在本次窗口中。" TextWrapping="Wrap" Foreground="{StaticResource UiMuted}"/>
+                    <ComboBox x:Name="ReviewPage" AutomationProperties.Name="复核页面" SelectionChanged="ReviewChanged" Margin="0,6"/>
+                    <TextBox x:Name="ReviewBox" TextWrapping="Wrap" Height="116" VerticalScrollBarVisibility="Auto" AcceptsReturn="True" MaxLength="4000" AutomationProperties.Name="页面识别草稿"/>
+                    <Button x:Name="AcceptPage" Content="确认并追加到我的配置" Click="ConfirmPage" Style="{StaticResource UiButton}" Margin="0,6"/>
+                </StackPanel>
+            </Expander>
+            <Expander x:Name="WarGuide" Header="战争计划 · S16 逐点跟随" Foreground="{StaticResource UiBronze}" Margin="0,0,0,8">
+                <StackPanel Margin="0,6,0,0">
+                    <ComboBox x:Name="QuickTree" SelectionChanged="TreeChanged" DisplayMemberPath="Name" AutomationProperties.Name="战争计划天赋树" />
+                    <TextBlock x:Name="PlanStatus" TextWrapping="Wrap" Foreground="{StaticResource UiFocus}" Margin="0,6,0,2"/>
+                    <TextBlock x:Name="PlanNodeDetail" TextWrapping="Wrap" Foreground="{StaticResource UiInk}" FontSize="11.5" Margin="0,0,0,6"/>
+                    <Viewbox Stretch="Uniform"><Canvas x:Name="PlanMap" Width="720" Height="656" Background="{StaticResource UiInset}"/></Viewbox>
+                    <UniformGrid Columns="2" Margin="0,4">
+                        <Button x:Name="UndoPlan" Click="UndoPoint" Content="撤回上一点" Style="{StaticResource UiButton}"/>
+                        <Button x:Name="ConfirmPlan" Click="NextPoint" Content="已点，记 1 点" Style="{StaticResource UiButton}"/>
+                    </UniformGrid>
+                    <Button Click="RestoreTarget" Style="{StaticResource UiCompactActionButton}" Content="恢复导入目标" />
+                    <TextBlock Text="点图选终点，按箭头在游戏中加点后确认。编号为节点 ID，✓ 表示已记。撤回只改记录。" TextWrapping="Wrap" Foreground="{StaticResource UiMuted}"/>
+                    <TextBlock Text="{Binding SelectedItem.Target, ElementName=QuickTree}" TextWrapping="Wrap"
+                               Foreground="{StaticResource UiInk}" Margin="0,4" />
+                    <TextBlock>
+                        <Hyperlink NavigateUri="{Binding SelectedItem.Url, ElementName=QuickTree}" RequestNavigate="OpenAdviceSource">核对前置与互斥 · D4Guides</Hyperlink>
+                    </TextBlock>
+                </StackPanel>
+            </Expander>
+            <ComboBox x:Name="QuickDetail" MinHeight="28" Margin="0,0,0,6" AutomationProperties.Name="发送给 AI 的资料范围" />
+            <ComboBox x:Name="QuickFocus" MinHeight="28" Margin="0,0,0,6" AutomationProperties.Name="AI 关注范围" />
+            <TextBlock x:Name="QuickContextLabel" Foreground="{StaticResource UiMuted}" TextWrapping="Wrap" Margin="0,0,0,4"/>
+            <TextBox x:Name="QuickContext" MaxLength="1200" MinHeight="28" MaxHeight="84" TextWrapping="Wrap"
+                     AutomationProperties.LabeledBy="{Binding ElementName=QuickContextLabel}" AcceptsReturn="True"
+                     VerticalScrollBarVisibility="Auto" Margin="0,0,0,8" />
+            <UniformGrid Columns="2" Margin="0,0,0,8">
+                <Button x:Name="QuickCopyAdvice" Click="CopyBuildAdviceClick" Style="{StaticResource UiCompactActionButton}"
+                        MinHeight="28" Margin="0,0,4,0" />
+                <Button x:Name="QuickAskAdvice" Click="AskBuildAdviceClick" Style="{StaticResource UiCompactActionButton}"
+                        MinHeight="28" Margin="4,0,0,0" />
+            </UniformGrid>
+            <UniformGrid Columns="2" Margin="0,0,0,8">
+                <Button x:Name="QuickAskCodex" Click="AskCodexClick" Style="{StaticResource UiCompactActionButton}"
+                        MinHeight="28" Margin="0,0,4,0" />
+                <Button x:Name="QuickOpenChatGpt" Click="OpenChatGptClick" Style="{StaticResource UiCompactActionButton}"
+                        MinHeight="28" Margin="4,0,0,0" />
+            </UniformGrid>
+            <Button x:Name="QuickResetOrCancelAdvice" Click="ResetOrCancelAdviceClick" Style="{StaticResource UiCompactActionButton}"
+                    MinHeight="24" Margin="0,0,0,6" Visibility="Collapsed" />
+            <TextBlock x:Name="QuickStatusText" Foreground="{StaticResource UiMuted}" FontSize="11"
+                       TextWrapping="Wrap" Text="{loc:LocExtension rsQuickHudHint}" />
+            <StackPanel x:Name="QuickAdviceAnswer" Visibility="Collapsed" Margin="0,0,0,8">
+                <TextBlock x:Name="QuickAdviceText" Margin="0,8" Foreground="{StaticResource UiInk}" TextWrapping="Wrap" />
+                <ItemsControl x:Name="QuickAdviceSources">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <TextBlock TextWrapping="Wrap">
+                                <Hyperlink NavigateUri="{Binding Url}" RequestNavigate="OpenAdviceSource">
+                                    <Run Text="{Binding Title}" />
+                                </Hyperlink>
+                            </TextBlock>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
             <!-- Quick In-Game Actions -->
             <UniformGrid Columns="2" Margin="0,0,0,6">
                 <Button x:Name="QuickFeedbackButton" Click="RecordFeedbackClick" Style="{StaticResource UiPrimaryButton}"
@@ -96,34 +161,6 @@
                         Tag="{x:Static iconPacks:PackIconMaterialKind.DiamondStone}" Content="符文3合1扫描" />
             </UniformGrid>
 
-            <UniformGrid Columns="2" Margin="0,0,0,8">
-                <Button x:Name="QuickCopyAdvice" Click="CopyBuildAdviceClick" Style="{StaticResource UiCompactActionButton}"
-                        MinHeight="28" Margin="0,0,4,0" />
-                <Button x:Name="QuickAskAdvice" Click="AskBuildAdviceClick" Style="{StaticResource UiCompactActionButton}"
-                        MinHeight="28" Margin="4,0,0,0" />
-            </UniformGrid>
-            <UniformGrid Columns="2" Margin="0,0,0,8">
-                <Button x:Name="QuickAskCodex" Click="AskCodexClick" Style="{StaticResource UiCompactActionButton}"
-                        MinHeight="28" Margin="0,0,4,0" />
-                <Button x:Name="QuickOpenChatGpt" Click="OpenChatGptClick" Style="{StaticResource UiCompactActionButton}"
-                        MinHeight="28" Margin="4,0,0,0" />
-            </UniformGrid>
-            <StackPanel x:Name="QuickAdviceAnswer" Visibility="Collapsed" Margin="0,0,0,8">
-                <TextBlock x:Name="QuickAdviceText" Foreground="{StaticResource UiInk}" TextWrapping="Wrap" />
-                <ItemsControl x:Name="QuickAdviceSources">
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate>
-                            <TextBlock TextWrapping="Wrap">
-                                <Hyperlink NavigateUri="{Binding Url}" RequestNavigate="OpenAdviceSource">
-                                    <Run Text="{Binding Title}" />
-                                </Hyperlink>
-                            </TextBlock>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
-            </StackPanel>
-            <TextBlock x:Name="QuickStatusText" Foreground="{StaticResource UiMuted}" FontSize="11"
-                       TextWrapping="Wrap" Text="{loc:LocExtension rsQuickHudHint}" />
         </StackPanel>
         </ScrollViewer>
     </Border>

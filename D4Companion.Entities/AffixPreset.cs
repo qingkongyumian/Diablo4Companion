@@ -36,6 +36,13 @@ namespace D4Companion.Entities
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public string? BuildNotes { get; set; }
 
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public BuildSections? TargetSections { get; set; }
+
+        [JsonIgnore]
+        public string TargetParagon => string.Join("\n", ParagonBoardsList.SelectMany(group => group)
+            .Select(board => $"{board.Name} · {board.Glyph} · {board.Nodes.Count(active => active)}"));
+
         [JsonIgnore]
         public bool HasSyncSource => !string.IsNullOrWhiteSpace(SourceSite) && !string.IsNullOrWhiteSpace(SourceBuildId);
 

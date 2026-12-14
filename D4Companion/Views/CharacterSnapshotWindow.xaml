@@ -5,13 +5,13 @@
     xmlns:iconPacks="http://metro.mahapps.com/winfx/xaml/iconpacks"
     xmlns:loc="clr-namespace:D4Companion.Localization;assembly=D4Companion.Localization"
     Title="{loc:LocExtension rsSnapshotWindowTitle}" Icon="pack://application:,,,/Images/app.ico"
-    Width="980" Height="660"
+    Width="1040" Height="700"
     MinWidth="720" MinHeight="500"
     WindowStartupLocation="CenterOwner"
-    Background="{StaticResource UiWindowSurface}"
-    BorderBrush="{StaticResource UiBorder}"
-    WindowTitleBrush="{StaticResource UiRailSurface}"
-    NonActiveWindowTitleBrush="{StaticResource UiRailSurface}"
+    Background="#101012"
+    BorderBrush="#2C2C2E"
+    WindowTitleBrush="#141416"
+    NonActiveWindowTitleBrush="#141416"
     TitleForeground="{StaticResource UiInk}"
     OverrideDefaultWindowCommandsBrush="{StaticResource UiInk}"
     FontFamily="Segoe UI, Microsoft YaHei UI"
@@ -21,229 +21,514 @@
     UseLayoutRounding="True"
     SnapsToDevicePixels="True"
     PreviewKeyDown="WindowPreviewKeyDown">
-    <DockPanel Margin="14">
-        <!-- Top Action & Capture Control Bar -->
-        <Border DockPanel.Dock="Top" Margin="0,0,0,10" Padding="12,10" Style="{StaticResource UiWorkspacePanel}">
+    <mah:MetroWindow.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVis" />
+        <DataTemplate x:Key="BuildComparison">
+            <Grid Margin="0,8,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="10" />
+                    <ColumnDefinition Width="1.15*" />
+                </Grid.ColumnDefinitions>
+
+                <!-- Left: Manual Character Record -->
+                <Border Grid.Column="0" Background="#141416" BorderBrush="#2C2C2E" BorderThickness="1" CornerRadius="6" Padding="12">
+                    <DockPanel>
+                        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,4">
+                            <TextBlock DockPanel.Dock="Right" Text="离开输入框自动保存" Foreground="#7A7670" FontSize="11" VerticalAlignment="Center" />
+                            <TextBlock Text="我的配置 · 手动补录" Foreground="#BD9B4E" FontSize="13" FontWeight="SemiBold" />
+                        </DockPanel>
+                        <TextBlock DockPanel.Dock="Top" Text="{Binding Hint}" TextWrapping="Wrap" Foreground="#9A948C" FontSize="11.5" Margin="0,0,0,8" />
+                        <TextBox Text="{Binding Current, UpdateSourceTrigger=PropertyChanged}"
+                                 Background="#101012" BorderBrush="#2E2A28" Foreground="{StaticResource UiInk}"
+                                 Padding="10,8" TextWrapping="Wrap" MaxLength="4000"
+                                 AcceptsReturn="True" VerticalScrollBarVisibility="Auto" VerticalContentAlignment="Top"
+                                 AutomationProperties.Name="我的配置" LostKeyboardFocus="SaveSection" />
+                    </DockPanel>
+                </Border>
+
+                <!-- Right: Structured D2Core Build Target Cards -->
+                <Border Grid.Column="2" Background="#141416" BorderBrush="#2C2C2E" BorderThickness="1" CornerRadius="6" Padding="12">
+                    <DockPanel>
+                        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                            <Border DockPanel.Dock="Right" Background="#241E14" BorderBrush="#524224" BorderThickness="1" CornerRadius="10" Padding="8,2"
+                                    Visibility="{Binding HasSummaryBadge, Converter={StaticResource BoolToVis}}">
+                                <TextBlock Text="{Binding SummaryBadge}" Foreground="#E6C07B" FontSize="11" FontWeight="SemiBold" />
+                            </Border>
+                            <TextBlock Text="目标方案 · 暗黑核构筑对照" Foreground="#BD9B4E" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        </DockPanel>
+
+                        <Grid>
+                            <TextBlock Text="{Binding EmptyTargetMessage}" Foreground="#8A847C" FontSize="12.5" TextWrapping="Wrap"
+                                       VerticalAlignment="Top" Margin="2,4,2,0"
+                                       Visibility="{Binding IsTargetEmpty, Converter={StaticResource BoolToVis}}" />
+                            <ScrollViewer VerticalScrollBarVisibility="Auto"
+                                          Visibility="{Binding HasTargetCards, Converter={StaticResource BoolToVis}}">
+                                <ItemsControl ItemsSource="{Binding TargetCards}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border Background="#19181C" BorderBrush="#2E2C32" BorderThickness="1" CornerRadius="4" Margin="0,0,0,8">
+                                                <DockPanel>
+                                                    <Border DockPanel.Dock="Left" Width="3" Background="{Binding AccentBrush}" CornerRadius="4,0,0,4" />
+                                                    <StackPanel Margin="10,8">
+                                                        <DockPanel>
+                                                            <Border DockPanel.Dock="Right" Background="#252017" BorderBrush="#4C3E22" BorderThickness="1"
+                                                                    CornerRadius="3" Padding="6,1" Margin="8,0,0,0" VerticalAlignment="Center"
+                                                                    Visibility="{Binding HasBadge, Converter={StaticResource BoolToVis}}">
+                                                                <TextBlock Text="{Binding Badge}" Foreground="#F7C99C" FontSize="11" FontWeight="SemiBold" />
+                                                            </Border>
+                                                            <TextBlock Text="{Binding Title}" Foreground="{Binding TitleBrush}" FontSize="12.5" FontWeight="SemiBold"
+                                                                       TextWrapping="Wrap" VerticalAlignment="Center" />
+                                                        </DockPanel>
+                                                        <TextBlock Text="{Binding Body}" Foreground="#D2CCC2" FontSize="12" LineHeight="18"
+                                                                   TextWrapping="Wrap" Margin="0,5,0,0"
+                                                                   Visibility="{Binding HasBody, Converter={StaticResource BoolToVis}}" />
+                                                    </StackPanel>
+                                                </DockPanel>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </ScrollViewer>
+                        </Grid>
+                    </DockPanel>
+                </Border>
+            </Grid>
+        </DataTemplate>
+    </mah:MetroWindow.Resources>
+
+    <DockPanel Margin="12,10,12,12">
+        <!-- Top Action & Profile Header -->
+        <Border DockPanel.Dock="Top" Margin="0,0,0,8" Padding="12,8"
+                Background="#141416" BorderBrush="#2C2C2E" BorderThickness="1" CornerRadius="6">
             <StackPanel>
-                <DockPanel Margin="0,0,0,8">
+                <DockPanel>
                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                        <Border Style="{StaticResource UiStatusBadge}" Padding="9,4" Margin="0,0,8,0" VerticalAlignment="Center">
-                            <TextBlock x:Name="CaptureStatusBadge" Foreground="{StaticResource UiBronze}" FontSize="12" FontWeight="SemiBold" />
+                        <Border Style="{StaticResource UiStatusBadge}" Background="#1B1A1D" BorderBrush="#34302E"
+                                Padding="8,3" Margin="0,0,8,0" VerticalAlignment="Center" MaxWidth="200">
+                            <TextBlock x:Name="CaptureStatusBadge" Foreground="{StaticResource UiBronze}" FontSize="11.5" FontWeight="SemiBold"
+                                       TextTrimming="CharacterEllipsis" />
                         </Border>
                         <Button x:Name="CaptureToggleButton" Click="ToggleCaptureClick" Style="{StaticResource UiPrimaryButton}"
-                                MinHeight="30" Padding="12,4"
+                                MinHeight="28" Padding="11,3"
                                 Tag="{x:Static iconPacks:PackIconMaterialKind.RecordCircleOutline}" />
                     </StackPanel>
-                    <StackPanel VerticalAlignment="Center">
-                        <TextBlock Text="{loc:LocExtension rsSnapshotWindowTitle}" Style="{StaticResource UiHeading}" FontSize="18" />
-                        <TextBlock Text="{loc:LocExtension rsSnapshotSubtitle}" Foreground="{StaticResource UiMuted}" FontSize="12" Margin="0,2,0,0" TextWrapping="Wrap" />
-                    </StackPanel>
+
+                    <DockPanel LastChildFill="True" Margin="0,0,8,0" VerticalAlignment="Center">
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="8,0,0,0">
+                            <Border Background="#231E15" BorderBrush="#574524" BorderThickness="1" CornerRadius="3" Padding="7,2" VerticalAlignment="Center">
+                                <TextBlock x:Name="ClassBadgeText" Text="巫师" Foreground="#E6C07B" FontSize="11.5" FontWeight="SemiBold" />
+                            </Border>
+                            <Border Background="#1B1A1E" BorderBrush="#333036" BorderThickness="1" CornerRadius="3" Padding="8,2" Margin="6,0,0,0" VerticalAlignment="Center">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="成型度 " Foreground="#8E8982" FontSize="11.5" VerticalAlignment="Center" />
+                                    <TextBlock x:Name="ReadinessScoreText" Text="0%" Foreground="#FFCC33" FontSize="12" FontWeight="Bold" VerticalAlignment="Center" />
+                                    <TextBlock Text=" · " Foreground="#5E5953" FontSize="11.5" VerticalAlignment="Center" />
+                                    <TextBlock x:Name="SlotSummaryCountText" Text="已采 0/10 部位" Foreground="#D0C9BD" FontSize="11.5" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                        <TextBlock Text="{loc:LocExtension rsSnapshotWindowTitle}" Style="{StaticResource UiHeading}" FontSize="16.5"
+                                   VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                    </DockPanel>
                 </DockPanel>
 
-                <WrapPanel VerticalAlignment="Center">
-                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,10,4">
-                        <TextBlock Text="{loc:LocExtension rsSnapshotTargetBuild}" Foreground="{StaticResource UiMuted}" FontSize="12" VerticalAlignment="Center" Margin="0,0,6,0" />
-                        <ComboBox x:Name="PresetCombo" Width="220" MinHeight="28" DisplayMemberPath="Name" SelectionChanged="PresetSelectionChanged" />
+                <WrapPanel VerticalAlignment="Center" Margin="0,7,0,0">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,10,2">
+                        <TextBlock Text="角色" Foreground="#8F8A82" FontSize="12" VerticalAlignment="Center" Margin="0,0,6,0" />
+                        <ComboBox x:Name="ProfileCombo" Width="112" MinHeight="26" SelectionChanged="ProfileSelectionChanged" AutomationProperties.Name="角色档案" />
+                        <Button x:Name="NewProfileButton" Click="NewProfileClick" Style="{StaticResource UiCompactActionButton}"
+                                Width="26" Height="26" MinHeight="0" Margin="4,0,0,0" ToolTip="新建角色档案">
+                            <iconPacks:PackIconMaterial Kind="Plus" Width="11" Height="11" />
+                        </Button>
+                        <Button x:Name="DeleteProfileButton" Click="DeleteProfileClick" Style="{StaticResource UiCompactActionButton}"
+                                Width="26" Height="26" MinHeight="0" Margin="4,0,0,0" ToolTip="删除当前自定义角色档案">
+                            <iconPacks:PackIconMaterial Kind="TrashCanOutline" Width="11" Height="11" />
+                        </Button>
                     </StackPanel>
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,10,2">
+                        <TextBlock Text="构筑" Foreground="#8F8A82" FontSize="12" VerticalAlignment="Center" Margin="0,0,6,0" />
+                        <ComboBox x:Name="PresetCombo" Width="156" MinHeight="26" DisplayMemberPath="Name" SelectionChanged="PresetSelectionChanged" />
+                    </StackPanel>
+                    <Button Content="AI 分析" Click="OpenAdvisor" Style="{StaticResource UiButton}" MinHeight="26" Padding="10,2" Margin="0,0,6,2"
+                            ToolTip="带上当前目标打开快捷面板，选择资料范围后发送" />
                     <Button x:Name="CopyReportButton" Click="CopyReportClick" Style="{StaticResource UiIconButton}"
-                            MinHeight="28" Padding="10,4" Margin="0,0,8,4"
+                            MinHeight="26" Padding="9,2" Margin="0,0,6,2"
                             Content="{loc:LocExtension rsSnapshotCopyReport}"
                             Tag="{x:Static iconPacks:PackIconMaterialKind.ClipboardTextOutline}" />
                     <Button x:Name="OpenFileButton" Click="OpenSnapshotFileClick" Style="{StaticResource UiIconButton}"
-                            MinHeight="28" Padding="10,4" Margin="0,0,8,4"
+                            MinHeight="26" Padding="9,2" Margin="0,0,6,2"
                             Content="{loc:LocExtension rsSnapshotOpenJson}"
                             Tag="{x:Static iconPacks:PackIconMaterialKind.FolderOpenOutline}" />
                     <Button x:Name="ClearSnapshotButton" Click="ClearSnapshotClick" Style="{StaticResource UiIconButton}"
-                            MinHeight="28" Padding="10,4" Margin="0,0,0,4"
+                            MinHeight="26" Padding="9,2" Margin="0,0,0,2"
                             Content="{loc:LocExtension rsSnapshotClear}"
                             Tag="{x:Static iconPacks:PackIconMaterialKind.DeleteOutline}" />
                 </WrapPanel>
             </StackPanel>
         </Border>
 
-        <!-- 3 Battle.net-Style Diagnostic Summary KPI Cards -->
-        <Grid DockPanel.Dock="Top" Margin="0,0,0,10">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="10" />
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="10" />
-                <ColumnDefinition Width="*" />
-            </Grid.ColumnDefinitions>
+        <TabControl x:Name="BuildTabs" Style="{StaticResource UiNavigationTabs}" ItemContainerStyle="{StaticResource UiNavigationTab}">
+            <TabItem Header="装备" Tag="{x:Static iconPacks:PackIconMaterialKind.ShieldOutline}">
+                <DockPanel Margin="0,8,0,0">
+                    <!-- Slim 3-Card Diagnostic KPI Strip -->
+                    <Grid DockPanel.Dock="Top" Margin="0,0,0,8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="8" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="8" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
 
-            <!-- KPI 1: Readiness & Biggest Gap -->
-            <Border Grid.Column="0" Style="{StaticResource UiWorkspacePanel}" Padding="12,9">
-                <StackPanel>
-                    <DockPanel>
-                        <TextBlock x:Name="ReadinessScoreText" DockPanel.Dock="Right" Foreground="{StaticResource UiBronze}" FontSize="16" FontWeight="Bold" />
-                        <TextBlock Text="{loc:LocExtension rsSnapshotKpiReadiness}" Foreground="{StaticResource UiMuted}" FontSize="11.5" FontWeight="SemiBold" VerticalAlignment="Center" />
-                    </DockPanel>
-                    <TextBlock x:Name="WorstGapText" Foreground="{StaticResource UiInk}" FontSize="12.5" TextWrapping="Wrap" Margin="0,4,0,0" />
-                </StackPanel>
-            </Border>
-
-            <!-- KPI 2: Top Occultist Reroll -->
-            <Border Grid.Column="2" Style="{StaticResource UiWorkspacePanel}" Padding="12,9">
-                <StackPanel>
-                    <TextBlock Text="{loc:LocExtension rsSnapshotKpiEnchant}" Foreground="{StaticResource UiStatusInfo}" FontSize="11.5" FontWeight="SemiBold" />
-                    <TextBlock x:Name="BestEnchantText" Foreground="{StaticResource UiInk}" FontSize="12.5" TextWrapping="Wrap" Margin="0,4,0,0" />
-                </StackPanel>
-            </Border>
-
-            <!-- KPI 3: Top Boss Farm -->
-            <Border Grid.Column="4" Style="{StaticResource UiWorkspacePanel}" Padding="12,9">
-                <StackPanel>
-                    <TextBlock Text="{loc:LocExtension rsSnapshotKpiBoss}" Foreground="{StaticResource UiStatusWarning}" FontSize="11.5" FontWeight="SemiBold" />
-                    <TextBlock x:Name="PriorityBossText" Foreground="{StaticResource UiInk}" FontSize="12.5" TextWrapping="Wrap" Margin="0,4,0,0" />
-                </StackPanel>
-            </Border>
-        </Grid>
-
-        <!-- Main Split View: Paperdoll Slot List (Left) & Slot Deep Diagnostic (Right) -->
-        <Grid>
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="1.05*" />
-                <ColumnDefinition Width="10" />
-                <ColumnDefinition Width="1.35*" />
-            </Grid.ColumnDefinitions>
-
-            <!-- Left Column: Paperdoll Slot Priority List -->
-            <Border Grid.Column="0" Style="{StaticResource UiWorkspacePanel}">
-                <DockPanel>
-                    <Border DockPanel.Dock="Top" Style="{StaticResource UiWorkspaceHeader}">
-                        <DockPanel>
-                            <TextBlock x:Name="SlotSummaryCountText" DockPanel.Dock="Right" Foreground="{StaticResource UiBronze}" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" />
-                            <TextBlock Text="{loc:LocExtension rsSnapshotSlotsHeader}" Style="{StaticResource UiHeading}" FontSize="15" VerticalAlignment="Center" />
-                        </DockPanel>
-                    </Border>
-                    <ListBox x:Name="SlotList" Background="Transparent" BorderThickness="0" Padding="4"
-                             ItemContainerStyle="{StaticResource UiJournalListItem}"
-                             SelectionChanged="SlotSelectionChanged"
-                             ScrollViewer.HorizontalScrollBarVisibility="Disabled">
-                        <ListBox.ItemTemplate>
-                            <DataTemplate>
-                                <DockPanel Margin="8,6" LastChildFill="True">
-                                    <Border DockPanel.Dock="Right" Padding="6,2" CornerRadius="3" Margin="8,0,0,0"
-                                            Background="{StaticResource UiInset}" BorderBrush="{Binding StatusBrush}" BorderThickness="1" VerticalAlignment="Center">
-                                        <TextBlock Text="{Binding StatusLabel}" Foreground="{Binding StatusBrush}" FontSize="11" FontWeight="SemiBold" />
-                                    </Border>
-                                    <TextBlock DockPanel.Dock="Right" Text="{Binding MatchFractionText}" Foreground="{StaticResource UiMuted}"
-                                               FontSize="12" VerticalAlignment="Center" Margin="6,0,0,0" />
-                                    <StackPanel VerticalAlignment="Center">
-                                        <StackPanel Orientation="Horizontal">
-                                            <TextBlock Text="{Binding SlotDisplayName}" Foreground="{StaticResource UiInk}" FontSize="13.5" FontWeight="SemiBold" />
-                                            <TextBlock Text="{Binding PowerBadgeText}" Foreground="{StaticResource UiMuted}" FontSize="11.5" Margin="8,1,0,0" VerticalAlignment="Center" />
-                                        </StackPanel>
-                                        <TextBlock Text="{Binding CompactSummary}" Foreground="{StaticResource UiMuted}" FontSize="11.5"
-                                                   TextTrimming="CharacterEllipsis" Margin="0,2,0,0" />
-                                    </StackPanel>
-                                </DockPanel>
-                            </DataTemplate>
-                        </ListBox.ItemTemplate>
-                    </ListBox>
-                </DockPanel>
-            </Border>
-
-            <!-- Right Column: Selected Slot Detail & Upgrade Action -->
-            <Border Grid.Column="2" Style="{StaticResource UiWorkspacePanel}">
-                <DockPanel>
-                    <Border DockPanel.Dock="Top" Style="{StaticResource UiWorkspaceHeader}">
-                        <DockPanel>
-                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                                <Button x:Name="OpenSlotEnchantButton" Click="OpenSlotEnchantClick" Style="{StaticResource UiIconButton}"
-                                        MinHeight="24" Padding="8,2" Margin="0,0,6,0"
-                                        Content="{loc:LocExtension rsEnchantPoolShort}"
-                                        Tag="{x:Static iconPacks:PackIconMaterialKind.AutoFix}" />
-                                <Button x:Name="RemoveSlotButton" Click="RemoveSelectedSlotClick" Style="{StaticResource UiCompactActionButton}"
-                                        Width="24" Height="24" MinHeight="0"
-                                        ToolTip="{loc:LocExtension rsTooltipRemove}">
-                                    <iconPacks:PackIconMaterial Kind="Close" Width="12" Height="12" />
-                                </Button>
+                        <Border Grid.Column="0" Background="#151517" BorderBrush="#2C2C2E" BorderThickness="1" CornerRadius="4" Padding="10,6">
+                            <StackPanel>
+                                <TextBlock Text="最大短板 · 优先补件" Foreground="#9B948B" FontSize="11" FontWeight="SemiBold" />
+                                <TextBlock x:Name="WorstGapText" Foreground="#ECE8E1" FontSize="12" TextTrimming="CharacterEllipsis" Margin="0,2,0,0"
+                                           ToolTip="{Binding RelativeSource={RelativeSource Self}, Path=Text}" />
                             </StackPanel>
-                            <TextBlock x:Name="DetailHeaderTitle" Style="{StaticResource UiHeading}" FontSize="15" VerticalAlignment="Center" />
-                        </DockPanel>
-                    </Border>
+                        </Border>
 
-                    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="14,10">
-                        <StackPanel x:Name="DetailContentPanel">
-                            <!-- Recommended Upgrade Action Card -->
-                            <Border Background="{StaticResource UiInset}" BorderBrush="{StaticResource UiBronze}" BorderThickness="1" CornerRadius="4" Padding="12,10" Margin="0,0,0,12">
-                                <StackPanel>
-                                    <TextBlock Text="{loc:LocExtension rsSnapshotActionHeader}" Foreground="{StaticResource UiBronze}" FontSize="12" FontWeight="SemiBold" />
-                                    <TextBlock x:Name="DetailRecommendationText" Foreground="{StaticResource UiInk}" FontSize="13.5" TextWrapping="Wrap" Margin="0,4,0,0" />
-                                    <TextBlock x:Name="DetailBossMetaText" Foreground="{StaticResource UiStatusWarning}" FontSize="12" TextWrapping="Wrap" Margin="0,6,0,0" Visibility="Collapsed" />
-                                </StackPanel>
-                            </Border>
+                        <Border Grid.Column="2" Background="#151517" BorderBrush="#2C2C2E" BorderThickness="1" CornerRadius="4" Padding="10,6">
+                            <StackPanel>
+                                <TextBlock Text="{loc:LocExtension rsSnapshotKpiEnchant}" Foreground="{StaticResource UiStatusInfo}" FontSize="11" FontWeight="SemiBold" />
+                                <TextBlock x:Name="BestEnchantText" Foreground="#ECE8E1" FontSize="12" TextTrimming="CharacterEllipsis" Margin="0,2,0,0"
+                                           ToolTip="{Binding RelativeSource={RelativeSource Self}, Path=Text}" />
+                            </StackPanel>
+                        </Border>
 
-                            <!-- Equipped Item Overview -->
-                            <TextBlock Text="{loc:LocExtension rsSnapshotEquippedHeader}" Foreground="{StaticResource UiMuted}" FontSize="12" FontWeight="SemiBold" Margin="0,0,0,6" />
-                            <Border Background="{StaticResource UiCardElevated}" BorderBrush="{StaticResource UiBorder}" BorderThickness="1" CornerRadius="4" Padding="10,8" Margin="0,0,0,12">
-                                <StackPanel>
-                                    <TextBlock x:Name="DetailEquippedTitle" Foreground="{StaticResource UiInk}" FontSize="13" FontWeight="SemiBold" TextWrapping="Wrap" />
-                                    <ItemsControl x:Name="DetailEquippedAffixes" Margin="0,6,0,0">
-                                        <ItemsControl.ItemTemplate>
-                                            <DataTemplate>
-                                                <TextBlock Text="{Binding}" Foreground="{StaticResource UiMuted}" FontSize="12.5" TextWrapping="Wrap" Margin="0,2,0,0" />
-                                            </DataTemplate>
-                                        </ItemsControl.ItemTemplate>
-                                    </ItemsControl>
-                                </StackPanel>
-                            </Border>
+                        <Border Grid.Column="4" Background="#151517" BorderBrush="#2C2C2E" BorderThickness="1" CornerRadius="4" Padding="10,6">
+                            <StackPanel>
+                                <TextBlock Text="{loc:LocExtension rsSnapshotKpiBoss}" Foreground="{StaticResource UiStatusWarning}" FontSize="11" FontWeight="SemiBold" />
+                                <TextBlock x:Name="PriorityBossText" Foreground="#ECE8E1" FontSize="12" TextTrimming="CharacterEllipsis" Margin="0,2,0,0"
+                                           ToolTip="{Binding RelativeSource={RelativeSource Self}, Path=Text}" />
+                            </StackPanel>
+                        </Border>
+                    </Grid>
 
-                            <!-- Matched / Missing / Disposable Breakdown -->
+                    <!-- Main Split View: D2Core Class Paperdoll (Left) & D4 Tooltip Diagnostic Card (Right) -->
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="1.15*" />
+                            <ColumnDefinition Width="10" />
+                            <ColumnDefinition Width="1.25*" />
+                        </Grid.ColumnDefinitions>
+
+                        <!-- Left Column: D2Core Paperdoll Stage -->
+                        <Border Grid.Column="0" Background="#0D0C0E" BorderBrush="#2F2B29" BorderThickness="1" CornerRadius="6" ClipToBounds="True">
                             <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="10" />
-                                    <ColumnDefinition Width="*" />
-                                </Grid.ColumnDefinitions>
+                                <!-- Layer 0: Subtle ambient radial backlight + fallback class emblem -->
+                                <Rectangle IsHitTestVisible="False">
+                                    <Rectangle.Fill>
+                                        <RadialGradientBrush Center="0.5,0.44" GradientOrigin="0.5,0.44" RadiusX="0.55" RadiusY="0.55">
+                                            <GradientStop Color="#28231D" Offset="0" />
+                                            <GradientStop Color="#141214" Offset="0.55" />
+                                            <GradientStop Color="#0D0C0E" Offset="1" />
+                                        </RadialGradientBrush>
+                                    </Rectangle.Fill>
+                                </Rectangle>
+                                <Image x:Name="PaperdollFallbackEmblem" Width="170" Height="170" Stretch="Uniform" Opacity="0.14"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False" />
 
-                                <Border Grid.Column="0" Background="{StaticResource UiInset}" BorderBrush="{StaticResource UiBorder}" BorderThickness="1" CornerRadius="4" Padding="10,8">
-                                    <StackPanel>
-                                        <TextBlock Text="{loc:LocExtension rsSnapshotMatchedHeader}" Foreground="{StaticResource UiStatusSuccess}" FontSize="12" FontWeight="SemiBold" />
-                                        <ItemsControl x:Name="DetailMatchedList" Margin="0,5,0,0">
-                                            <ItemsControl.ItemTemplate>
-                                                <DataTemplate>
-                                                    <TextBlock Text="{Binding}" Foreground="{StaticResource UiInk}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0" />
-                                                </DataTemplate>
-                                            </ItemsControl.ItemTemplate>
-                                        </ItemsControl>
-                                    </StackPanel>
+                                <!-- Layer 1: D2Core Real Class Portrait Backdrop -->
+                                <Image x:Name="PaperdollBackdropImage" Stretch="UniformToFill" HorizontalAlignment="Center" VerticalAlignment="Top"
+                                       Opacity="0.90" IsHitTestVisible="False" RenderOptions.BitmapScalingMode="HighQuality" />
+
+                                <!-- Layer 2: D2Core gear-frame-mask horizontal + vertical vignette for crisp text readability -->
+                                <Rectangle IsHitTestVisible="False">
+                                    <Rectangle.Fill>
+                                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                            <GradientStop Color="#EE0D0C0E" Offset="0.0" />
+                                            <GradientStop Color="#920D0C0E" Offset="0.28" />
+                                            <GradientStop Color="#0F0D0C0E" Offset="0.50" />
+                                            <GradientStop Color="#920D0C0E" Offset="0.72" />
+                                            <GradientStop Color="#EE0D0C0E" Offset="1.0" />
+                                        </LinearGradientBrush>
+                                    </Rectangle.Fill>
+                                </Rectangle>
+                                <Rectangle IsHitTestVisible="False">
+                                    <Rectangle.Fill>
+                                        <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                            <GradientStop Color="#880D0C0E" Offset="0.0" />
+                                            <GradientStop Color="#000D0C0E" Offset="0.16" />
+                                            <GradientStop Color="#000D0C0E" Offset="0.84" />
+                                            <GradientStop Color="#B80D0C0E" Offset="1.0" />
+                                        </LinearGradientBrush>
+                                    </Rectangle.Fill>
+                                </Rectangle>
+
+                                <!-- Layer 3: Subtle Top-Right Paperdoll Tag -->
+                                <Border HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,12,12,0"
+                                        Background="#AA141315" BorderBrush="#38322E" BorderThickness="1" CornerRadius="3" Padding="8,3"
+                                        IsHitTestVisible="False">
+                                    <TextBlock x:Name="PaperdollCornerBadge" Text="巫师 · 0/10" Foreground="#C8C0B4" FontSize="11" FontWeight="SemiBold" />
                                 </Border>
 
-                                <Border Grid.Column="2" Background="{StaticResource UiInset}" BorderBrush="{StaticResource UiBorder}" BorderThickness="1" CornerRadius="4" Padding="10,8">
-                                    <StackPanel>
-                                        <TextBlock Text="{loc:LocExtension rsSnapshotMissingHeader}" Foreground="{StaticResource UiError}" FontSize="12" FontWeight="SemiBold" />
-                                        <ItemsControl x:Name="DetailMissingList" Margin="0,5,0,0">
-                                            <ItemsControl.ItemTemplate>
-                                                <DataTemplate>
-                                                    <TextBlock Text="{Binding}" Foreground="{StaticResource UiInk}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0" />
-                                                </DataTemplate>
-                                            </ItemsControl.ItemTemplate>
-                                        </ItemsControl>
-                                    </StackPanel>
-                                </Border>
+                                <!-- Layer 4: Mirrored 6x2 Equipment Slots Grid -->
+                                <ListBox x:Name="SlotList" Background="Transparent" BorderThickness="0" Padding="8,8"
+                                         SelectionChanged="SlotSelectionChanged"
+                                         ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                         ScrollViewer.VerticalScrollBarVisibility="Auto">
+                                    <ListBox.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <Grid MinHeight="342">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="62" />
+                                                    <ColumnDefinition Width="*" />
+                                                </Grid.ColumnDefinitions>
+                                                <Grid.RowDefinitions>
+                                                    <RowDefinition Height="*" />
+                                                    <RowDefinition Height="*" />
+                                                    <RowDefinition Height="*" />
+                                                    <RowDefinition Height="*" />
+                                                    <RowDefinition Height="*" />
+                                                    <RowDefinition Height="*" />
+                                                </Grid.RowDefinitions>
+                                            </Grid>
+                                        </ItemsPanelTemplate>
+                                    </ListBox.ItemsPanel>
+                                    <ListBox.ItemContainerStyle>
+                                        <Style TargetType="ListBoxItem">
+                                            <Setter Property="Grid.Row" Value="{Binding GridRow}" />
+                                            <Setter Property="Grid.Column" Value="{Binding GridColumn}" />
+                                            <Setter Property="Margin" Value="0,1" />
+                                            <Setter Property="Padding" Value="0" />
+                                            <Setter Property="Background" Value="Transparent" />
+                                            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                                            <Setter Property="VerticalContentAlignment" Value="Center" />
+                                            <Setter Property="Cursor" Value="Hand" />
+                                            <Setter Property="Template">
+                                                <Setter.Value>
+                                                    <ControlTemplate TargetType="ListBoxItem">
+                                                        <ContentPresenter />
+                                                    </ControlTemplate>
+                                                </Setter.Value>
+                                            </Setter>
+                                        </Style>
+                                    </ListBox.ItemContainerStyle>
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border x:Name="RowSurface" Background="Transparent" CornerRadius="4" Padding="3,2" ToolTip="{Binding CompactSummary}">
+                                                <DockPanel LastChildFill="True">
+                                                    <!-- D2Core 3:5 Vertical Rarity Item Frame -->
+                                                    <Border x:Name="ItemFrame" DockPanel.Dock="Left" Width="34" Height="52"
+                                                            Background="{Binding RarityFrameBrush}"
+                                                            BorderBrush="{Binding RarityBorderBrush}"
+                                                            BorderThickness="1.5" CornerRadius="2">
+                                                        <Grid>
+                                                            <Border BorderBrush="#26FFFFFF" BorderThickness="0,1,0,0" CornerRadius="1" />
+                                                            <Rectangle Width="22" Height="22" Fill="{Binding IconTintBrush}" Opacity="{Binding IconOpacity}">
+                                                                <Rectangle.OpacityMask>
+                                                                    <ImageBrush ImageSource="{Binding Icon}" Stretch="Uniform" />
+                                                                </Rectangle.OpacityMask>
+                                                            </Rectangle>
+                                                            <Ellipse Width="6" Height="6" Fill="{Binding StatusBrush}" Stroke="#D0000000" StrokeThickness="0.8"
+                                                                     HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,3,3,0" />
+                                                            <iconPacks:PackIconMaterial Kind="Lock" Width="9" Height="9" Foreground="#FFCC33"
+                                                                                        HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,2,2"
+                                                                                        Visibility="{Binding IsLocked, Converter={StaticResource BoolToVis}}" />
+                                                        </Grid>
+                                                    </Border>
+
+                                                    <!-- Floating 3-line Item Metadata -->
+                                                    <StackPanel x:Name="InfoStack" VerticalAlignment="Center" Margin="8,0,2,0">
+                                                        <StackPanel.Effect>
+                                                            <DropShadowEffect Color="#000000" BlurRadius="5" ShadowDepth="1" Opacity="0.95" />
+                                                        </StackPanel.Effect>
+                                                        <TextBlock x:Name="TitleText" Text="{Binding DisplayItemTitle}" Foreground="{Binding RarityTitleBrush}"
+                                                                   FontSize="12" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                                        <TextBlock x:Name="StatusText" Text="{Binding CompactStatusLine}" Foreground="{Binding StatusBrush}"
+                                                                   FontSize="10.5" TextTrimming="CharacterEllipsis" Margin="0,1,0,0" />
+                                                        <TextBlock x:Name="SlotLabelText" Text="{Binding SlotDisplayName}" Foreground="#9E978E"
+                                                                   FontSize="10.5" TextTrimming="CharacterEllipsis" Margin="0,1,0,0" />
+                                                    </StackPanel>
+                                                </DockPanel>
+                                            </Border>
+
+                                            <DataTemplate.Triggers>
+                                                <DataTrigger Binding="{Binding IsRightColumn}" Value="True">
+                                                    <Setter TargetName="ItemFrame" Property="DockPanel.Dock" Value="Right" />
+                                                    <Setter TargetName="InfoStack" Property="Margin" Value="2,0,8,0" />
+                                                    <Setter TargetName="TitleText" Property="HorizontalAlignment" Value="Right" />
+                                                    <Setter TargetName="TitleText" Property="TextAlignment" Value="Right" />
+                                                    <Setter TargetName="StatusText" Property="HorizontalAlignment" Value="Right" />
+                                                    <Setter TargetName="StatusText" Property="TextAlignment" Value="Right" />
+                                                    <Setter TargetName="SlotLabelText" Property="HorizontalAlignment" Value="Right" />
+                                                    <Setter TargetName="SlotLabelText" Property="TextAlignment" Value="Right" />
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True">
+                                                    <Setter TargetName="RowSurface" Property="Background" Value="#18FFCC33" />
+                                                    <Setter TargetName="ItemFrame" Property="BorderBrush" Value="#FFCC33" />
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True">
+                                                    <Setter TargetName="RowSurface" Property="Background" Value="#24FFCC33" />
+                                                    <Setter TargetName="ItemFrame" Property="BorderBrush" Value="#FFCC33" />
+                                                    <Setter TargetName="ItemFrame" Property="BorderThickness" Value="2" />
+                                                </DataTrigger>
+                                            </DataTemplate.Triggers>
+                                        </DataTemplate>
+                                    </ListBox.ItemTemplate>
+                                </ListBox>
                             </Grid>
+                        </Border>
 
-                            <Border x:Name="DisposableSection" Background="{StaticResource UiInset}" BorderBrush="{StaticResource UiBorder}" BorderThickness="1" CornerRadius="4" Padding="10,8" Margin="0,10,0,0">
-                                <StackPanel>
-                                    <TextBlock Text="{loc:LocExtension rsSnapshotDisposableHeader}" Foreground="{StaticResource UiMuted}" FontSize="12" FontWeight="SemiBold" />
-                                    <ItemsControl x:Name="DetailDisposableList" Margin="0,5,0,0">
-                                        <ItemsControl.ItemTemplate>
-                                            <DataTemplate>
-                                                <TextBlock Text="{Binding}" Foreground="{StaticResource UiMuted}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0" />
-                                            </DataTemplate>
-                                        </ItemsControl.ItemTemplate>
-                                    </ItemsControl>
-                                </StackPanel>
-                            </Border>
+                        <!-- Right Column: Diablo IV Item Tooltip Diagnostic Card -->
+                        <Border Grid.Column="2" Background="#141316" BorderBrush="#342E2B" BorderThickness="1" CornerRadius="6" ClipToBounds="True">
+                            <DockPanel>
+                                <!-- Tooltip Card Header -->
+                                <Border x:Name="DetailHeaderBanner" DockPanel.Dock="Top" Padding="14,10" Background="#1B1819">
+                                    <DockPanel>
+                                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="8,0,0,0">
+                                            <Border x:Name="DetailSlotFrame" Width="30" Height="46" Margin="0,0,10,0"
+                                                    Background="#201C18" BorderBrush="#52463A" BorderThickness="1.5" CornerRadius="2">
+                                                <Rectangle Width="18" Height="18" Fill="#DFD7CA">
+                                                    <Rectangle.OpacityMask>
+                                                        <ImageBrush x:Name="DetailSlotIconMask" Stretch="Uniform" />
+                                                    </Rectangle.OpacityMask>
+                                                </Rectangle>
+                                            </Border>
+                                            <Button x:Name="SwapRingsButton" Click="SwapRingsClick" Style="{StaticResource UiCompactActionButton}"
+                                                    Width="24" Height="24" MinHeight="0" Margin="0,0,5,0" Visibility="Collapsed"
+                                                    ToolTip="互换戒指 1 与戒指 2 槽位">
+                                                <iconPacks:PackIconMaterial Kind="SwapHorizontal" Width="12" Height="12" />
+                                            </Button>
+                                            <Button x:Name="LockSlotButton" Click="LockSlotClick" Style="{StaticResource UiCompactActionButton}"
+                                                    Width="24" Height="24" MinHeight="0" Margin="0,0,5,0"
+                                                    ToolTip="锁定此部位（防止自动录制覆盖）">
+                                                <iconPacks:PackIconMaterial x:Name="LockSlotIcon" Kind="LockOpenOutline" Width="12" Height="12" />
+                                            </Button>
+                                            <Button x:Name="OpenSlotEnchantButton" Click="OpenSlotEnchantClick" Style="{StaticResource UiIconButton}"
+                                                    MinHeight="24" Padding="8,2" Margin="0,0,5,0"
+                                                    Content="{loc:LocExtension rsEnchantPoolShort}"
+                                                    Tag="{x:Static iconPacks:PackIconMaterialKind.AutoFix}" />
+                                            <Button x:Name="RemoveSlotButton" Click="RemoveSelectedSlotClick" Style="{StaticResource UiCompactActionButton}"
+                                                    Width="24" Height="24" MinHeight="0"
+                                                    ToolTip="{loc:LocExtension rsTooltipRemove}">
+                                                <iconPacks:PackIconMaterial Kind="Close" Width="12" Height="12" />
+                                            </Button>
+                                        </StackPanel>
 
-                            <!-- Footer Tip -->
-                            <TextBlock x:Name="ActionFeedbackText" Foreground="{StaticResource UiStatusSuccess}" FontSize="12" Margin="0,10,0,0" Visibility="Collapsed" />
-                        </StackPanel>
-                    </ScrollViewer>
+                                        <StackPanel VerticalAlignment="Center">
+                                            <TextBlock x:Name="DetailHeaderTitle" Foreground="#F7C99C" FontSize="16" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock x:Name="DetailHeaderSubtitle" Foreground="#AD9D8E" FontSize="11.5" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" />
+                                        </StackPanel>
+                                    </DockPanel>
+                                </Border>
+
+                                <!-- Diablo IV Diamond Divider -->
+                                <Grid DockPanel.Dock="Top" Margin="14,0,14,0" Height="10">
+                                    <Border Height="1" Background="#3B332E" VerticalAlignment="Center" />
+                                    <TextBlock Text="◆" Foreground="#BD9B4E" FontSize="10" Background="#141316" Padding="6,0"
+                                               HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                </Grid>
+
+                                <!-- Tooltip Body -->
+                                <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="14,6,14,12">
+                                    <StackPanel x:Name="DetailContentPanel">
+                                        <!-- Compact Upgrade Action Strip -->
+                                        <Border Background="#1B1813" BorderBrush="#BD9B4E" BorderThickness="3,0,0,0" CornerRadius="0,4,4,0"
+                                                Padding="10,7" Margin="0,0,0,10">
+                                            <StackPanel>
+                                                <TextBlock Text="{loc:LocExtension rsSnapshotActionHeader}" Foreground="#D9B166" FontSize="11.5" FontWeight="SemiBold" />
+                                                <TextBlock x:Name="DetailRecommendationText" Foreground="#F2ECE1" FontSize="12.5" TextWrapping="Wrap" Margin="0,3,0,0" />
+                                                <TextBlock x:Name="DetailBossMetaText" Foreground="{StaticResource UiStatusWarning}" FontSize="11.5" TextWrapping="Wrap"
+                                                           Margin="0,5,0,0" Visibility="Collapsed" />
+                                            </StackPanel>
+                                        </Border>
+
+                                        <!-- Equipped Item Overview & Inline Editable Affixes -->
+                                        <Border Background="#18171B" BorderBrush="#2C2A2E" BorderThickness="1" CornerRadius="4" Padding="10,8" Margin="0,0,0,10">
+                                            <StackPanel>
+                                                <DockPanel>
+                                                    <TextBlock DockPanel.Dock="Right" Text="{loc:LocExtension rsSnapshotEquippedHeader}" Foreground="#7B756D" FontSize="11" VerticalAlignment="Center" />
+                                                    <TextBlock x:Name="DetailEquippedTitle" Foreground="#F2ECE1" FontSize="12.5" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                                </DockPanel>
+                                                <ItemsControl x:Name="DetailEquippedAffixes" Margin="0,6,0,0">
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate>
+                                                            <DockPanel Margin="0,3,0,0">
+                                                                <TextBox DockPanel.Dock="Right" Text="{Binding ValueText, Mode=OneWay}"
+                                                                         Width="64" MinHeight="22" Padding="4,1" Margin="8,0,0,0"
+                                                                         HorizontalContentAlignment="Right" VerticalContentAlignment="Center"
+                                                                         Visibility="{Binding ValueVisibility}"
+                                                                         Tag="{Binding Index}"
+                                                                         LostKeyboardFocus="AffixValueLostFocus"
+                                                                         KeyDown="AffixValueKeyDown"
+                                                                         ToolTip="可直接输入正确数值并按 Enter 或移开焦点保存" />
+                                                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                                    <TextBlock Text="{Binding GlyphText}" Foreground="{Binding GlyphBrush}" FontSize="12"
+                                                                               VerticalAlignment="Center" Margin="0,0,6,0" />
+                                                                    <TextBlock Text="{Binding Label}" Foreground="#E3E0D9" FontSize="12.5"
+                                                                               TextWrapping="Wrap" VerticalAlignment="Center" />
+                                                                </StackPanel>
+                                                            </DockPanel>
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+                                            </StackPanel>
+                                        </Border>
+
+                                        <!-- Matched / Missing Breakdown -->
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="8" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+
+                                            <Border Grid.Column="0" Background="#17171A" BorderBrush="#2A292D" BorderThickness="1" CornerRadius="4" Padding="10,8">
+                                                <StackPanel>
+                                                    <TextBlock Text="{loc:LocExtension rsSnapshotMatchedHeader}" Foreground="{StaticResource UiStatusSuccess}" FontSize="12" FontWeight="SemiBold" />
+                                                    <ItemsControl x:Name="DetailMatchedList" Margin="0,4,0,0">
+                                                        <ItemsControl.ItemTemplate>
+                                                            <DataTemplate>
+                                                                <TextBlock Text="{Binding}" Foreground="#DEDAD2" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0" />
+                                                            </DataTemplate>
+                                                        </ItemsControl.ItemTemplate>
+                                                    </ItemsControl>
+                                                </StackPanel>
+                                            </Border>
+
+                                            <Border Grid.Column="2" Background="#17171A" BorderBrush="#2A292D" BorderThickness="1" CornerRadius="4" Padding="10,8">
+                                                <StackPanel>
+                                                    <TextBlock Text="{loc:LocExtension rsSnapshotMissingHeader}" Foreground="{StaticResource UiError}" FontSize="12" FontWeight="SemiBold" />
+                                                    <ItemsControl x:Name="DetailMissingList" Margin="0,4,0,0">
+                                                        <ItemsControl.ItemTemplate>
+                                                            <DataTemplate>
+                                                                <TextBlock Text="{Binding}" Foreground="#DEDAD2" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0" />
+                                                            </DataTemplate>
+                                                        </ItemsControl.ItemTemplate>
+                                                    </ItemsControl>
+                                                </StackPanel>
+                                            </Border>
+                                        </Grid>
+
+                                        <Border x:Name="DisposableSection" Background="#17171A" BorderBrush="#2A292D" BorderThickness="1" CornerRadius="4" Padding="10,8" Margin="0,8,0,0">
+                                            <StackPanel>
+                                                <TextBlock Text="{loc:LocExtension rsSnapshotDisposableHeader}" Foreground="#8E8982" FontSize="12" FontWeight="SemiBold" />
+                                                <ItemsControl x:Name="DetailDisposableList" Margin="0,4,0,0">
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate>
+                                                            <TextBlock Text="{Binding}" Foreground="#9A948C" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0" />
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+                                            </StackPanel>
+                                        </Border>
+
+                                        <TextBlock x:Name="ActionFeedbackText" Foreground="{StaticResource UiStatusSuccess}" FontSize="12" Margin="0,8,0,0" Visibility="Collapsed" />
+                                    </StackPanel>
+                                </ScrollViewer>
+                            </DockPanel>
+                        </Border>
+                    </Grid>
                 </DockPanel>
-            </Border>
-        </Grid>
+            </TabItem>
+            <TabItem x:Name="CharmsTab" Header="护身符" Tag="{x:Static iconPacks:PackIconMaterialKind.DiamondStone}" ContentTemplate="{StaticResource BuildComparison}"/>
+            <TabItem x:Name="SkillsTab" Header="技能" Tag="{x:Static iconPacks:PackIconMaterialKind.Flash}" ContentTemplate="{StaticResource BuildComparison}"/>
+            <TabItem x:Name="ParagonTab" Header="巅峰与雕文" Tag="{x:Static iconPacks:PackIconMaterialKind.CompassRose}" ContentTemplate="{StaticResource BuildComparison}"/>
+            <TabItem x:Name="PlansTab" Header="战争计划" Tag="{x:Static iconPacks:PackIconMaterialKind.FlagCheckered}" ContentTemplate="{StaticResource BuildComparison}"/>
+        </TabControl>
     </DockPanel>
 </mah:MetroWindow>

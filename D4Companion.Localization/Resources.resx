@@ -1703,7 +1703,7 @@
     <value>Priority Boss Target Farm</value>
   </data>
   <data name="rsSnapshotSlotsHeader" xml:space="preserve">
-    <value>Equipped Slots (Sorted by Upgrade Priority)</value>
+    <value>Equipment</value>
   </data>
   <data name="rsSnapshotActionHeader" xml:space="preserve">
     <value>Recommended Upgrade Action</value>
@@ -1814,7 +1814,7 @@
     <value>OCR Engine</value>
   </data>
   <data name="rsSettingsOcrEngineHelp" xml:space="preserve">
-    <value>Choose the local offline OCR engine: Tesseract 5 (default, battle-tested), Windows Native OCR (fast, zero footprint), or PaddleOCR v5 ONNX (highest Chinese game font accuracy). Automatically falls back to Tesseract if unavailable.</value>
+    <value>Choose the local offline OCR engine: Tesseract 5 (default, battle-tested) or RapidOCRLite · PP-OCRv6 (native C++ engine, fast &amp; accurate for Chinese tooltips). Automatically falls back to Tesseract if unavailable.</value>
   </data>
   <data name="rsSettingsWorldEventReminders" xml:space="preserve">
     <value>World Event Desktop Reminders</value>

@@ -29,6 +29,24 @@ namespace D4Companion.Tests
         }
 
         [Test]
+        public void OldSnapshotSupportsManualSectionsAcrossPresetChangesAndClear()
+        {
+            string path = Path.Combine(_tempDir, "legacy.json");
+            File.WriteAllText(path, """{"Slots":{"helm":{"SlotKey":"helm"}}}""");
+            using var service = new CharacterSnapshotService(null, path);
+            Assert.That(service.GetSnapshotCopy().ManualSections, Is.EqualTo(new BuildSections()));
+            var actual = new BuildSections("印记", "技能", "雕文", "深坑 3 点");
+            service.SetManualSections(actual);
+            service.SetTargetPreset("其他方案");
+            service.Load();
+            Assert.That(service.GetSnapshotCopy().ManualSections, Is.EqualTo(actual));
+            Assert.That(service.GetSnapshotCopy().Slots, Contains.Key("helm"));
+            service.Clear();
+            service.Load();
+            Assert.That(service.GetSnapshotCopy().ManualSections, Is.EqualTo(new BuildSections()));
+        }
+
+        [Test]
         public void SnapshotMessageRequiresEquippedHeaderAndRetainsPartialStatus()
         {
             using var svc = new CharacterSnapshotService(null, Path.Combine(_tempDir, "equipped.json"));
@@ -51,6 +69,9 @@ namespace D4Companion.Tests
             var stored = svc.GetSnapshotCopy().Slots[ItemTypeConstants.Pants];
             Assert.That(stored.IsPartial, Is.True);
             Assert.That(stored.Affixes[0].Value, Is.EqualTo(504));
+            Assert.That(ScreenProcessHandler.HasEquippedBadge("己装备"), Is.True);
+            Assert.That(ScreenProcessHandler.HasEquippedBadge("己装备时失去属性"), Is.False);
+            Assert.That(ScreenProcessHandler.HasEquippedHeader("己装备"), Is.False);
             Assert.That(ScreenProcessHandler.HasEquippedHeader("装备时失去属性"), Is.False);
         }
 
@@ -232,6 +253,57 @@ namespace D4Companion.Tests
             // Empty snapshot must report 0% readiness
             var emptyReport = CharacterUpgradeDiagnostics.Analyze(new CharacterSnapshot(), preset, null, isChinese: true);
             Assert.That(emptyReport.OverallReadinessPercent, Is.EqualTo(0));
+        }
+
+        [Test]
+        public void SnapshotService_SupportsMultiProfiles_SlotLock_RingSwap_AndManualAffixEdit()
+        {
+            string basePath = Path.Combine(_tempDir, "CharacterSnapshot.json");
+            using var svc = new CharacterSnapshotService(null, basePath);
+
+            // Default profile
+            Assert.That(svc.ActiveProfileName, Is.EqualTo(CharacterSnapshotService.DefaultProfileName));
+            svc.UpsertSlot(new EquippedItemSnapshot
+            {
+                SlotKey = "helm",
+                ItemType = "helm",
+                ItemPower = 800,
+                Affixes = [new() { Id = "int", DisplayName = "智力", Value = 60, IsLowConfidence = true }]
+            });
+            Assert.That(svc.UpdateAffixValue("helm", 0, 95), Is.True);
+            Assert.That(svc.GetSnapshotCopy().Slots["helm"].Affixes[0].Value, Is.EqualTo(95));
+            Assert.That(svc.GetSnapshotCopy().Slots["helm"].Affixes[0].IsLowConfidence, Is.False);
+
+            // Lock helm -> OCR capture must not overwrite it
+            Assert.That(svc.ToggleSlotLock("helm"), Is.True);
+            var lockedOverwrite = svc.TryCaptureFromTooltip(new ItemTooltipDescriptor
+            {
+                ItemType = ItemTypeConstants.Helm,
+                ItemPower = 750,
+                IsEquipped = true,
+                OcrResultAffixes = [new() { OcrResult = new() { AffixId = "life", TextClean = "生命上限", TextValue = 500 } }]
+            });
+            Assert.That(lockedOverwrite, Is.Null);
+            Assert.That(svc.GetSnapshotCopy().Slots["helm"].ItemPower, Is.EqualTo(800));
+
+            // Ring swap
+            svc.UpsertSlot(new EquippedItemSnapshot { SlotKey = "ring1", ItemType = "ring", ItemPower = 810 });
+            svc.UpsertSlot(new EquippedItemSnapshot { SlotKey = "ring2", ItemType = "ring", ItemPower = 790 });
+            Assert.That(svc.SwapRingSlots(), Is.True);
+            Assert.That(svc.GetSnapshotCopy().Slots["ring1"].ItemPower, Is.EqualTo(790));
+            Assert.That(svc.GetSnapshotCopy().Slots["ring2"].ItemPower, Is.EqualTo(810));
+
+            // Create & switch multi-character profile cleanly isolated from default
+            string alt = svc.CreateProfile("S16 跳跳狼");
+            Assert.That(svc.ActiveProfileName, Is.EqualTo(alt));
+            Assert.That(svc.GetSnapshotCopy().Slots, Is.Empty);
+            Assert.That(svc.ListProfiles(), Contains.Item(alt));
+
+            svc.SwitchProfile(CharacterSnapshotService.DefaultProfileName);
+            Assert.That(svc.GetSnapshotCopy().Slots["helm"].ItemPower, Is.EqualTo(800));
+
+            Assert.That(svc.DeleteProfile(alt), Is.True);
+            Assert.That(svc.ListProfiles(), Does.Not.Contain(alt));
         }
     }
 }

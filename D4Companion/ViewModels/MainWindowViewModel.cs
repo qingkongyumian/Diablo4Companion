@@ -69,7 +69,7 @@ namespace D4Companion.ViewModels
             LaunchKofiCommand = new RelayCommand(LaunchKofiExecute);
             OpenLootGuideCommand = new RelayCommand(OpenLootGuide);
             OpenLootChecklistCommand = new RelayCommand(() => ShowLootWindow().ShowChecklist());
-            OpenQuickHudCommand = new RelayCommand(ToggleQuickHud);
+            OpenQuickHudCommand = new RelayCommand(() => ToggleQuickHud());
             NotifyIconDoubleClickCommand = new RelayCommand(NotifyIconDoubleClickExecute);
             NotifyIconOpenCommand = new RelayCommand(NotifyIconOpenExecute);
             NotifyIconExitCommand = new RelayCommand(NotifyIconExitExecute);
@@ -333,7 +333,7 @@ namespace D4Companion.ViewModels
             ToggleQuickHud();
         }
 
-        public void ToggleQuickHud()
+        public void ToggleQuickHud(D4Companion.Entities.AffixPreset? target = null)
         {
             Application.Current?.Dispatcher?.Invoke(() =>
             {
@@ -347,7 +347,7 @@ namespace D4Companion.ViewModels
                     _quickHudWindow.Show();
                     _quickHudWindow.Activate();
                 }
-                else if (_quickHudWindow.IsVisible)
+                else if (_quickHudWindow.IsVisible && target == null)
                 {
                     _quickHudWindow.Hide();
                 }
@@ -357,6 +357,8 @@ namespace D4Companion.ViewModels
                     _quickHudWindow.Show();
                     _quickHudWindow.Activate();
                 }
+                if (target != null)
+                    _quickHudWindow.ShowAdvisor(target);
             });
         }
 

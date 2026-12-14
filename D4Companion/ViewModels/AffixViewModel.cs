@@ -82,6 +82,7 @@ namespace D4Companion.ViewModels
 
             // Init messages
             WeakReferenceMessenger.Default.Register<AffixPresetAddedMessage>(this, HandleAffixPresetAddedMessage);
+            WeakReferenceMessenger.Default.Register<AffixPresetChangedMessage>(this, HandleAffixPresetChangedMessage);
             WeakReferenceMessenger.Default.Register<AffixPresetRemovedMessage>(this, HandleAffixPresetRemovedMessage);
             WeakReferenceMessenger.Default.Register<ApplicationLoadedMessage>(this, HandleApplicationLoadedMessage);
             WeakReferenceMessenger.Default.Register<SelectedAffixesChangedMessage>(this, HandleSelectedAffixesChangedMessage);
@@ -674,17 +675,43 @@ namespace D4Companion.ViewModels
 
         private void HandleAffixPresetAddedMessage(object recipient, AffixPresetAddedMessage message)
         {
-            UpdateAffixPresets();
-
-            // Select added preset
-            var preset = _affixPresets.FirstOrDefault(preset => preset.Name.Equals(AffixPresetName));
-            if (preset != null)
+            Application.Current?.Dispatcher.Invoke(() =>
             {
-                SelectedAffixPreset = preset;
-            }
+                UpdateAffixPresets();
 
-            // Clear preset name
-            AffixPresetName = string.Empty;
+                string preferred = !string.IsNullOrWhiteSpace(AffixPresetName)
+                    ? AffixPresetName
+                    : _settingsManager.Settings.SelectedAffixPreset;
+
+                var preset = _affixPresets.FirstOrDefault(p => p.Name.Equals(preferred, StringComparison.OrdinalIgnoreCase))
+                    ?? _affixPresets.LastOrDefault();
+                if (preset != null)
+                {
+                    SelectedAffixPreset = preset;
+                }
+
+                AffixPresetName = string.Empty;
+            });
+        }
+
+        private void HandleAffixPresetChangedMessage(object recipient, AffixPresetChangedMessage message)
+        {
+            string? targetName = message.Value?.PresetName;
+            if (string.IsNullOrWhiteSpace(targetName))
+                return;
+
+            Application.Current?.Dispatcher.Invoke(() =>
+            {
+                UpdateAffixPresets();
+                if (_selectedAffixPreset != null && string.Equals(_selectedAffixPreset.Name, targetName, StringComparison.OrdinalIgnoreCase))
+                    return;
+
+                var match = _affixPresets.FirstOrDefault(p => string.Equals(p.Name, targetName, StringComparison.OrdinalIgnoreCase));
+                if (match != null)
+                {
+                    SelectedAffixPreset = match;
+                }
+            });
         }
 
         private void HandleAffixPresetRemovedMessage(object recipient, AffixPresetRemovedMessage message)

@@ -12,6 +12,7 @@ using System.ComponentModel;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Media;
 using System.Windows.Threading;
 
 namespace D4Companion.Views
@@ -32,6 +33,7 @@ namespace D4Companion.Views
             public string Difficulty { get; }
             public bool HasJumpAction { get; }
             public string JumpButtonLabel { get; }
+            public Brush AccentBrush { get; }
 
             public string DynamicBadge
             {
@@ -53,7 +55,8 @@ namespace D4Companion.Views
                 string dynamicBadge,
                 string difficulty,
                 bool hasJumpAction,
-                string jumpButtonLabel)
+                string jumpButtonLabel,
+                Brush accentBrush)
             {
                 Milestone = milestone;
                 Title = title;
@@ -62,6 +65,7 @@ namespace D4Companion.Views
                 Difficulty = difficulty;
                 HasJumpAction = hasJumpAction;
                 JumpButtonLabel = jumpButtonLabel;
+                AccentBrush = accentBrush;
             }
         }
         private sealed record MilestoneRow(
@@ -72,6 +76,16 @@ namespace D4Companion.Views
             string RoiTag,
             string Difficulty,
             string StageLabel);
+
+        private static readonly Brush TopRankAccentBrush = CreateAccentBrush("#D9B166");
+        private static readonly Brush SecondaryRankAccentBrush = CreateAccentBrush("#5A4A30");
+
+        private static Brush CreateAccentBrush(string hex)
+        {
+            var b = new SolidColorBrush((Color)ColorConverter.ConvertFromString(hex));
+            b.Freeze();
+            return b;
+        }
 
         private readonly SeasonGuideService? _guideService;
         private readonly CharacterSnapshotService? _snapshotService;
@@ -164,10 +178,10 @@ namespace D4Companion.Views
                 var filterOptions = new List<ChoiceOption>
                 {
                     new("all", _isChinese ? "全部阶段" : "All Stages"),
-                    new("leveling", _isChinese ? "1–60 开荒期" : "Lv 1–60"),
-                    new("torment1", _isChinese ? "折磨 I" : "Torment I"),
-                    new("torment2_3", _isChinese ? "折磨 II–III" : "Torment II–III"),
-                    new("torment4", _isChinese ? "折磨 IV" : "Torment IV")
+                    new("leveling", _isChinese ? "1–70 开荒期" : "Lv 1–70"),
+                    new("torment1", _isChinese ? "折磨 I–IV" : "Torment I–IV"),
+                    new("torment2_3", _isChinese ? "折磨 V–VIII" : "Torment V–VIII"),
+                    new("torment4", _isChinese ? "折磨 IX–XII" : "Torment IX–XII")
                 };
                 string? prevFilter = (MilestoneStageFilter.SelectedItem as ChoiceOption)?.Value;
                 MilestoneStageFilter.ItemsSource = filterOptions;
@@ -221,7 +235,7 @@ namespace D4Companion.Views
             _lastHelltideActive = stateNow.Helltide.IsActive;
             _lastWorldBossSoon = stateNow.WorldBoss.Remaining.TotalMinutes <= 15;
 
-            _currentTopCards = report.NextBestActions.Select(a =>
+            _currentTopCards = report.NextBestActions.Select((a, index) =>
             {
                 string jumpLabel = GetJumpLabel(a.Milestone.ActionTarget);
                 return new TopActionCard(
@@ -231,12 +245,15 @@ namespace D4Companion.Views
                     a.DynamicReasonBadge,
                     a.Milestone.GetDifficulty(_isChinese),
                     !string.IsNullOrEmpty(jumpLabel),
-                    jumpLabel);
+                    jumpLabel,
+                    index == 0 ? TopRankAccentBrush : SecondaryRankAccentBrush);
             }).ToList();
             TopActionsList.ItemsSource = _currentTopCards;
 
+            var topIds = new HashSet<string>(_currentTopCards.Select(c => c.Milestone.Id), StringComparer.OrdinalIgnoreCase);
             string stageFilter = (MilestoneStageFilter.SelectedItem as ChoiceOption)?.Value ?? "all";
             var rows = _guideService.Guide.Milestones
+                .Where(m => !topIds.Contains(m.Id))
                 .Where(m => stageFilter == "all" || string.Equals(m.Stage, stageFilter, StringComparison.OrdinalIgnoreCase))
                 .Select(m => new MilestoneRow(
                     m,

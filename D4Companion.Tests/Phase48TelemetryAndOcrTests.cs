@@ -68,16 +68,18 @@ namespace D4Companion.Tests
         }
 
         [Test]
-        public void PaddleOcrV5OnnxEngine_InitializesAndRecognizesRenderedChineseText()
+        public void RapidOcrLiteV6Engine_InitializesAndRecognizesRenderedChineseText()
         {
-            string modelPath = Path.Combine(AppContext.BaseDirectory, "Data", "OcrModels", "ch_PP-OCRv5_rec_mobile.onnx");
-            if (!File.Exists(modelPath))
+            string modelsDir = Path.Combine(AppContext.BaseDirectory, "Data", "OcrModels");
+            if (!File.Exists(Path.Combine(modelsDir, "PP-OCRv6_det_tiny.onnx")))
             {
-                modelPath = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "D4Companion", "Data", "OcrModels", "ch_PP-OCRv5_rec_mobile.onnx"));
+                modelsDir = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "D4Companion", "Data", "OcrModels"));
             }
-            Assert.That(File.Exists(modelPath), Is.True, $"Missing ONNX model at {modelPath}");
+            Assert.That(File.Exists(Path.Combine(modelsDir, "PP-OCRv6_det_tiny.onnx")), Is.True, $"Missing PP-OCRv6 det model under {modelsDir}");
+            Assert.That(File.Exists(Path.Combine(modelsDir, "PP-OCRv6_rec_tiny.onnx")), Is.True, $"Missing PP-OCRv6 rec model under {modelsDir}");
+            Assert.That(File.Exists(Path.Combine(modelsDir, "ppocrv6_tiny_dict.txt")), Is.True, $"Missing PP-OCRv6 dict under {modelsDir}");
 
-            using var engine = new PaddleOcrOnnxEngine(null, modelPath);
+            using var engine = new RapidOcrLiteEngine(null, modelsDir);
             Assert.That(engine.EnsureInitialized(), Is.True);
 
             using var bmp = new Bitmap(360, 48);
@@ -93,18 +95,22 @@ namespace D4Companion.Tests
             string text = engine.RecognizeText(bmp, preserveNewLines: false);
             Assert.That(text, Does.Contain("冷却"));
             Assert.That(text, Does.Contain("缩短"));
+            Assert.That(engine.RecognizeText(bmp, false), Is.EqualTo(text));
+            using (var graphics = Graphics.FromImage(bmp))
+                graphics.Clear(System.Drawing.Color.White);
+            Assert.That(engine.RecognizeText(bmp, false), Is.Not.EqualTo(text));
         }
 
         [TestCase("sigil", "不可阻挡怪物", "DungeonAffix_Minor_Monster_Unstoppable")]
         [TestCase("aspect", "你的带有冷却时间的爆焰技能每经过一秒冷却，造成的伤害提高20%。", "legendary_sorc_101_x2")]
         [TestCase("unique", "幸运一击：风暴技能最多有20%几率产生3点灵力。本身属于风暴类的技能现在也将被视作狼人技能。", "Helm_Unique_Druid_100")]
         [TestCase("rune", "你的仆从或同伴消灭一名敌人或死亡。", "Item_Rune_Condition_OnPetKillOrDie")]
-        public void PaddleReadsRenderedSimplifiedChineseAndMatchesItsDictionary(string category, string sample, string expectedId)
+        public void RapidOcrV6ReadsRenderedSimplifiedChineseAndMatchesItsDictionary(string category, string sample, string expectedId)
         {
             var settings = new SettingsManager { Settings = new SettingsD4
             {
                 SelectedAffixLanguage = "zhCN",
-                OcrEngineType = "PaddleOcrV5"
+                OcrEngineType = "RapidOcrV6"
             } };
             var ocr = new OcrHandler(Microsoft.Extensions.Logging.Abstractions.NullLogger<OcrHandler>.Instance, settings);
             using var image = new Bitmap(sample.Length * 21 + 32, 52);
@@ -125,6 +131,18 @@ namespace D4Companion.Tests
                 _ => ocr.ConvertToRune(text)
             };
             Assert.That(result.AffixId.Split(';'), Does.Contain(expectedId), text);
+        }
+
+        [Test]
+        public void LegacyOcrEngineConfigsMigrateToRapidOcrV6_WhileTesseractRemainsDefault()
+        {
+            Assert.That(OcrHandler.UseRapidOcr(new SettingsD4().OcrEngineType), Is.False);
+            Assert.That(OcrHandler.UseRapidOcr("Tesseract"), Is.False);
+            Assert.That(OcrHandler.UseRapidOcr("RapidOcrV6"), Is.True);
+            Assert.That(OcrHandler.UseRapidOcr("PaddleOcrV5"), Is.True);
+            Assert.That(OcrHandler.UseRapidOcr("PaddleOcrV6Tiny"), Is.True);
+            Assert.That(OcrHandler.UseRapidOcr("WindowsOcr"), Is.True);
+            Assert.That(OcrHandler.UseRapidOcr("HybridOcr"), Is.True);
         }
 
         [Test]
@@ -224,6 +242,7 @@ namespace D4Companion.Tests
             Assert.That(type.TypeId, Is.EqualTo("pants"));
             Assert.That(affix.AffixId, Does.Contain("Intelligence"));
             Assert.That(affix.TextValue, Is.EqualTo(63));
+            Assert.That(ocr.ConvertToAffix("+ 1 1 · 3 % 对冻结敌人的伤害").TextValue, Is.EqualTo(11.3));
             Assert.That(ocr.ConvertToAffix("+ 1 2 . 5 % 攻击速度").TextValue, Is.EqualTo(12.5));
             Assert.That(ocr.ConvertToAffix("+3,722 生命上限").TextValue, Is.EqualTo(3722));
             var multiplier = ocr.ConvertToAffix("× １ ８ . ５ ％ 火焰伤害增倍");

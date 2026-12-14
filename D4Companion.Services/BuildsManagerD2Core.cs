@@ -332,6 +332,7 @@ namespace D4Companion.Services
                 SourceSite = "D2Core",
                 SourceBuildId = d2CoreBuild.Id,
                 SourceVariantName = buildNameOriginal,
+                TargetSections = BuildSections.FromVariant(d2CoreBuildDataVariantJson),
                 BuildNotes = ReadBuildNotes(d2CoreBuild.Data, d2CoreBuildDataVariantJson),
                 LastSyncedAt = DateTimeOffset.UtcNow
             };

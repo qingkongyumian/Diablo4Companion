@@ -39,7 +39,12 @@ namespace D4Companion.Services
         Dictionary<string, Image<Gray, byte>> _imageListItemSocketLocations = new Dictionary<string, Image<Gray, byte>>();
         Dictionary<string, Image<Gray, byte>> _imageListItemSplitterLocations = new Dictionary<string, Image<Gray, byte>>();
         private readonly FramePublicationGate _publicationGate = new();
-        private readonly object _processingLock = new();
+        private sealed record Frame(Bitmap Bitmap, long Generation, Point Mouse, long Session) : IDisposable
+        {
+            public void Dispose() => Bitmap.Dispose();
+        }
+        private readonly LatestFrameWorker<Frame> _frames;
+        private long _currentCaptureSession;
         private long _processedGeneration = -1;
         private long _lastRecognitionLogAt;
         private string? _lastRecognitionStage;
@@ -48,7 +53,7 @@ namespace D4Companion.Services
         private string _previousItemRarity = string.Empty;
         private string _previousItemType = string.Empty;        
         private int _previousItemPower = 0;
-        private Task? _processTask = null;
+
         private bool _updateAvailableImages = false;
         private bool _updateBrightnessThreshold = false;
 
@@ -82,6 +87,14 @@ namespace D4Companion.Services
             _systemPresetManager = systemPresetManager;
             _tradeItemManager = tradeItemManager;
             _characterSnapshot = characterSnapshot;
+            _frames = new LatestFrameWorker<Frame>(frame =>
+            {
+                if (!_publicationGate.TryGetGeneration(out var current) || frame.Generation != current) return;
+                _currentCaptureSession = frame.Session;
+                ProcessScreen(frame.Bitmap, current, frame.Mouse);
+                if (_settingsManager.Settings.OverlayUpdateDelay > 0)
+                    Thread.Sleep(_settingsManager.Settings.OverlayUpdateDelay);
+            }, ex => _logger.LogError(ex, "Frame processing failed"));
 
             // Init messages
             WeakReferenceMessenger.Default.Register<AffixLanguageChangedMessage>(this, HandleAffixLanguageChangedMessage);
@@ -119,7 +132,11 @@ namespace D4Companion.Services
         public bool IsEnabled
         {
             get => _publicationGate.IsEnabled;
-            set => _publicationGate.SetEnabled(value, PublishEmptyTooltip);
+            set
+            {
+                _publicationGate.SetEnabled(value, PublishEmptyTooltip);
+                if (!value) _frames.Clear();
+            }
         }
 
         #endregion
@@ -162,6 +179,7 @@ namespace D4Companion.Services
             {
                 _invalidateFrameCache = true;
                 _publicationGate.Invalidate(PublishEmptyTooltip);
+                _frames.Clear();
                 return;
             }
 
@@ -171,23 +189,9 @@ namespace D4Companion.Services
                 return;
             }
 
-            lock (_processingLock)
-            {
-                if (_processTask is { IsCompleted: false })
-                {
-                    frame.Dispose();
-                    return;
-                }
-
-                Point mousePosition;
-                lock (_mouseLock) mousePosition = new Point(_mouseCoordsX, _mouseCoordsY);
-                _processTask = Task.Run(() =>
-                {
-                    try { ProcessScreen(frame, generation, mousePosition); }
-                    finally { frame.Dispose(); }
-                    Thread.Sleep(_settingsManager.Settings.OverlayUpdateDelay);
-                });
-            }
+            Point mouse;
+            lock (_mouseLock) mouse = new Point(_mouseCoordsX, _mouseCoordsY);
+            _frames.Post(new(frame, generation, mouse, _characterSnapshot?.CaptureSession ?? 0));
         }
 
         private static void PublishEmptyTooltip()
@@ -198,10 +202,22 @@ namespace D4Companion.Services
             }));
         }
 
+        private bool HasMoved(Point original)
+        {
+            lock (_mouseLock) return Math.Abs(original.X - _mouseCoordsX) + Math.Abs(original.Y - _mouseCoordsY) > 15;
+        }
+
         private void PublishTooltip(long generation, ItemTooltipDescriptor tooltip)
         {
             _publicationGate.TryPublish(generation, () =>
             {
+                // A completed scan can still belong to the previously hovered item. Save its
+                // verified snapshot but never paint it over a different slot.
+                if (_characterSnapshot != null && _currentCaptureSession != _characterSnapshot.CaptureSession)
+                {
+                    _invalidateFrameCache = true;
+                    return;
+                }
                 RecognitionDiagnostics.UpdateRecognizedItem(tooltip.ItemType, tooltip.TrackedAffixIndices.Count);
                 WeakReferenceMessenger.Default.Send(new TooltipDataReadyMessage(new TooltipDataReadyMessageParams
                 {
@@ -751,7 +767,17 @@ namespace D4Companion.Services
                 LogRecognition(currentScreen, mousePosition, currentScanRect, probe, tooltipFound, result, elapsedMs);
                 _lastProcessedMousePosition = mousePosition;
                 _lastCacheRefreshTimestamp = System.Diagnostics.Stopwatch.GetTimestamp();
-                PublishTooltip(generation, _currentTooltip);
+                if (!controllerMode && _characterSnapshot?.IsCapturing == true && HasMoved(mousePosition))
+                {
+                    _publicationGate.TryPublish(generation, () =>
+                    {
+                        if (_currentCaptureSession == _characterSnapshot.CaptureSession && _currentTooltip.IsEquipped)
+                            _characterSnapshot.TryCaptureFromTooltip(_currentTooltip);
+                        PublishEmptyTooltip();
+                    });
+                    _invalidateFrameCache = true;
+                }
+                else PublishTooltip(generation, _currentTooltip);
 
                 _logger.LogDebug($"{MethodBase.GetCurrentMethod()?.Name}: Tooltip data ready:");
                 _logger.LogDebug($"{MethodBase.GetCurrentMethod()?.Name}:    Item type: {_currentTooltip.ItemType}");
@@ -844,59 +870,6 @@ namespace D4Companion.Services
             int scanPosX = scanRect.X;
             int scanPosY = scanRect.Y;
             using var currentScreenSource = currentScreenBitmap.ToImage<Bgr, byte>();
-            using var currentScreen = controllerMode ? currentScreenSource.Clone() : currentScreenSource.Copy(scanRect);
-
-            // Handle window resize issues
-            if (currentScreen.Width == 1) return false;
-
-            // Convert the image to grayscale
-            using var currentScreenFilter = currentScreen.Convert<Gray, byte>();
-
-            // Filter Tooltip images
-            var tooltipImagesFiltered = controllerMode ?
-                _imageListItemTooltips.Keys.ToList().FindAll(t => (t.StartsWith("tooltip_gc_", StringComparison.OrdinalIgnoreCase) || t.StartsWith("tooltip_kb_", StringComparison.OrdinalIgnoreCase)) && _systemPresetManager.IsControllerActive(t)) :
-                _imageListItemTooltips.Keys.ToList().FindAll(t => t.StartsWith("tooltip_kb_", StringComparison.OrdinalIgnoreCase));
-
-            ConcurrentBag<(ItemTooltipDescriptor Tooltip, double Similarity, string Template)> itemTooltipBag = new();
-            Parallel.ForEach(tooltipImagesFiltered, itemTooltip =>
-            {
-                var (tooltip, similarity) = FindTooltip(currentScreenFilter, itemTooltip);
-                itemTooltipBag.Add((tooltip, similarity, itemTooltip));
-            });
-
-            // Sort results by similarity
-            var itemTooltips = itemTooltipBag.OrderBy(item => item.Similarity).ToList();
-            var best = itemTooltips.FirstOrDefault();
-            probe = (itemTooltips.Count, best.Template ?? string.Empty, best.Tooltip != null ? best.Similarity : 1.0);
-            RecognitionDiagnostics.UpdateTooltipProbe(probe.Error, probe.Template,
-                best.Tooltip != null && !best.Tooltip.Location.IsEmpty);
-
-            foreach (var match in itemTooltips)
-            {
-                var itemTooltip = match.Tooltip;
-                if (itemTooltip.Location.IsEmpty) continue;
-
-                _currentTooltip.Location = itemTooltip.Location;
-                _currentTooltip.OffsetX = controllerMode ? 0 : scanPosX;
-                _currentTooltip.OffsetY = controllerMode ? 0 : scanPosY;
-
-                if (IsDebugInfoEnabled)
-                {
-                    CvInvoke.Rectangle(currentScreen, itemTooltip.Location, new MCvScalar(0, 0, 255), 2);
-                }
-
-                // Skip foreach after the first valid tooltip is found.
-                break;
-            }
-
-            if (IsDebugInfoEnabled)
-            {
-                WeakReferenceMessenger.Default.Send(new ScreenProcessItemTooltipReadyMessage(new ScreenProcessItemTooltipReadyMessageParams
-                {
-                    ProcessedScreen = currentScreen.ToBitmap()
-                }));
-            }
-
             Rectangle location = Rectangle.Empty;
             if (_characterSnapshot?.IsCapturing == true)
             {
@@ -905,6 +878,65 @@ namespace D4Companion.Services
                 location = FindChineseTooltipByBorder(currentScreenSource, equippedScan, requireEquipped: true);
                 if (!location.IsEmpty)
                     _currentTooltip.OffsetX = _currentTooltip.OffsetY = 0;
+            }
+
+            // An equipped border match already includes a verified header. Skip the footer
+            // template sweep unless the debug view needs its annotated image.
+            if (location.IsEmpty || IsDebugInfoEnabled)
+            {
+                using var currentScreen = controllerMode ? currentScreenSource.Clone() : currentScreenSource.Copy(scanRect);
+
+                // Handle window resize issues
+                if (currentScreen.Width == 1) return false;
+
+                // Convert the image to grayscale
+                using var currentScreenFilter = currentScreen.Convert<Gray, byte>();
+
+                // Filter Tooltip images
+                var tooltipImagesFiltered = controllerMode ?
+                    _imageListItemTooltips.Keys.ToList().FindAll(t => (t.StartsWith("tooltip_gc_", StringComparison.OrdinalIgnoreCase) || t.StartsWith("tooltip_kb_", StringComparison.OrdinalIgnoreCase)) && _systemPresetManager.IsControllerActive(t)) :
+                    _imageListItemTooltips.Keys.ToList().FindAll(t => t.StartsWith("tooltip_kb_", StringComparison.OrdinalIgnoreCase));
+
+                ConcurrentBag<(ItemTooltipDescriptor Tooltip, double Similarity, string Template)> itemTooltipBag = new();
+                Parallel.ForEach(tooltipImagesFiltered, itemTooltip =>
+                {
+                    var (tooltip, similarity) = FindTooltip(currentScreenFilter, itemTooltip);
+                    itemTooltipBag.Add((tooltip, similarity, itemTooltip));
+                });
+
+                // Sort results by similarity
+                var itemTooltips = itemTooltipBag.OrderBy(item => item.Similarity).ToList();
+                var best = itemTooltips.FirstOrDefault();
+                probe = (itemTooltips.Count, best.Template ?? string.Empty, best.Tooltip != null ? best.Similarity : 1.0);
+                RecognitionDiagnostics.UpdateTooltipProbe(probe.Error, probe.Template,
+                    best.Tooltip != null && !best.Tooltip.Location.IsEmpty);
+
+                foreach (var match in itemTooltips)
+                {
+                    var itemTooltip = match.Tooltip;
+                    if (itemTooltip.Location.IsEmpty) continue;
+
+                    if (!location.IsEmpty) break;
+                    _currentTooltip.Location = itemTooltip.Location;
+                    _currentTooltip.OffsetX = controllerMode ? 0 : scanPosX;
+                    _currentTooltip.OffsetY = controllerMode ? 0 : scanPosY;
+
+                    if (IsDebugInfoEnabled)
+                    {
+                        CvInvoke.Rectangle(currentScreen, itemTooltip.Location, new MCvScalar(0, 0, 255), 2);
+                    }
+
+                    // Skip foreach after the first valid tooltip is found.
+                    break;
+                }
+
+                if (IsDebugInfoEnabled)
+                {
+                    WeakReferenceMessenger.Default.Send(new ScreenProcessItemTooltipReadyMessage(new ScreenProcessItemTooltipReadyMessageParams
+                    {
+                        ProcessedScreen = currentScreen.ToBitmap()
+                    }));
+                }
             }
 
             if (location.IsEmpty && !_currentTooltip.Location.IsEmpty)
@@ -950,69 +982,127 @@ namespace D4Companion.Services
                 return Rectangle.Empty;
 
             // The title may be above the footer search area.
-            var search = new Rectangle(scanRect.X, 0, scanRect.Width, frame.Height);
+            var search = Rectangle.Intersect(new Rectangle(0, 0, frame.Width, frame.Height),
+                new Rectangle(scanRect.X, 0, scanRect.Width, frame.Height));
+            if (search.Width < 32 || search.Height < 32)
+                return Rectangle.Empty;
+
             using var gray = frame.Convert<Gray, byte>();
+            bool useRapidOcr = OcrHandler.UseRapidOcr(settings.OcrEngineType);
+
+            // Fast-path: re-verify the previous tooltip box first before running 4K Canny + Hough border detection.
+            var prev = _lastTooltipScreenRect;
+            if (!prev.IsEmpty
+                && prev.Width >= settings.TooltipWidth * 0.65
+                && prev.Height >= 160
+                && search.Contains(prev)
+                && TryVerifyChineseTooltipCandidate(frame, gray, prev, settings, requireEquipped, useRapidOcr))
+            {
+                _currentTooltip.PerformanceResults["BorderFastHit"] = 1;
+                return prev;
+            }
+
             var candidates = TooltipBorderSearch.Find(gray, search, settings.TooltipWidth);
             _logger.LogDebug("Chinese tooltip border candidates: {Count}", candidates.Count);
             foreach (var bounds in candidates)
             {
-                int margin = Math.Max(4, bounds.Width / 32);
-                int titleHeight = Math.Min(bounds.Height / 2, settings.TooltipMaxHeight);
-                if (titleHeight < 24 || bounds.Width <= margin * 2)
+                if (!prev.IsEmpty && Math.Abs(bounds.X - prev.X) < 12 && Math.Abs(bounds.Y - prev.Y) < 12
+                    && Math.Abs(bounds.Width - prev.Width) < 16)
                     continue;
 
-                var header = new Rectangle(bounds.X + margin, bounds.Y + margin,
-                    bounds.Width * 2 / 3, Math.Max(1, titleHeight - margin));
+                if (TryVerifyChineseTooltipCandidate(frame, gray, bounds, settings, requireEquipped, useRapidOcr))
+                {
+                    _currentTooltip.PerformanceResults["BorderFastHit"] = 0;
+                    return bounds;
+                }
+            }
+            return Rectangle.Empty;
+        }
+
+        private bool TryVerifyChineseTooltipCandidate(
+            Image<Bgr, byte> frame,
+            Image<Gray, byte> gray,
+            Rectangle bounds,
+            SettingsD4 settings,
+            bool requireEquipped,
+            bool useRapidOcr)
+        {
+            int margin = Math.Max(4, bounds.Width / 32);
+            int titleHeight = Math.Min(bounds.Height / 2, settings.TooltipMaxHeight);
+            if (titleHeight < 24 || bounds.Width <= margin * 2)
+                return false;
+
+            var header = new Rectangle(bounds.X + margin, bounds.Y + margin,
+                bounds.Width * 2 / 3, Math.Max(1, titleHeight - margin));
+            string text;
+            if (useRapidOcr)
+            {
+                using var colorCrop = frame.GetSubRect(header);
+                using var bitmap = colorCrop.ToBitmap();
+                text = _ocrHandler.ConvertToTextUpperTooltipSection(bitmap);
+            }
+            else
+            {
                 using var crop = gray.GetSubRect(header);
                 using var filtered = new Image<Gray, byte>(crop.Size);
                 CvInvoke.Threshold(crop, filtered, 0, 255, ThresholdType.BinaryInv | ThresholdType.Otsu);
                 using var bitmap = filtered.ToBitmap();
-                var text = _ocrHandler.ConvertToTextUpperTooltipSection(bitmap);
-                _logger.LogDebug("Chinese tooltip candidate {Bounds}: {Header}", bounds, text.Trim());
-                string[] lines = text.Split('\n');
-                int powerLine = Array.FindIndex(lines, line =>
-                {
-                    string compact = string.Concat(line.Where(c => !char.IsWhiteSpace(c))).Replace('強', '强');
-                    return compact.Contains("物品强度", StringComparison.Ordinal) ||
-                           compact.Contains("装备强度", StringComparison.Ordinal);
-                });
-                if (powerLine < 1)
-                    continue;
+                text = _ocrHandler.ConvertToTextUpperTooltipSection(bitmap);
+            }
+            _logger.LogDebug("Chinese tooltip candidate {Bounds}: {Header}", bounds, text.Trim());
+            string[] lines = text.Split('\n');
+            int powerLine = Array.FindIndex(lines, line =>
+            {
+                string compact = string.Concat(line.Where(c => !char.IsWhiteSpace(c))).Replace('強', '强');
+                return compact.Contains("物品强度", StringComparison.Ordinal) ||
+                       compact.Contains("装备强度", StringComparison.Ordinal);
+            });
+            if (powerLine < 1)
+                return false;
 
-                string powerText = lines[powerLine].Trim();
-                var type = _ocrHandler.ConvertToItemType(lines[powerLine - 1] + "\n" + powerText);
-                var power = _ocrHandler.ConvertToPower(powerText);
-                if (string.IsNullOrWhiteSpace(type.TypeId) || type.Similarity < Math.Max(80, settings.MinimalOcrMatchType) ||
-                    !int.TryParse(power.TextClean, out int itemPower))
-                    continue;
+            string powerText = lines[powerLine].Trim();
+            var type = _ocrHandler.ConvertToItemType(lines[powerLine - 1] + "\n" + powerText);
+            var power = _ocrHandler.ConvertToPower(powerText);
+            if (string.IsNullOrWhiteSpace(type.TypeId) || type.Similarity < Math.Max(80, settings.MinimalOcrMatchType) ||
+                !int.TryParse(power.TextClean, out int itemPower))
+                return false;
 
-                bool equipped = HasEquippedHeader(text);
-                if (!equipped && requireEquipped)
+            bool equipped = HasEquippedHeader(text);
+            if (!equipped && requireEquipped)
+            {
+                int bandHeight = Math.Max(12, bounds.Width / 8);
+                int bandTop = Math.Max(0, bounds.Y - bandHeight);
+                var badge = Rectangle.FromLTRB(bounds.X + bounds.Width / 6, bandTop,
+                    bounds.Right - bounds.Width / 6, bounds.Y + bandHeight / 4);
+                if (useRapidOcr && _ocrHandler is OcrHandler rapidBadgeOcr)
                 {
-                    int bandHeight = Math.Max(12, bounds.Width / 8);
-                    int bandTop = Math.Max(0, bounds.Y - bandHeight);
-                    var badge = Rectangle.FromLTRB(bounds.X + bounds.Width / 6, bandTop,
-                        bounds.Right - bounds.Width / 6, bounds.Y + bandHeight / 4);
+                    using var badgeColor = frame.GetSubRect(badge);
+                    using var badgeBitmap = badgeColor.ToBitmap();
+                    string badgeText = rapidBadgeOcr.RecognizeLineOnly(badgeBitmap);
+                    equipped = HasEquippedBadge(badgeText);
+                }
+                else
+                {
                     using var badgeImage = gray.GetSubRect(badge);
                     using var invertedBadge = badgeImage.Not();
                     using var badgeBitmap = invertedBadge.ToBitmap();
-                    equipped = HasEquippedHeader(_ocrHandler.ConvertToTextUpperTooltipSection(badgeBitmap));
+                    string badgeText = _ocrHandler.ConvertToTextUpperTooltipSection(badgeBitmap);
+                    equipped = HasEquippedBadge(badgeText);
                 }
-                if (requireEquipped && !equipped)
-                    continue;
-
-                _currentTooltip.IsEquipped = equipped;
-                _currentTooltip.Location = bounds;
-                _currentTooltip.ItemType = type.TypeId;
-                _currentTooltip.ItemRarity = type.Rarity;
-                _currentTooltip.ItemPower = itemPower;
-                _currentTooltip.OcrResultItemType = type;
-                _currentTooltip.OcrResultPower = power;
-                _logger.LogDebug("Chinese tooltip border verified at {Bounds} with item type {Type} and power {Power}",
-                    bounds, type.TypeId, itemPower);
-                return bounds;
             }
-            return Rectangle.Empty;
+            if (requireEquipped && !equipped)
+                return false;
+
+            _currentTooltip.IsEquipped = equipped;
+            _currentTooltip.Location = bounds;
+            _currentTooltip.ItemType = type.TypeId;
+            _currentTooltip.ItemRarity = type.Rarity;
+            _currentTooltip.ItemPower = itemPower;
+            _currentTooltip.OcrResultItemType = type;
+            _currentTooltip.OcrResultPower = power;
+            _logger.LogDebug("Chinese tooltip border verified at {Bounds} with item type {Type} and power {Power}",
+                bounds, type.TypeId, itemPower);
+            return true;
         }
 
         private (ItemTooltipDescriptor Tooltip, double Similarity) FindTooltip(Image<Gray, byte> currentScreen, string currentItemTooltip)
@@ -1108,6 +1198,10 @@ namespace D4Companion.Services
 
             return result;
         }        
+
+        // WinRT sometimes substitutes 己 for 已. Accept this only in the isolated badge crop.
+        internal static bool HasEquippedBadge(string text) =>
+            HasEquippedHeader(text) || text.Trim() == "己装备";
 
         internal static bool HasEquippedHeader(string text)
         {
@@ -1470,11 +1564,12 @@ namespace D4Companion.Services
             int right = gray.Width * 94 / 100;
             int top = gray.Height / 6;
             int bottom = gray.Height * 9 / 10;
-            using var body = gray.GetSubRect(Rectangle.FromLTRB(left, top, right, bottom));
+            var bodyRect = Rectangle.FromLTRB(left, top, right, bottom);
+            var source = gray.Data;
+            using var body = gray.GetSubRect(bodyRect);
             using var binary = new Image<Gray, byte>(body.Size);
             CvInvoke.Threshold(body, binary, 0, 255, ThresholdType.BinaryInv | ThresholdType.Otsu);
             var pixels = binary.Data;
-            var source = gray.Data;
             int minimumInk = Math.Max(3, body.Width / 80);
             int minimumLineHeight = Math.Max(6, gray.Width / 70);
             int maximumLineHeight = Math.Max(20, gray.Width / 9);
@@ -1483,8 +1578,10 @@ namespace D4Companion.Services
             int candidates = 0;
             int recognized = 0;
             int wideMarkerRows = 0;
+            bool useRapidOcr = OcrHandler.UseRapidOcr(_settingsManager.Settings.OcrEngineType);
 
-            for (int y = 0; y <= body.Height && candidates < 24; y++)
+            var projectedBands = new List<(int Top, int Height, bool HasMarker, bool HasWideIcon, Rectangle Crop)>();
+            for (int y = 0; y <= body.Height && projectedBands.Count < 32; y++)
             {
                 int ink = 0;
                 if (y < body.Height)
@@ -1511,45 +1608,181 @@ namespace D4Companion.Services
                 if (height < minimumLineHeight || height > maximumLineHeight)
                     continue;
 
-                // Keep template matches authoritative, including markers filtered out by user settings.
                 int markerTolerance = Math.Max(3, height / 4);
                 if (templateMarkers.Any(marker =>
                     marker.Top + marker.Height / 2 >= lineTop - markerTolerance &&
                     marker.Top + marker.Height / 2 <= lineTop + height + markerTolerance))
                     continue;
 
-                // Indented continuation lines and footer text have no marker in the left gutter.
                 int markerInk = 0;
                 for (int row = lineTop; row < lineTop + height; row++)
                 for (int x = gray.Width / 24; x < left; x++)
                     if (source[row, x, 0] >= 105)
                         markerInk++;
 
-                if (markerInk < Math.Max(4, height / 2))
-                    continue;
+                bool hasMarker = markerInk >= Math.Max(4, height / 2);
+                bool hasWideIcon = hasMarker && HasWideTooltipGutterIcon(source, lineTop, height);
+                int pad = Math.Max(useRapidOcr ? 5 : 3, height / 5);
+                var crop = Rectangle.FromLTRB(0, Math.Max(0, lineTop - top - pad),
+                    body.Width, Math.Min(body.Height, lineTop - top + height + pad));
+                projectedBands.Add((lineTop, height, hasMarker, hasWideIcon, crop));
+            }
 
-                if (HasWideTooltipGutterIcon(source, lineTop, height))
+            if (useRapidOcr && _ocrHandler is OcrHandler rapidHandler)
+            {
+                // Stitch surviving candidate rows (plus immediate non-gutter continuation rows for wrapped affixes)
+                // into one compact color image so RapidOCRLite runs a single batched DET+REC pass (zero gem/aspect overhead).
+                var stitchBands = new List<(int OrigTop, int OrigHeight, bool HasMarker, Rectangle Crop, int StitchedY)>();
+                int gap = 12;
+                int totalHeight = gap;
+                for (int i = 0; i < projectedBands.Count; i++)
+                {
+                    var band = projectedBands[i];
+                    if (!band.HasMarker)
+                        continue;
+
+                    if (band.HasWideIcon)
+                    {
+                        wideMarkerRows++;
+                        continue;
+                    }
+
+                    candidates++;
+                    stitchBands.Add((band.Top, band.Height, true, band.Crop, totalHeight));
+                    totalHeight += band.Crop.Height + gap;
+
+                    if (i + 1 < projectedBands.Count)
+                    {
+                        var next = projectedBands[i + 1];
+                        if (!next.HasMarker && next.Top - (band.Top + band.Height) <= Math.Max(12, band.Height))
+                        {
+                            stitchBands.Add((next.Top, next.Height, false, next.Crop, totalHeight));
+                            totalHeight += next.Crop.Height + gap;
+                        }
+                    }
+                }
+
+                if (stitchBands.Count > 0)
+                {
+                    using var colorBody = _currentScreenTooltip.GetSubRect(bodyRect);
+                    using var stitched = new Bitmap(bodyRect.Width, totalHeight, System.Drawing.Imaging.PixelFormat.Format24bppRgb);
+                    using (var g = Graphics.FromImage(stitched))
+                    {
+                        g.Clear(System.Drawing.Color.FromArgb(16, 15, 14));
+                        foreach (var sb in stitchBands)
+                        {
+                            using var sub = colorBody.GetSubRect(sb.Crop);
+                            using var rowBmp = sub.ToBitmap();
+                            g.DrawImageUnscaled(rowBmp, 0, sb.StitchedY);
+                        }
+                    }
+
+                    var detectedLines = rapidHandler.RecognizeLines(stitched);
+                    // Map each detected line back to the stitchBand it overlaps vertically
+                    var bandTexts = new string[stitchBands.Count];
+                    foreach (var box in detectedLines)
+                    {
+                        int boxCenterY = box.Bounds.Y + box.Bounds.Height / 2;
+                        for (int b = 0; b < stitchBands.Count; b++)
+                        {
+                            var sb = stitchBands[b];
+                            if (boxCenterY >= sb.StitchedY && boxCenterY <= sb.StitchedY + sb.Crop.Height)
+                            {
+                                bandTexts[b] = string.IsNullOrEmpty(bandTexts[b])
+                                    ? box.Text
+                                    : OcrTextNormalizer.NormalizeRawLine(bandTexts[b] + " " + box.Text);
+                                break;
+                            }
+                        }
+                    }
+
+                    for (int b = 0; b < stitchBands.Count; b++)
+                    {
+                        var sb = stitchBands[b];
+                        if (!sb.HasMarker)
+                            continue;
+
+                        string lineText = OcrTextNormalizer.NormalizeRawLine(bandTexts[b] ?? string.Empty);
+                        var ocr = ParseNumericAffix(lineText);
+                        int height = sb.OrigHeight;
+
+                        if (b + 1 < stitchBands.Count && !stitchBands[b + 1].HasMarker)
+                        {
+                            string nextText = OcrTextNormalizer.NormalizeRawLine(bandTexts[b + 1] ?? string.Empty);
+                            if (!string.IsNullOrWhiteSpace(nextText))
+                            {
+                                var combinedOcr = ParseNumericAffix(OcrTextNormalizer.NormalizeRawLine(lineText + nextText));
+                                if (combinedOcr != null && (ocr == null || combinedOcr.Similarity > ocr.Similarity))
+                                {
+                                    ocr = combinedOcr;
+                                    height = (stitchBands[b + 1].OrigTop + stitchBands[b + 1].OrigHeight) - sb.OrigTop;
+                                    b++;
+                                }
+                            }
+                        }
+
+                        if (ocr == null)
+                            continue;
+
+                        int index = tooltip.ItemAffixAreas.Count;
+                        recognized++;
+                        var bounds = new Rectangle(left, sb.OrigTop, bodyRect.Width, height);
+                        tooltip.HasUnclassifiedAffixes = true;
+                        tooltip.ItemAffixLocations.Add(new ItemAffixLocationDescriptor
+                        {
+                            Location = bounds, Name = "text-affix-unclassified"
+                        });
+                        tooltip.ItemAffixAreas.Add(new ItemAffixAreaDescriptor
+                        {
+                            Location = bounds, AffixValue = ocr.TextValue, OcrSimilarity = ocr.Similarity,
+                            AffixThresholdValue = _affixManager.GetAffixMinimalValue(ocr.AffixId)
+                        });
+                        tooltip.OcrResultAffixes.Add(new OcrResultDescriptor { AreaIndex = index, OcrResult = ocr });
+
+                        var affix = _affixManager.GetAffix(ocr.AffixId, AffixTypeConstants.Normal, tooltip.ItemType);
+                        if (affix.IsGreater || affix.IsTempered || affix.IsImplicit)
+                            affix = new ItemAffix { Id = ocr.AffixId, Type = tooltip.ItemType, Color = Colors.Red };
+                        if (preset?.ItemAffixes.Contains(affix) == true)
+                            tooltip.TrackedAffixIndices.Add(index);
+                        tooltip.ItemAffixes.Add(Tuple.Create(index, affix));
+                    }
+                }
+
+                tooltip.PerformanceResults["Affixes"] += (int)watch.ElapsedMilliseconds;
+                _logger.LogDebug("Chinese tooltip RapidOCR stitched rows: {Candidates} candidates, {Recognized} added beside {Markers} template markers, {WideMarkerRows} wide icon rows skipped",
+                    candidates, recognized, templateMarkers.Count, wideMarkerRows);
+                return;
+            }
+
+            var rows = new List<(int Top, int Height, Rectangle Crop)>();
+            foreach (var band in projectedBands)
+            {
+                if (!band.HasMarker)
+                    continue;
+                if (band.HasWideIcon)
                 {
                     wideMarkerRows++;
                     continue;
                 }
-
                 candidates++;
-                int pad = Math.Max(3, height / 5);
-                var crop = Rectangle.FromLTRB(0, Math.Max(0, lineTop - top - pad),
-                    body.Width, Math.Min(body.Height, lineTop - top + height + pad));
+                rows.Add((band.Top, band.Height, band.Crop));
+            }
+
+            // Recognize independent numeric rows concurrently using Tesseract engine pool.
+            var results = new OcrResultAffix?[rows.Count];
+            var options = new ParallelOptions { MaxDegreeOfParallelism = Environment.ProcessorCount >= 6 ? 4 : 2 };
+            Parallel.For(0, rows.Count, options, i =>
+            {
+                var crop = rows[i].Crop;
                 using var line = binary.GetSubRect(crop);
                 using var bitmap = line.ToBitmap();
-                var ocr = ReadNumericAffix(bitmap);
-                if (ocr == null && string.Equals(_settingsManager.Settings.OcrEngineType, "PaddleOcrV5", StringComparison.OrdinalIgnoreCase))
-                {
-                    // Global binarization can erase dim colored glyphs and thin punctuation.
-                    // Retry the same row with its original shades, inverted for the detector.
-                    using var original = body.GetSubRect(crop);
-                    using var inverted = original.Not();
-                    using var originalBitmap = inverted.ToBitmap();
-                    ocr = ReadNumericAffix(originalBitmap);
-                }
+                results[i] = ReadNumericAffix(bitmap);
+            });
+
+            for (int i = 0; i < rows.Count; i++)
+            {
+                var (lineTop, height, _) = rows[i];
+                var ocr = results[i];
                 if (ocr == null)
                     continue;
 
@@ -1623,6 +1856,11 @@ namespace D4Companion.Services
         private OcrResultAffix? ReadNumericAffix(Bitmap bitmap)
         {
             string raw = OcrTextNormalizer.NormalizeRawLine(_ocrHandler.ConvertToText(bitmap));
+            return ParseNumericAffix(raw);
+        }
+
+        private OcrResultAffix? ParseNumericAffix(string raw)
+        {
             if (!System.Text.RegularExpressions.Regex.IsMatch(raw, @"^(?:\+\s*[0-9]|[xX×]?\s*[0-9][0-9.,\s]*%)"))
                 return null;
 

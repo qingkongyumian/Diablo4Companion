@@ -19,6 +19,9 @@ namespace D4Companion.Views
         private BossPartyTrackerWindow? _partyTrackerWindow;
         private ParagonOverlayWindow? _paragonOverlayWindow;
         private RunewordCraftWindow? _runewordCraftWindow;
+        private CharacterSnapshotWindow? _snapshotWindow;
+        private EnchantPoolWindow? _enchantPoolWindow;
+        private FarmingTelemetryWindow? _telemetryWindow;
 
         public MainWindow()
         {
@@ -63,10 +66,65 @@ namespace D4Companion.Views
             }
         }
 
+        public void NavigateToBuildStudio()
+        {
+            MainSections.SelectedItem = BuildStudioSection;
+            BuildStudioSection.Focus();
+        }
+
+        public void NavigateToAffixWorkbench()
+        {
+            MainSections.SelectedItem = AffixWorkbenchSection;
+            AffixWorkbenchSection.Focus();
+        }
+
         private void OpenSettings(object sender, RoutedEventArgs args)
         {
             MainSections.SelectedItem = SettingsSection;
             SettingsSection.Focus();
+        }
+
+        public void OpenCharacterSnapshot(object? sender = null, RoutedEventArgs? args = null)
+        {
+            ShowOwnedWindow(ref _snapshotWindow, () => new CharacterSnapshotWindow(
+                App.Current.Services.GetRequiredService<CharacterSnapshotService>(),
+                App.Current.Services.GetRequiredService<IAffixManager>(),
+                App.Current.Services.GetRequiredService<ISettingsManager>()));
+        }
+
+        private void OpenEnchantPool(object? sender = null, RoutedEventArgs? args = null)
+        {
+            ShowOwnedWindow(ref _enchantPoolWindow, () => new EnchantPoolWindow(
+                App.Current.Services.GetRequiredService<IAffixManager>()));
+        }
+
+        private void OpenFarmingTelemetry(object? sender = null, RoutedEventArgs? args = null)
+        {
+            ShowOwnedWindow(ref _telemetryWindow, () => new FarmingTelemetryWindow(
+                App.Current.Services.GetRequiredService<FarmingTelemetryService>(),
+                App.Current.Services.GetRequiredService<PerformanceMonitorService>(),
+                App.Current.Services.GetRequiredService<OcrFeedbackRecorder>(),
+                App.Current.Services.GetRequiredService<ISettingsManager>()));
+        }
+
+        private void ShowOwnedWindow<T>(ref T? windowField, Func<T> factory) where T : Window
+        {
+            if (windowField == null || !windowField.IsLoaded)
+            {
+                var created = factory();
+                created.Owner = this;
+                windowField = created;
+                // Clear reference only if the field still points to this instance.
+                created.Closed += (_, _) => _snapshotWindow = ReferenceEquals(_snapshotWindow, created) ? null : _snapshotWindow;
+                created.Closed += (_, _) => _enchantPoolWindow = ReferenceEquals(_enchantPoolWindow, created) ? null : _enchantPoolWindow;
+                created.Closed += (_, _) => _telemetryWindow = ReferenceEquals(_telemetryWindow, created) ? null : _telemetryWindow;
+                created.Show();
+                return;
+            }
+
+            if (windowField.WindowState == WindowState.Minimized)
+                windowField.WindowState = WindowState.Normal;
+            windowField.Activate();
         }
 
         public void OpenItemComparison(object? sender = null, RoutedEventArgs? args = null)

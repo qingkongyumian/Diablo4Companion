@@ -56,34 +56,54 @@
     </UserControl.Resources>
 
     <DockPanel>
-        <!-- Compact Diablo IV x Battle.net Header -->
-        <Border DockPanel.Dock="Top" Margin="0,0,0,10" Padding="14,10" CornerRadius="3"
-                Background="{StaticResource UiCard}" BorderBrush="{StaticResource UiPanelEdge}" BorderThickness="1">
-            <DockPanel LastChildFill="True">
-                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                    <Border x:Name="ImportToast" Visibility="Collapsed" Margin="0,0,8,0" Padding="10,4" CornerRadius="3"
-                            Background="#172B22" BorderBrush="#4EA874" BorderThickness="1">
-                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                            <iconPacks:PackIconMaterial Kind="CheckCircleOutline" Width="14" Height="14"
-                                                        Foreground="{StaticResource UiStatusSuccess}" Margin="0,0,6,0" VerticalAlignment="Center" />
-                            <TextBlock x:Name="ImportToastText" Foreground="{StaticResource UiInk}" FontSize="12" VerticalAlignment="Center" />
-                        </StackPanel>
-                    </Border>
-                    <Border Style="{StaticResource UiStatusBadge}" Padding="8,4" Margin="0,0,8,0" VerticalAlignment="Center">
-                        <TextBlock x:Name="DataVersionBadge" Foreground="{StaticResource UiMuted}" FontSize="11.5" />
-                    </Border>
-                    <Button x:Name="CloudSyncButton" Click="SyncRemoteDataClick" Style="{StaticResource UiIconButton}"
-                            MinHeight="29" Padding="10,4"
-                            Content="{loc:LocExtension rsCloudSyncButton}"
-                            Tag="{x:Static iconPacks:PackIconMaterialKind.CloudSyncOutline}"
-                            ToolTip="{loc:LocExtension rsCloudSyncTooltip}"
-                            AutomationProperties.Name="{loc:LocExtension rsCloudSyncButton}" />
-                </StackPanel>
-                <StackPanel VerticalAlignment="Center">
-                    <TextBlock Text="{loc:LocExtension rsCapBuildsHub}" Style="{StaticResource UiHeading}" FontSize="20" />
-                    <TextBlock Text="{loc:LocExtension rsBuildsHubSubtitle}" Foreground="{StaticResource UiMuted}" FontSize="12" Margin="0,2,0,0" />
-                </StackPanel>
-            </DockPanel>
+        <!-- Compact Diablo IV x Battle.net Header + Active Preset Switcher -->
+        <Border DockPanel.Dock="Top" Margin="0,0,0,10" Padding="14,10" CornerRadius="6"
+                Background="#141416" BorderBrush="#2C2C2E" BorderThickness="1">
+            <StackPanel>
+                <DockPanel LastChildFill="True">
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Border x:Name="ImportToast" Visibility="Collapsed" Margin="0,0,8,0" Padding="10,4" CornerRadius="3"
+                                Background="#172B22" BorderBrush="#4EA874" BorderThickness="1">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <iconPacks:PackIconMaterial Kind="CheckCircleOutline" Width="14" Height="14"
+                                                            Foreground="{StaticResource UiStatusSuccess}" Margin="0,0,6,0" VerticalAlignment="Center" />
+                                <TextBlock x:Name="ImportToastText" Foreground="{StaticResource UiInk}" FontSize="12" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Border>
+                        <Border Style="{StaticResource UiStatusBadge}" Padding="8,4" Margin="0,0,8,0" VerticalAlignment="Center">
+                            <TextBlock x:Name="DataVersionBadge" Foreground="{StaticResource UiMuted}" FontSize="11.5" />
+                        </Border>
+                        <Button x:Name="CloudSyncButton" Click="SyncRemoteDataClick" Style="{StaticResource UiIconButton}"
+                                MinHeight="29" Padding="10,4"
+                                Content="{loc:LocExtension rsCloudSyncButton}"
+                                Tag="{x:Static iconPacks:PackIconMaterialKind.CloudSyncOutline}"
+                                ToolTip="{loc:LocExtension rsCloudSyncTooltip}"
+                                AutomationProperties.Name="{loc:LocExtension rsCloudSyncButton}" />
+                    </StackPanel>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="{loc:LocExtension rsCapBuildsHub}" Style="{StaticResource UiHeading}" FontSize="20" />
+                        <TextBlock Text="{loc:LocExtension rsBuildsHubSubtitle}" Foreground="{StaticResource UiMuted}" FontSize="12" Margin="0,2,0,0" />
+                    </StackPanel>
+                </DockPanel>
+
+                <!-- Active Build Preset Switcher & Quick Navigation -->
+                <Border Margin="0,8,0,0" Padding="0,8,0,0" BorderBrush="#26252A" BorderThickness="0,1,0,0">
+                    <WrapPanel VerticalAlignment="Center">
+                        <TextBlock Text="当前启用构筑" Foreground="#9A948C" FontSize="12" VerticalAlignment="Center" Margin="0,0,8,2" />
+                        <ComboBox x:Name="ActivePresetCombo" Width="220" MinHeight="28" DisplayMemberPath="Name"
+                                  Margin="0,0,8,2" SelectionChanged="ActivePresetSelectionChanged"
+                                  AutomationProperties.Name="当前启用构筑" />
+                        <Button Click="OpenActiveSnapshotClick" Style="{StaticResource UiPrimaryButton}"
+                                MinHeight="28" Padding="10,3" Margin="0,0,6,2"
+                                Content="查看配装" ToolTip="在暗黑核纸娃娃窗口查看或对比当前启用构筑"
+                                Tag="{x:Static iconPacks:PackIconMaterialKind.ShieldAccountOutline}" />
+                        <Button Click="OpenWorkbenchClick" Style="{StaticResource UiIconButton}"
+                                MinHeight="28" Padding="10,3" Margin="0,0,0,2"
+                                Content="去工作台" ToolTip="切回词缀工作台查看或编辑追踪词缀与威能"
+                                Tag="{x:Static iconPacks:PackIconMaterialKind.WrenchOutline}" />
+                    </WrapPanel>
+                </Border>
+            </StackPanel>
         </Border>
 
         <TabControl x:Name="HubTabs" Style="{StaticResource UiNavigationTabs}" SelectionChanged="HubTabsSelectionChanged">
@@ -374,7 +394,7 @@
                         </Border>
 
                         <!-- Downloaded Variants Quick-Add Drawer (appears after WebView2 auto-download completes) -->
-                        <Border x:Name="DownloadedVariantsDrawer" DockPanel.Dock="Top" Margin="10,0,10,8" Padding="10,8" CornerRadius="3"
+                        <Border x:Name="DownloadedVariantsDrawer" DockPanel.Dock="Top" Margin="10,0,10,8" Padding="10,8" CornerRadius="4"
                                 Background="{StaticResource UiDialogSurface}" BorderBrush="{StaticResource UiFocus}" BorderThickness="1"
                                 Visibility="Collapsed">
                             <DockPanel>
@@ -383,8 +403,31 @@
                                     <iconPacks:PackIconMaterial Kind="Close" Width="13" Height="13" />
                                 </Button>
                                 <StackPanel>
-                                    <TextBlock x:Name="VariantsDrawerTitle" Foreground="{StaticResource UiInk}" FontWeight="SemiBold" FontSize="13" Margin="0,0,0,6" />
+                                    <DockPanel Margin="0,0,0,6">
+                                        <Button x:Name="ImportAllAndViewButton" DockPanel.Dock="Right" Click="ImportAllAndViewClick"
+                                                Style="{StaticResource UiPrimaryButton}" MinHeight="24" Padding="10,2" Margin="8,0,0,0"
+                                                Content="导入当前并进入「我的构筑」"
+                                                Tag="{x:Static iconPacks:PackIconMaterialKind.ArrowRightBold}" />
+                                        <TextBlock x:Name="VariantsDrawerTitle" Foreground="{StaticResource UiInk}" FontWeight="SemiBold" FontSize="13" VerticalAlignment="Center" />
+                                    </DockPanel>
                                     <WrapPanel x:Name="VariantsWrapPanel" />
+                                    <Border x:Name="VariantImportedBar" Visibility="Collapsed" Margin="0,4,0,0" Padding="10,6" CornerRadius="4"
+                                            Background="#14231B" BorderBrush="#4EA874" BorderThickness="1">
+                                        <DockPanel>
+                                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="8,0,0,0">
+                                                <Button Click="OpenActiveSnapshotClick" Style="{StaticResource UiPrimaryButton}"
+                                                        MinHeight="24" Padding="9,2" Margin="0,0,6,0"
+                                                        Content="进入「我的构筑」"
+                                                        Tag="{x:Static iconPacks:PackIconMaterialKind.ShieldAccountOutline}" />
+                                                <Button Click="OpenWorkbenchClick" Style="{StaticResource UiIconButton}"
+                                                        MinHeight="24" Padding="9,2"
+                                                        Content="去词缀工作台"
+                                                        Tag="{x:Static iconPacks:PackIconMaterialKind.WrenchOutline}" />
+                                            </StackPanel>
+                                            <TextBlock x:Name="VariantImportedText" Foreground="#CFEFD9" FontSize="12" FontWeight="SemiBold"
+                                                       VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                        </DockPanel>
+                                    </Border>
                                 </StackPanel>
                             </DockPanel>
                         </Border>
@@ -401,6 +444,100 @@
                                                Foreground="{StaticResource UiMuted}" FontSize="13" TextAlignment="Center" TextWrapping="Wrap" MaxWidth="460" />
                                 </StackPanel>
                             </Border>
+                        </Grid>
+                    </DockPanel>
+                </Border>
+            </TabItem>
+
+            <!-- Sub-Tab 3: Imported Presets Manager -->
+            <TabItem x:Name="ImportedPresetsTab" Header="已导入方案" Style="{StaticResource UiNavigationTab}"
+                     Tag="{x:Static iconPacks:PackIconMaterialKind.FolderStarOutline}">
+                <Border Margin="0,10,0,0" Background="#141416" BorderBrush="#2C2C2E" BorderThickness="1" CornerRadius="6" Padding="12">
+                    <DockPanel>
+                        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,10">
+                            <TextBlock DockPanel.Dock="Right" Text="点击「启用」将设为游戏内识别与配装对照目标" Foreground="#8E8982"
+                                       FontSize="11.5" VerticalAlignment="Center" />
+                            <TextBlock Text="本机已保存的构筑方案" Style="{StaticResource UiHeading}" FontSize="15" VerticalAlignment="Center" />
+                        </DockPanel>
+
+                        <Grid>
+                            <ListBox x:Name="ImportedPresetsList" Background="Transparent" BorderThickness="0" Padding="0"
+                                     ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                                <ListBox.ItemContainerStyle>
+                                    <Style TargetType="ListBoxItem">
+                                        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                                        <Setter Property="Margin" Value="0,0,0,7" />
+                                        <Setter Property="Padding" Value="0" />
+                                        <Setter Property="Background" Value="Transparent" />
+                                        <Setter Property="Template">
+                                            <Setter.Value>
+                                                <ControlTemplate TargetType="ListBoxItem">
+                                                    <ContentPresenter />
+                                                </ControlTemplate>
+                                            </Setter.Value>
+                                        </Setter>
+                                    </Style>
+                                </ListBox.ItemContainerStyle>
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Background="#19181C" BorderBrush="#2E2C32" BorderThickness="1" CornerRadius="4">
+                                            <DockPanel>
+                                                <Border DockPanel.Dock="Left" Width="3" Background="{Binding AccentBrush}" CornerRadius="4,0,0,4" />
+                                                <DockPanel Margin="12,9" LastChildFill="True">
+                                                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="10,0,0,0">
+                                                        <Button Click="ActivatePresetRowClick" Tag="{Binding Preset}"
+                                                                Style="{StaticResource UiIconButton}" MinHeight="26" Padding="10,2" Margin="0,0,6,0"
+                                                                Content="启用"
+                                                                Visibility="{Binding CanActivate, Converter={StaticResource Visible}}" />
+                                                        <Button Click="ViewPresetSnapshotRowClick" Tag="{Binding Preset}"
+                                                                Style="{StaticResource UiPrimaryButton}" MinHeight="26" Padding="10,2" Margin="0,0,6,0"
+                                                                Content="查看配装" />
+                                                        <Button Click="OpenPresetWorkbenchRowClick" Tag="{Binding Preset}"
+                                                                Style="{StaticResource UiIconButton}" MinHeight="26" Padding="10,2" Margin="0,0,6,0"
+                                                                Content="去工作台" />
+                                                        <Button Click="DeletePresetRowClick" Tag="{Binding Preset}"
+                                                                Style="{StaticResource UiCompactActionButton}" Width="26" Height="26" MinHeight="0"
+                                                                ToolTip="删除此构筑方案">
+                                                            <iconPacks:PackIconMaterial Kind="TrashCanOutline" Width="12" Height="12" />
+                                                        </Button>
+                                                    </StackPanel>
+
+                                                    <StackPanel VerticalAlignment="Center">
+                                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                            <Border Background="#262014" BorderBrush="#BD9B4E" BorderThickness="1" CornerRadius="3"
+                                                                    Padding="6,1" Margin="0,0,8,0" VerticalAlignment="Center"
+                                                                    Visibility="{Binding IsActive, Converter={StaticResource Visible}}">
+                                                                <TextBlock Text="● 当前启用" Foreground="#FFCC33" FontSize="10.5" FontWeight="Bold" />
+                                                            </Border>
+                                                            <TextBlock Text="{Binding Name}" Foreground="#F2ECE1" FontSize="13.5" FontWeight="SemiBold"
+                                                                       VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                                            <Border Background="#222126" BorderBrush="#36333B" BorderThickness="1" CornerRadius="3"
+                                                                    Padding="6,1" Margin="8,0,0,0" VerticalAlignment="Center">
+                                                                <TextBlock Text="{Binding SourceLabel}" Foreground="#B9B2A7" FontSize="10.5" />
+                                                            </Border>
+                                                        </StackPanel>
+                                                        <TextBlock Text="{Binding StatsLine}" Foreground="#8E8982" FontSize="11.5" Margin="0,4,0,0" />
+                                                    </StackPanel>
+                                                </DockPanel>
+                                            </DockPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+
+                            <TextBlock Text="暂无已导入构筑，可在「热门配装精选」或「网站内嵌浏览」一键导入。"
+                                       Foreground="#8A847C" FontSize="12.5" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding HasItems, ElementName=ImportedPresetsList}" Value="False">
+                                                <Setter Property="Visibility" Value="Visible" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
                         </Grid>
                     </DockPanel>
                 </Border>

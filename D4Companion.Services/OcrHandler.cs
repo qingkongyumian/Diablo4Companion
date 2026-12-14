@@ -51,8 +51,20 @@ namespace D4Companion.Services
 
         private ObjectPool<Engine> _engines;
         private Language _language = Language.English;
-        private readonly PaddleOcrOnnxEngine _paddleOcr;
-        private readonly WindowsNativeOcrEngine _windowsOcr;
+        private readonly RapidOcrLiteEngine _rapidOcr;
+
+        public static bool UseRapidOcr(string? engineType) =>
+            string.Equals(engineType, "RapidOcrV6", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(engineType, "PaddleOcrV5", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(engineType, "PaddleOcrV6Tiny", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(engineType, "WindowsOcr", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(engineType, "HybridOcr", StringComparison.OrdinalIgnoreCase);
+
+        internal IReadOnlyList<RapidOcrLiteEngine.OcrLineBox> RecognizeLines(Image image, float minConfidence = 0.35f) =>
+            _rapidOcr.EnsureInitialized() ? _rapidOcr.RecognizeLines(image, minConfidence) : Array.Empty<RapidOcrLiteEngine.OcrLineBox>();
+
+        internal string RecognizeLineOnly(Image image) =>
+            _rapidOcr.EnsureInitialized() ? _rapidOcr.RecognizeLineOnly(image) : string.Empty;
 
         [GeneratedRegex(@"<span[^>]*class=['""]ocr_line['""][^>]*id=['""](?<id>[^'""]+)['""][^>]*title=['""]bbox (?<x1>\d+) (?<y1>\d+) (?<x2>\d+) (?<y2>\d+)[^'""]*['""][^>]*>(?<content>.*?)</span>", RegexOptions.Singleline)]
         private static partial Regex LineRegex();
@@ -83,8 +95,11 @@ namespace D4Companion.Services
 
             SetLanguage();
             _engines = new ObjectPool<Engine>(() => new Engine(@"./tessdata", _language, EngineMode.Default));
-            _paddleOcr = new PaddleOcrOnnxEngine(logger);
-            _windowsOcr = new WindowsNativeOcrEngine(logger);
+            _rapidOcr = RapidOcrLiteEngine.Shared;
+            if (UseRapidOcr(settingsManager.Settings.OcrEngineType))
+            {
+                _ = Task.Run(() => _rapidOcr.EnsureInitialized());
+            }
         }
 
         #endregion
@@ -476,20 +491,9 @@ namespace D4Companion.Services
         /// </summary>
         public string ConvertToText(Image image)
         {
-            string engineType = _settingsManager.Settings.OcrEngineType;
-            if (string.Equals(engineType, "PaddleOcrV5", StringComparison.OrdinalIgnoreCase))
+            if (UseRapidOcr(_settingsManager.Settings.OcrEngineType) && _rapidOcr.EnsureInitialized())
             {
-                return _paddleOcr.RecognizeText(image, preserveNewLines: false);
-            }
-            else if (string.Equals(engineType, "WindowsOcr", StringComparison.OrdinalIgnoreCase))
-            {
-                string winText = _windowsOcr.RecognizeText(
-                    image,
-                    _settingsManager.Settings.SelectedAffixLanguage,
-                    preserveNewLines: false,
-                    filterRightAligned: true);
-                if (!string.IsNullOrWhiteSpace(winText))
-                    return winText;
+                return _rapidOcr.RecognizeText(image, preserveNewLines: false);
             }
 
             using MemoryStream memoryStream = new MemoryStream();
@@ -544,20 +548,9 @@ namespace D4Companion.Services
         /// </summary>
         public string ConvertToTextUpperTooltipSection(Image image)
         {
-            string engineType = _settingsManager.Settings.OcrEngineType;
-            if (string.Equals(engineType, "PaddleOcrV5", StringComparison.OrdinalIgnoreCase))
+            if (UseRapidOcr(_settingsManager.Settings.OcrEngineType) && _rapidOcr.EnsureInitialized())
             {
-                return _paddleOcr.RecognizeText(image, preserveNewLines: true);
-            }
-            else if (string.Equals(engineType, "WindowsOcr", StringComparison.OrdinalIgnoreCase))
-            {
-                string winText = _windowsOcr.RecognizeText(
-                    image,
-                    _settingsManager.Settings.SelectedAffixLanguage,
-                    preserveNewLines: true,
-                    filterRightAligned: false);
-                if (!string.IsNullOrWhiteSpace(winText))
-                    return winText;
+                return _rapidOcr.RecognizeText(image, preserveNewLines: true);
             }
 
             using MemoryStream memoryStream = new MemoryStream();
@@ -1017,8 +1010,8 @@ namespace D4Companion.Services
         {
             string normalized = OcrTextNormalizer.NormalizeRawLine(text.Replace("\n", " "));
             // Windows OCR can split each digit of a leading percentage into a word.
-            normalized = Regex.Replace(normalized, @"^[+\-xX×]?\s*(?<number>[0-9](?:[0-9., \t]*[0-9])?)\s*%",
-                match => match.Value.Replace(" ", string.Empty).Replace("\t", string.Empty));
+            normalized = Regex.Replace(normalized, @"^[+\-xX×]?\s*(?<number>[0-9](?:[0-9.,· \t]*[0-9])?)\s*%",
+                match => match.Value.Replace(" ", string.Empty).Replace("\t", string.Empty).Replace('·', '.'));
             string textClean = String.Concat(normalized.Where(c =>
                         (c != '[') &&
                         (c != ']') &&

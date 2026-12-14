@@ -26,4 +26,8 @@
     <ProjectReference Include="..\D4Companion\D4Companion.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <None Include="..\D4Companion\Data\OcrModels\*" Link="Data\OcrModels\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>

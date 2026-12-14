@@ -36,6 +36,9 @@ namespace D4Companion.Entities
         [JsonPropertyName("title")]
         public string Title { get; set; } = string.Empty;
 
+        [JsonPropertyName("char")]
+        public string Char { get; set; } = string.Empty;
+
         [JsonPropertyName("desc")]
         public string? Description { get; set; }
 
@@ -57,6 +60,18 @@ namespace D4Companion.Entities
 
     public class D2CoreBuildDataVariantJson
     {
+        [JsonPropertyName("charms"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+        public System.Text.Json.JsonElement Charms { get; set; }
+
+        [JsonPropertyName("equipSkills"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+        public System.Text.Json.JsonElement EquipSkills { get; set; }
+
+        [JsonPropertyName("skill"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+        public System.Text.Json.JsonElement Skill { get; set; }
+
+        [JsonPropertyName("warplan"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+        public System.Text.Json.JsonElement WarPlan { get; set; }
+
         [JsonPropertyName("gear")]
         public Dictionary<string, D2CoreBuildVariantGearJson> Gear { get; set; } = [];
 
@@ -105,6 +120,24 @@ namespace D4Companion.Entities
         [JsonPropertyName("sockets")]
         public List<D2CoreBuildVariantGearSocketJson> Sockets { get; set; } = [];
 
+        [JsonPropertyName("name")]
+        public string Name { get; set; } = string.Empty;
+
+        [JsonPropertyName("aspectType")]
+        public string AspectType { get; set; } = string.Empty;
+
+        [JsonPropertyName("mythic")]
+        public bool? Mythic { get; set; }
+
+        [JsonPropertyName("core")]
+        public bool Core { get; set; }
+
+        [JsonPropertyName("itemPower")]
+        public int ItemPower { get; set; }
+
+        [JsonPropertyName("transfiguredAspectName")]
+        public string TransfiguredAspectName { get; set; } = string.Empty;
+
         /// <summary>
         /// Quality type of the gear (i.e., "rare", "legendary", "uniqueItem").
         /// </summary>
@@ -119,12 +152,21 @@ namespace D4Companion.Entities
 
         [JsonPropertyName("name")]
         public string Name { get; set; } = string.Empty;
+
+        [JsonPropertyName("value")]
+        public double? Value { get; set; }
+
+        [JsonPropertyName("critLevel")]
+        public int CritLevel { get; set; } = 0;
     }
 
     public class D2CoreBuildVariantGearSocketJson
     {
         [JsonPropertyName("key")]
         public string Key { get; set; } = string.Empty;
+
+        [JsonPropertyName("icon"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+        public System.Text.Json.JsonElement Icon { get; set; }
 
         /// <summary>
         /// Socket type (i.e., "gem", "rune").
@@ -140,6 +182,9 @@ namespace D4Companion.Entities
 
         [JsonPropertyName("glyph")]
         public Dictionary<string, string> Glyph { get; set; } = [];
+
+        [JsonPropertyName("glyphRank")]
+        public Dictionary<string, int> GlyphRank { get; set; } = [];
 
         [JsonPropertyName("index")]
         public int Index { get; set; } = 0;

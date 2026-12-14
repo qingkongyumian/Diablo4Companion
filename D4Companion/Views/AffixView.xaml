@@ -549,28 +549,10 @@
                 <Border IsHitTestVisible="False" Background="{StaticResource UiWorkbenchVeil}" />
                 <DockPanel Margin="16,6" LastChildFill="True">
                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                        <Button x:Name="TelemetryButton" Click="OpenFarmingTelemetryClick" Style="{StaticResource UiIconButton}"
-                                Margin="0,0,6,0" MinHeight="32" Padding="8,4"
-                                Content="{loc:LocExtension rsTelemetryShort}"
-                                Tag="{x:Static iconPacks:PackIconMaterialKind.ChartTimelineVariant}"
-                                ToolTip="{loc:LocExtension rsTelemetryWindowTitle}"
-                                AutomationProperties.Name="{loc:LocExtension rsTelemetryWindowTitle}" />
-                        <Button x:Name="SnapshotButton" Click="OpenCharacterSnapshotClick" Style="{StaticResource UiIconButton}"
-                                Margin="0,0,6,0" MinHeight="32" Padding="8,4"
-                                Content="{loc:LocExtension rsSnapshotShort}"
-                                Tag="{x:Static iconPacks:PackIconMaterialKind.ShieldAccountOutline}"
-                                ToolTip="{loc:LocExtension rsSnapshotWindowTitle}"
-                                AutomationProperties.Name="{loc:LocExtension rsSnapshotWindowTitle}" />
-                        <Button x:Name="EnchantPoolButton" Click="OpenEnchantPoolClick" Style="{StaticResource UiIconButton}"
-                                Margin="0,0,8,0" MinHeight="32" Padding="8,4"
-                                Content="{loc:LocExtension rsEnchantPoolShort}"
-                                Tag="{x:Static iconPacks:PackIconMaterialKind.AutoFix}"
-                                ToolTip="{loc:LocExtension rsEnchantPoolTitle}"
-                                AutomationProperties.Name="{loc:LocExtension rsEnchantPoolTitle}" />
                         <CheckBox Style="{StaticResource UiIconCheck}" Margin="0,0,8,0" ToolTip="{loc:LocExtension rsWorkspaceOverlayHelp}"
                                   IsChecked="{Binding IsAffixOverlayEnabled, Mode=TwoWay}" Content="{loc:LocExtension rsAffixOverlaySwitch}"
                                   Tag="{x:Static iconPacks:PackIconMaterialKind.Monitor}" />
-                        <ComboBox Width="146" VerticalAlignment="Center" MinHeight="32" ItemsSource="{Binding AffixLanguages}"
+                        <ComboBox Width="128" VerticalAlignment="Center" MinHeight="30" ItemsSource="{Binding AffixLanguages}"
                                   SelectedItem="{Binding SelectedAffixLanguage}" AutomationProperties.Name="{loc:LocExtension rsWorkspaceCatalogLanguage}"
                                   ToolTip="{loc:LocExtension rsWorkspaceCatalogLanguageHelp}">
                             <ComboBox.ItemTemplate>
@@ -584,7 +566,7 @@
                         </ComboBox>
                     </StackPanel>
                     <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
-                        <TextBlock Text="{loc:LocExtension rsWorkspaceWorkbench}" Style="{StaticResource UiHeading}" FontSize="22" />
+                        <TextBlock Text="{loc:LocExtension rsWorkspaceWorkbench}" Style="{StaticResource UiHeading}" FontSize="20" />
                         <Grid Width="104" Margin="0,4,0,0" HorizontalAlignment="Left">
                             <Border Height="1" Background="{StaticResource UiRule}" VerticalAlignment="Center" />
                             <Rectangle Width="5" Height="5" Fill="{StaticResource UiBronze}" HorizontalAlignment="Left" Margin="2,0,0,0"

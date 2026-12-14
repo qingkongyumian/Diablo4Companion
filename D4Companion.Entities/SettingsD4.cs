@@ -171,7 +171,7 @@ namespace D4Companion.Entities
         };
 
         /// <summary>
-        /// Active OCR engine: "Tesseract" (default, battle-tested), "WindowsOcr", or "PaddleOcrV5".
+        /// Active OCR engine: "Tesseract" (default, battle-tested) or "RapidOcrV6" (RapidOCRLite native C++ PP-OCRv6).
         /// Always falls back safely to Tesseract if an optional engine is unavailable.
         /// </summary>
         public string OcrEngineType { get; set; } = "Tesseract";

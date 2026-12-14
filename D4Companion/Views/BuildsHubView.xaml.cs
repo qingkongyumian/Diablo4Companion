@@ -34,7 +34,9 @@ namespace D4Companion.Views
         private readonly IBuildsManagerMaxroll? _buildsManagerMaxroll;
         private readonly IBuildsManagerMobalytics? _buildsManagerMobalytics;
         private readonly RemoteDataSyncService? _remoteDataSyncService;
+        private readonly CharacterSnapshotService? _snapshotService;
         private bool _autoSyncTriggered;
+        private bool _suppressPresetSync;
 
         private readonly List<CuratedBuildCardView> _allCards = new();
         private readonly DispatcherTimer _toastTimer = new() { Interval = TimeSpan.FromSeconds(4) };
@@ -63,6 +65,7 @@ namespace D4Companion.Views
             _buildsManagerMaxroll = services.GetRequiredService<IBuildsManagerMaxroll>();
             _buildsManagerMobalytics = services.GetRequiredService<IBuildsManagerMobalytics>();
             _remoteDataSyncService = services.GetRequiredService<RemoteDataSyncService>();
+            _snapshotService = services.GetService<CharacterSnapshotService>();
 
             _toastTimer.Tick += (_, _) =>
             {
@@ -85,8 +88,15 @@ namespace D4Companion.Views
                 }
             };
 
-            WeakReferenceMessenger.Default.Register<ApplicationLoadedMessage>(this, (_, _) => Dispatcher.Invoke(LoadCuratedCatalog));
+            WeakReferenceMessenger.Default.Register<ApplicationLoadedMessage>(this, (_, _) => Dispatcher.Invoke(() =>
+            {
+                LoadCuratedCatalog();
+                RefreshImportedPresetsUi();
+            }));
             WeakReferenceMessenger.Default.Register<AffixLanguageChangedMessage>(this, (_, _) => Dispatcher.Invoke(LoadCuratedCatalog));
+            WeakReferenceMessenger.Default.Register<AffixPresetAddedMessage>(this, (_, _) => Dispatcher.InvokeAsync(RefreshImportedPresetsUi));
+            WeakReferenceMessenger.Default.Register<AffixPresetRemovedMessage>(this, (_, _) => Dispatcher.InvokeAsync(RefreshImportedPresetsUi));
+            WeakReferenceMessenger.Default.Register<AffixPresetChangedMessage>(this, (_, _) => Dispatcher.InvokeAsync(RefreshImportedPresetsUi));
             WeakReferenceMessenger.Default.Register<D2CoreBuildsLoadedMessage>(this, (_, _) => Dispatcher.Invoke(() => OnCommunityBuildsLoaded(CommunityBuildSource.D2Core)));
             WeakReferenceMessenger.Default.Register<D4BuildsBuildsLoadedMessage>(this, (_, _) => Dispatcher.Invoke(() => OnCommunityBuildsLoaded(CommunityBuildSource.D4Builds)));
             WeakReferenceMessenger.Default.Register<InfinityBuildsBuildsLoadedMessage>(this, (_, _) => Dispatcher.Invoke(() => OnCommunityBuildsLoaded(CommunityBuildSource.InfinityBuilds)));
@@ -103,6 +113,7 @@ namespace D4Companion.Views
             {
                 if (_allCards.Count == 0)
                     LoadCuratedCatalog();
+                RefreshImportedPresetsUi();
                 UpdateDataVersionBadge();
                 if (!_autoSyncTriggered && _remoteDataSyncService != null)
                 {
@@ -233,10 +244,9 @@ namespace D4Companion.Views
                 return;
 
             var preset = CuratedBuildsCatalog.BuildPreset(card.Entry, _affixManager, _settingsManager, _isChinese);
-            _settingsManager.Settings.SelectedAffixPreset = preset.Name;
-            _settingsManager.SaveSettings();
             _affixManager.AddAffixPreset(preset);
             _affixManager.SaveLootChecklistProgress();
+            ActivateAndSyncPreset(preset.Name);
 
             ShowToast(string.Format(Text("rsBuildsHubImportedToast"), preset.Name));
         }
@@ -508,6 +518,9 @@ namespace D4Companion.Views
             });
         }
 
+        private string _lastDownloadedPresetName = string.Empty;
+        private Action? _defaultVariantAction;
+
         private void OnCommunityBuildsLoaded(CommunityBuildSource source)
         {
             if (_pendingDownload == null || _pendingDownload.Source != source)
@@ -519,6 +532,9 @@ namespace D4Companion.Views
             UpdateDetectedBanner(AddressBox?.Text);
 
             VariantsWrapPanel.Children.Clear();
+            VariantImportedBar.Visibility = Visibility.Collapsed;
+            _lastDownloadedPresetName = string.Empty;
+            _defaultVariantAction = null;
             string buildTitle = completed.DisplayId;
             int count = 0;
 
@@ -534,11 +550,13 @@ namespace D4Companion.Views
                         foreach (var variant in build.Data.Variants)
                         {
                             string presetName = $"{buildTitle} - {variant.Name}";
-                            AddVariantButton(variant.Name, () =>
+                            Action importAction = () =>
                             {
                                 _buildsManagerD2Core!.CreatePresetFromD2CoreBuild(build, variant.Name, presetName);
-                                ShowToast(string.Format(Text("rsBuildsHubImportedToast"), presetName));
-                            });
+                                ActivateAndSyncPreset(presetName);
+                            };
+                            _defaultVariantAction = importAction;
+                            AddVariantButton(variant.Name, presetName, importAction);
                             count++;
                         }
                     }
@@ -554,11 +572,13 @@ namespace D4Companion.Views
                         foreach (var variant in build.Variants)
                         {
                             string presetName = $"{buildTitle} - {variant.Name}";
-                            AddVariantButton(variant.Name, () =>
+                            Action importAction = () =>
                             {
                                 _buildsManagerD4Builds!.CreatePresetFromD4BuildsBuild(variant, variant.Name, presetName);
-                                ShowToast(string.Format(Text("rsBuildsHubImportedToast"), presetName));
-                            });
+                                ActivateAndSyncPreset(presetName);
+                            };
+                            _defaultVariantAction ??= importAction;
+                            AddVariantButton(variant.Name, presetName, importAction);
                             count++;
                         }
                     }
@@ -575,11 +595,13 @@ namespace D4Companion.Views
                         foreach (var variant in build.Variants)
                         {
                             string presetName = $"{buildTitle} - {variant.Name}";
-                            AddVariantButton(variant.Name, () =>
+                            Action importAction = () =>
                             {
                                 _buildsManagerInfinityBuilds!.CreatePresetFromInfinityBuildsBuild(variant, variant.Name, presetName);
-                                ShowToast(string.Format(Text("rsBuildsHubImportedToast"), presetName));
-                            });
+                                ActivateAndSyncPreset(presetName);
+                            };
+                            _defaultVariantAction ??= importAction;
+                            AddVariantButton(variant.Name, presetName, importAction);
                             count++;
                         }
                     }
@@ -595,11 +617,13 @@ namespace D4Companion.Views
                         foreach (var profile in build.Data.Profiles)
                         {
                             string presetName = $"{buildTitle} - {profile.Name}";
-                            AddVariantButton(profile.Name, () =>
+                            Action importAction = () =>
                             {
                                 _buildsManagerMaxroll!.CreatePresetFromMaxrollBuild(build, profile.Name, presetName);
-                                ShowToast(string.Format(Text("rsBuildsHubImportedToast"), presetName));
-                            });
+                                ActivateAndSyncPreset(presetName);
+                            };
+                            _defaultVariantAction ??= importAction;
+                            AddVariantButton(profile.Name, presetName, importAction);
                             count++;
                         }
                     }
@@ -616,11 +640,13 @@ namespace D4Companion.Views
                         foreach (var variant in build.Variants)
                         {
                             string presetName = $"{buildTitle} - {variant.Name}";
-                            AddVariantButton(variant.Name, () =>
+                            Action importAction = () =>
                             {
                                 _buildsManagerMobalytics!.CreatePresetFromMobalyticsBuild(variant, variant.Name, presetName);
-                                ShowToast(string.Format(Text("rsBuildsHubImportedToast"), presetName));
-                            });
+                                ActivateAndSyncPreset(presetName);
+                            };
+                            _defaultVariantAction ??= importAction;
+                            AddVariantButton(variant.Name, presetName, importAction);
                             count++;
                         }
                     }
@@ -639,7 +665,7 @@ namespace D4Companion.Views
             }
         }
 
-        private void AddVariantButton(string variantName, Action onClick)
+        private void AddVariantButton(string variantName, string presetName, Action onClick)
         {
             var btn = new Button
             {
@@ -649,14 +675,177 @@ namespace D4Companion.Views
                 Padding = new Thickness(10, 4, 10, 4),
                 MinHeight = 28
             };
-            btn.Click += (_, _) => onClick();
+            btn.Click += (_, _) =>
+            {
+                onClick();
+                _lastDownloadedPresetName = presetName;
+                btn.Content = $"✓ {variantName}";
+                btn.BorderBrush = CreateFrozenBrush("#D9B166");
+                btn.Foreground = CreateFrozenBrush("#FFCC33");
+                VariantImportedText.Text = $"✓ 已导入并设为当前构筑「{presetName}」";
+                VariantImportedBar.Visibility = Visibility.Visible;
+                ShowToast(string.Format(Text("rsBuildsHubImportedToast"), presetName));
+            };
             VariantsWrapPanel.Children.Add(btn);
+        }
+
+        private void ImportAllAndViewClick(object sender, RoutedEventArgs e)
+        {
+            if (string.IsNullOrWhiteSpace(_lastDownloadedPresetName))
+                _defaultVariantAction?.Invoke();
+
+            if (Application.Current.MainWindow is MainWindow main)
+                main.NavigateToBuildStudio();
         }
 
         private void CloseVariantsDrawerClick(object sender, RoutedEventArgs e)
         {
             DownloadedVariantsDrawer.Visibility = Visibility.Collapsed;
         }
+
+        private void ActivateAndSyncPreset(string presetName)
+        {
+            if (_settingsManager != null && !string.IsNullOrWhiteSpace(presetName))
+            {
+                _settingsManager.Settings.SelectedAffixPreset = presetName;
+                _settingsManager.SaveSettings();
+                _snapshotService?.SetTargetPreset(presetName);
+                WeakReferenceMessenger.Default.Send(new AffixPresetChangedMessage(new AffixPresetChangedMessageParams
+                {
+                    PresetName = presetName
+                }));
+            }
+            RefreshImportedPresetsUi();
+        }
+
+        private void RefreshImportedPresetsUi()
+        {
+            if (_affixManager == null || _settingsManager == null)
+                return;
+
+            var presets = _affixManager.AffixPresets.ToList();
+            string activeName = _settingsManager.Settings.SelectedAffixPreset ?? string.Empty;
+
+            _suppressPresetSync = true;
+            try
+            {
+                if (ActivePresetCombo != null)
+                {
+                    ActivePresetCombo.ItemsSource = presets;
+                    ActivePresetCombo.SelectedItem = presets.FirstOrDefault(p =>
+                        string.Equals(p.Name, activeName, StringComparison.OrdinalIgnoreCase))
+                        ?? presets.FirstOrDefault();
+                }
+            }
+            finally
+            {
+                _suppressPresetSync = false;
+            }
+
+            if (ImportedPresetsTab != null)
+                ImportedPresetsTab.Header = $"已导入方案 ({presets.Count})";
+
+            if (ImportedPresetsList != null)
+            {
+                var rows = presets.Select(p =>
+                {
+                    bool isActive = string.Equals(p.Name, activeName, StringComparison.OrdinalIgnoreCase);
+                    int boardCount = p.ParagonBoardsList.SelectMany(g => g).Count();
+                    string sourceLabel = p.SourceSite switch
+                    {
+                        "D2Core" => "暗黑核",
+                        "D4Builds" => "D4Builds",
+                        "Maxroll" => "Maxroll",
+                        "Mobalytics" => "Mobalytics",
+                        "InfinityBuilds" => "Infinity",
+                        "Curated" => "精选推荐",
+                        _ => "本地预设"
+                    };
+                    string stats = $"{p.ItemAffixes.Count} 词缀 · {p.ItemAspects.Count} 威能 · {p.ItemUniques.Count} 暗金 · {boardCount} 巅峰盘";
+                    return new ImportedPresetRow(
+                        p,
+                        p.Name,
+                        isActive,
+                        !isActive,
+                        sourceLabel,
+                        stats,
+                        isActive ? CreateFrozenBrush("#D9B166") : CreateFrozenBrush("#3A3634"));
+                }).ToList();
+
+                ImportedPresetsList.ItemsSource = rows;
+            }
+        }
+
+        private void ActivePresetSelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (_suppressPresetSync || ActivePresetCombo?.SelectedItem is not AffixPreset preset)
+                return;
+            ActivateAndSyncPreset(preset.Name);
+            ShowToast($"已切换当前构筑：{preset.Name}");
+        }
+
+        private void OpenActiveSnapshotClick(object sender, RoutedEventArgs e)
+        {
+            if (Application.Current.MainWindow is MainWindow main)
+                main.NavigateToBuildStudio();
+        }
+
+        private void OpenWorkbenchClick(object sender, RoutedEventArgs e)
+        {
+            if (Application.Current.MainWindow is MainWindow main)
+                main.NavigateToAffixWorkbench();
+        }
+
+        private void ActivatePresetRowClick(object sender, RoutedEventArgs e)
+        {
+            if (sender is FrameworkElement { Tag: AffixPreset preset })
+            {
+                ActivateAndSyncPreset(preset.Name);
+                ShowToast($"已启用构筑：{preset.Name}");
+            }
+        }
+
+        private void ViewPresetSnapshotRowClick(object sender, RoutedEventArgs e)
+        {
+            if (sender is FrameworkElement { Tag: AffixPreset preset })
+                ActivateAndSyncPreset(preset.Name);
+            OpenActiveSnapshotClick(sender, e);
+        }
+
+        private void OpenPresetWorkbenchRowClick(object sender, RoutedEventArgs e)
+        {
+            if (sender is FrameworkElement { Tag: AffixPreset preset })
+                ActivateAndSyncPreset(preset.Name);
+            OpenWorkbenchClick(sender, e);
+        }
+
+        private void DeletePresetRowClick(object sender, RoutedEventArgs e)
+        {
+            if (_affixManager == null || _settingsManager == null || sender is not FrameworkElement { Tag: AffixPreset preset })
+                return;
+
+            bool wasActive = string.Equals(preset.Name, _settingsManager.Settings.SelectedAffixPreset, StringComparison.OrdinalIgnoreCase);
+            _affixManager.RemoveAffixPreset(preset);
+            if (wasActive)
+            {
+                var next = _affixManager.AffixPresets.FirstOrDefault();
+                ActivateAndSyncPreset(next?.Name ?? string.Empty);
+            }
+            else
+            {
+                RefreshImportedPresetsUi();
+            }
+            ShowToast($"已删除构筑：{preset.Name}");
+        }
+
+        private sealed record ImportedPresetRow(
+            AffixPreset Preset,
+            string Name,
+            bool IsActive,
+            bool CanActivate,
+            string SourceLabel,
+            string StatsLine,
+            Brush AccentBrush);
 
         private void UpdateDataVersionBadge()
         {

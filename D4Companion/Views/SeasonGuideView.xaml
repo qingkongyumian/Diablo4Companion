@@ -14,23 +14,20 @@
              d:DesignHeight="640" d:DesignWidth="1000">
     <DockPanel>
         <!-- Header Strip -->
-        <Border DockPanel.Dock="Top" Margin="0,0,0,10" Padding="14,10" CornerRadius="3"
-                Background="{StaticResource UiCard}" BorderBrush="{StaticResource UiPanelEdge}" BorderThickness="1">
+        <Border DockPanel.Dock="Top" Margin="0,0,0,8" Padding="12,8" CornerRadius="6"
+                Background="#141416" BorderBrush="#2C2C2E" BorderThickness="1">
             <DockPanel LastChildFill="True">
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="10,0,0,0">
-                    <Border Style="{StaticResource UiStatusBadge}" Padding="9,4" Margin="0,0,8,0" VerticalAlignment="Center">
-                        <TextBlock x:Name="ProgressBadgeText" Foreground="{StaticResource UiBronze}" FontSize="12" FontWeight="SemiBold" />
+                    <Border Background="#1B1A1E" BorderBrush="#333036" BorderThickness="1" CornerRadius="4"
+                            Padding="8,3" Margin="0,0,8,0" VerticalAlignment="Center">
+                        <TextBlock x:Name="ProgressBadgeText" Foreground="#E6C07B" FontSize="11.5" FontWeight="SemiBold" />
                     </Border>
-                    <ComboBox x:Name="StageOverrideCombo" Width="170" MinHeight="29" DisplayMemberPath="Label"
-                              Margin="0,0,8,0" SelectionChanged="StageOverrideChanged" />
-                    <Button x:Name="OpenEnchantQuickButton" Click="OpenEnchantPoolClick" Style="{StaticResource UiIconButton}"
-                            MinHeight="29" Padding="9,4"
-                            Content="{loc:LocExtension rsEnchantPoolShort}"
-                            Tag="{x:Static iconPacks:PackIconMaterialKind.AutoFix}" />
+                    <ComboBox x:Name="StageOverrideCombo" Width="156" MinHeight="28" DisplayMemberPath="Label"
+                              SelectionChanged="StageOverrideChanged" />
                 </StackPanel>
                 <StackPanel VerticalAlignment="Center">
-                    <TextBlock Text="{loc:LocExtension rsCapSeasonGuide}" Style="{StaticResource UiHeading}" FontSize="20" />
-                    <TextBlock x:Name="StageSourceNoteText" Foreground="{StaticResource UiMuted}" FontSize="12"
+                    <TextBlock Text="{loc:LocExtension rsCapSeasonGuide}" Style="{StaticResource UiHeading}" FontSize="18" />
+                    <TextBlock x:Name="StageSourceNoteText" Foreground="#9A948C" FontSize="11.5"
                                TextWrapping="Wrap" Margin="0,2,0,0" />
                 </StackPanel>
             </DockPanel>
@@ -40,25 +37,20 @@
             <!-- Tab 1: Next Best Actions & Progression Checklist -->
             <TabItem x:Name="RoadmapTab" Header="{loc:LocExtension rsSeasonGuideTabRoadmap}" Style="{StaticResource UiNavigationTab}"
                      Tag="{x:Static iconPacks:PackIconMaterialKind.CompassOutline}">
-                <DockPanel Margin="0,10,0,0">
+                <DockPanel Margin="0,8,0,0">
                     <!-- Top 3 Dynamic Next Best Actions -->
-                    <Border DockPanel.Dock="Top" Style="{StaticResource UiWorkspacePanel}" Padding="12,10" Margin="0,0,0,10">
+                    <Border DockPanel.Dock="Top" Background="#141416" BorderBrush="#2C2C2E" BorderThickness="1" CornerRadius="6"
+                            Padding="12,10" Margin="0,0,0,8">
                         <StackPanel>
                             <DockPanel Margin="0,0,0,8">
-                                <TextBlock x:Name="DetectedStagePill" DockPanel.Dock="Right" Foreground="{StaticResource UiBronze}"
-                                           FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                <TextBlock x:Name="DetectedStagePill" DockPanel.Dock="Right" Foreground="#E6C07B"
+                                           FontSize="11.5" FontWeight="SemiBold" VerticalAlignment="Center" />
                                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                    <iconPacks:PackIconMaterial Kind="StarFourPoints" Width="15" Height="15"
-                                                                Foreground="{StaticResource UiBronze}" Margin="0,0,6,0" VerticalAlignment="Center" />
-                                    <TextBlock Text="{loc:LocExtension rsSeasonGuideNextBestHeader}" Style="{StaticResource UiHeading}" FontSize="15.5" VerticalAlignment="Center" />
+                                    <iconPacks:PackIconMaterial Kind="StarFourPoints" Width="14" Height="14"
+                                                                Foreground="#D9B166" Margin="0,0,6,0" VerticalAlignment="Center" />
+                                    <TextBlock Text="当前最推荐先做 · Top 3" Style="{StaticResource UiHeading}" FontSize="14.5" VerticalAlignment="Center" />
                                 </StackPanel>
                             </DockPanel>
-
-                            <Border Background="{StaticResource UiInset}" BorderBrush="{StaticResource UiBorder}" BorderThickness="1"
-                                    CornerRadius="3" Padding="9,6" Margin="0,0,0,8">
-                                <TextBlock x:Name="HowToUseBannerText" Text="{loc:LocExtension rsSeasonGuideHowToUse}"
-                                           Foreground="{StaticResource UiMuted}" FontSize="11.5" TextWrapping="Wrap" />
-                            </Border>
 
                             <ItemsControl x:Name="TopActionsList" Margin="-4,0">
                                 <ItemsControl.ItemsPanel>
@@ -68,29 +60,34 @@
                                 </ItemsControl.ItemsPanel>
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
-                                        <Border Background="{StaticResource UiInset}" BorderBrush="{StaticResource UiBronze}"
-                                                BorderThickness="1" CornerRadius="4" Padding="10,9" Margin="4,0">
-                                            <DockPanel LastChildFill="True">
-                                                <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="0,9,0,0">
-                                                    <Button Click="MarkTopActionDoneClick"
-                                                            Tag="{x:Static iconPacks:PackIconMaterialKind.Check}"
-                                                            Style="{StaticResource UiPrimaryButton}" MinHeight="26" Padding="9,3" Margin="0,0,6,0"
-                                                            Content="{loc:LocExtension rsSeasonGuideMarkDone}"
-                                                            ToolTip="{loc:LocExtension rsSeasonGuideMarkDone}" />
-                                                    <Button Click="JumpActionTargetClick"
-                                                            Tag="{x:Static iconPacks:PackIconMaterialKind.OpenInNew}"
-                                                            Visibility="{Binding HasJumpAction, Converter={x:Static local:SeasonGuideView.BoolToVis}}"
-                                                            Style="{StaticResource UiIconButton}" MinHeight="26" Padding="8,3"
-                                                            Content="{Binding JumpButtonLabel}" />
-                                                </StackPanel>
-                                                <StackPanel>
-                                                    <DockPanel Margin="0,0,0,4">
-                                                        <TextBlock DockPanel.Dock="Right" Text="{Binding Difficulty}" Foreground="{StaticResource UiMuted}" FontSize="11" VerticalAlignment="Center" />
-                                                        <TextBlock Text="{Binding DynamicBadge}" Foreground="{StaticResource UiStatusWarning}" FontSize="11.5" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                                                    </DockPanel>
-                                                    <TextBlock Text="{Binding Title}" Foreground="{StaticResource UiInk}" FontSize="13" FontWeight="SemiBold" TextWrapping="Wrap" LineHeight="18" />
-                                                    <TextBlock Text="{Binding Summary}" Foreground="{StaticResource UiMuted}" FontSize="11.5" TextWrapping="Wrap" LineHeight="17" Margin="0,5,0,0" />
-                                                </StackPanel>
+                                        <Border Background="#1A191D" BorderBrush="#2E2C32" BorderThickness="1" CornerRadius="4"
+                                                Margin="4,0" ToolTip="{Binding Summary}">
+                                            <DockPanel>
+                                                <Border DockPanel.Dock="Left" Width="3" Background="{Binding AccentBrush}" CornerRadius="4,0,0,4" />
+                                                <DockPanel Margin="10,8" LastChildFill="True">
+                                                    <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="0,8,0,0">
+                                                        <Button Click="MarkTopActionDoneClick"
+                                                                Tag="{x:Static iconPacks:PackIconMaterialKind.Check}"
+                                                                Style="{StaticResource UiIconButton}" MinHeight="24" Padding="8,2" Margin="0,0,6,0"
+                                                                Content="{loc:LocExtension rsSeasonGuideMarkDone}"
+                                                                ToolTip="{loc:LocExtension rsSeasonGuideMarkDone}" />
+                                                        <Button Click="JumpActionTargetClick"
+                                                                Tag="{x:Static iconPacks:PackIconMaterialKind.OpenInNew}"
+                                                                Visibility="{Binding HasJumpAction, Converter={x:Static local:SeasonGuideView.BoolToVis}}"
+                                                                Style="{StaticResource UiIconButton}" MinHeight="24" Padding="8,2"
+                                                                Content="{Binding JumpButtonLabel}" />
+                                                    </StackPanel>
+                                                    <StackPanel>
+                                                        <DockPanel Margin="0,0,0,3">
+                                                            <TextBlock DockPanel.Dock="Right" Text="{Binding Difficulty}" Foreground="#8A847C" FontSize="10.5" VerticalAlignment="Center" />
+                                                            <TextBlock Text="{Binding DynamicBadge}" Foreground="#E6C07B" FontSize="11" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                                        </DockPanel>
+                                                        <TextBlock Text="{Binding Title}" Foreground="#F2ECE1" FontSize="12.5" FontWeight="SemiBold"
+                                                                   TextWrapping="Wrap" MaxHeight="36" TextTrimming="CharacterEllipsis" LineHeight="17" />
+                                                        <TextBlock Text="{Binding Summary}" Foreground="#A69F96" FontSize="11.5"
+                                                                   TextWrapping="Wrap" MaxHeight="34" TextTrimming="CharacterEllipsis" LineHeight="16" Margin="0,4,0,0" />
+                                                    </StackPanel>
+                                                </DockPanel>
                                             </DockPanel>
                                         </Border>
                                     </DataTemplate>
@@ -99,19 +96,19 @@
                         </StackPanel>
                     </Border>
 
-                    <!-- Full Interactive Milestone Checklist -->
-                    <Border Style="{StaticResource UiWorkspacePanel}">
+                    <!-- Deduplicated Progression Checklist -->
+                    <Border Background="#141416" BorderBrush="#2C2C2E" BorderThickness="1" CornerRadius="6">
                         <DockPanel>
-                            <Border DockPanel.Dock="Top" Style="{StaticResource UiWorkspaceHeader}">
+                            <Border DockPanel.Dock="Top" Padding="12,8" BorderBrush="#26252A" BorderThickness="0,0,0,1">
                                 <DockPanel>
                                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                                        <ComboBox x:Name="MilestoneStageFilter" Width="156" MinHeight="25" DisplayMemberPath="Label"
+                                        <ComboBox x:Name="MilestoneStageFilter" Width="148" MinHeight="25" DisplayMemberPath="Label"
                                                   Margin="0,0,8,0" SelectionChanged="MilestoneFilterChanged" />
                                         <Button Click="ResetProgressClick" Style="{StaticResource UiIconButton}" MinHeight="25" Padding="8,2"
                                                 Content="{loc:LocExtension rsSeasonGuideResetProgress}"
                                                 Tag="{x:Static iconPacks:PackIconMaterialKind.Restore}" />
                                     </StackPanel>
-                                    <TextBlock Text="{loc:LocExtension rsSeasonGuideChecklistHeader}" Style="{StaticResource UiHeading}" FontSize="15" VerticalAlignment="Center" />
+                                    <TextBlock Text="{loc:LocExtension rsSeasonGuideChecklistHeader}" Style="{StaticResource UiHeading}" FontSize="14.5" VerticalAlignment="Center" />
                                 </DockPanel>
                             </Border>
 
@@ -120,26 +117,26 @@
                                      ScrollViewer.HorizontalScrollBarVisibility="Disabled">
                                 <ListBox.ItemTemplate>
                                     <DataTemplate>
-                                        <DockPanel Margin="8,6" LastChildFill="True">
+                                        <DockPanel Margin="8,5" LastChildFill="True" ToolTip="{Binding Summary}">
                                             <CheckBox DockPanel.Dock="Left" Style="{StaticResource UiSquareCheck}"
                                                       IsChecked="{Binding IsCompleted, Mode=OneWay}" Tag="{Binding Milestone.Id}"
-                                                      Click="MilestoneCheckClick" VerticalAlignment="Top" Margin="0,2,10,0" />
+                                                      Click="MilestoneCheckClick" VerticalAlignment="Center" Margin="0,0,10,0" />
                                             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="8,0,0,0">
                                                 <Border Padding="6,2" CornerRadius="3" Margin="0,0,6,0"
-                                                        Background="{StaticResource UiInset}" BorderBrush="{StaticResource UiBorder}" BorderThickness="1">
-                                                    <TextBlock Text="{Binding RoiTag}" Foreground="{StaticResource UiBronze}" FontSize="11" FontWeight="SemiBold" />
+                                                        Background="#211F24" BorderBrush="#343138" BorderThickness="1">
+                                                    <TextBlock Text="{Binding RoiTag}" Foreground="#D9B166" FontSize="10.5" FontWeight="SemiBold" />
                                                 </Border>
                                                 <Border Padding="6,2" CornerRadius="3"
-                                                        Background="{StaticResource UiInset}" BorderBrush="{StaticResource UiBorder}" BorderThickness="1">
-                                                    <TextBlock Text="{Binding StageLabel}" Foreground="{StaticResource UiMuted}" FontSize="11" />
+                                                        Background="#1B1A1E" BorderBrush="#2E2C32" BorderThickness="1">
+                                                    <TextBlock Text="{Binding StageLabel}" Foreground="#9A948C" FontSize="10.5" />
                                                 </Border>
                                             </StackPanel>
                                             <StackPanel>
                                                 <StackPanel Orientation="Horizontal">
-                                                    <TextBlock Text="{Binding Title}" Foreground="{StaticResource UiInk}" FontSize="13.5" FontWeight="SemiBold" TextWrapping="Wrap" />
-                                                    <TextBlock Text="{Binding Difficulty}" Foreground="{StaticResource UiStatusInfo}" FontSize="11.5" Margin="8,2,0,0" VerticalAlignment="Center" />
+                                                    <TextBlock Text="{Binding Title}" Foreground="#ECE8E1" FontSize="12.5" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                                    <TextBlock Text="{Binding Difficulty}" Foreground="#7FAFD8" FontSize="11" Margin="8,1,0,0" VerticalAlignment="Center" />
                                                 </StackPanel>
-                                                <TextBlock Text="{Binding Summary}" Foreground="{StaticResource UiMuted}" FontSize="12" TextWrapping="Wrap" Margin="0,3,0,0" />
+                                                <TextBlock Text="{Binding Summary}" Foreground="#958F86" FontSize="11.5" TextTrimming="CharacterEllipsis" Margin="0,2,0,0" />
                                             </StackPanel>
                                         </DockPanel>
                                     </DataTemplate>

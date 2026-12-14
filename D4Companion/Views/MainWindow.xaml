@@ -40,24 +40,30 @@
 
     <mah:MetroWindow.RightWindowCommands>
         <mah:WindowCommands>
-            <Button Command="{Binding OpenLootChecklistCommand}" Content="{loc:LocExtension rsLootChecklist}" ToolTip="{loc:LocExtension rsWorkspaceChecklistHelp}"
-                    AutomationProperties.Name="{loc:LocExtension rsLootChecklist}" MinHeight="29" VerticalAlignment="Center" Margin="0,0,5,0"
-                    Style="{StaticResource UiPrimaryButton}" Tag="{x:Static iconPacks:PackIconMaterialKind.FormatListChecks}" />
-            <Button Command="{Binding OpenLootGuideCommand}" Content="{loc:LocExtension rsLootGuide}" ToolTip="{loc:LocExtension rsWorkspaceGuideHelp}"
-                    AutomationProperties.Name="{loc:LocExtension rsLootGuide}" MinHeight="29" VerticalAlignment="Center" Margin="0,0,5,0"
-                    Style="{StaticResource UiIconButton}" Tag="{x:Static iconPacks:PackIconMaterialKind.BookSearchOutline}" />
-            <Button x:Name="QuickHudTitleButton" Command="{Binding OpenQuickHudCommand}" Content="{loc:LocExtension rsQuickHudTitle}" ToolTip="{loc:LocExtension rsQuickHudHint}"
-                    AutomationProperties.Name="{loc:LocExtension rsQuickHudTitle}" MinHeight="29" VerticalAlignment="Center" Margin="0,0,5,0"
-                    Style="{StaticResource UiIconButton}" Tag="{x:Static iconPacks:PackIconMaterialKind.TuneVariant}" />
-            <Button x:Name="AppMenuButton" Content="{loc:LocExtension rsMainMenu}" AutomationProperties.Name="{loc:LocExtension rsMainMenu}"
-                    Style="{StaticResource UiIconButton}" Tag="{x:Static iconPacks:PackIconMaterialKind.Menu}" MinHeight="29" VerticalAlignment="Center"
+            <Button x:Name="QuickHudTitleButton" Command="{Binding OpenQuickHudCommand}" Content="快捷浮层" ToolTip="{loc:LocExtension rsQuickHudHint}"
+                    AutomationProperties.Name="快捷浮层" MinHeight="29" VerticalAlignment="Center" Margin="0,0,6,0"
+                    Style="{StaticResource UiPrimaryButton}" Tag="{x:Static iconPacks:PackIconMaterialKind.TuneVariant}" />
+            <Button x:Name="AppMenuButton" Content="工具箱" AutomationProperties.Name="工具箱"
+                    Style="{StaticResource UiIconButton}" Tag="{x:Static iconPacks:PackIconMaterialKind.Apps}" MinHeight="29" VerticalAlignment="Center"
                     Click="OpenAppMenu">
                 <Button.ContextMenu>
                     <ContextMenu Placement="Bottom" Background="{StaticResource UiCard}"
                                  BorderBrush="{StaticResource UiBorder}" Foreground="{StaticResource UiInk}"
                                  DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
-                        <MenuItem Header="{loc:LocExtension rsCapSettings}" Click="OpenSettings">
-                            <MenuItem.Icon><iconPacks:PackIconMaterial Kind="Cog" Width="14" Height="14" /></MenuItem.Icon>
+                        <MenuItem Header="我的配装（独立弹窗版）" Click="OpenCharacterSnapshot">
+                            <MenuItem.Icon><iconPacks:PackIconMaterial Kind="ShieldAccountOutline" Width="14" Height="14" /></MenuItem.Icon>
+                        </MenuItem>
+                        <MenuItem Header="{loc:LocExtension rsLootChecklist}" Command="{Binding OpenLootChecklistCommand}">
+                            <MenuItem.Icon><iconPacks:PackIconMaterial Kind="FormatListChecks" Width="14" Height="14" /></MenuItem.Icon>
+                        </MenuItem>
+                        <MenuItem Header="{loc:LocExtension rsLootGuide}" Command="{Binding OpenLootGuideCommand}">
+                            <MenuItem.Icon><iconPacks:PackIconMaterial Kind="BookSearchOutline" Width="14" Height="14" /></MenuItem.Icon>
+                        </MenuItem>
+                        <MenuItem Header="附魔词缀池" Click="OpenEnchantPool">
+                            <MenuItem.Icon><iconPacks:PackIconMaterial Kind="AutoFix" Width="14" Height="14" /></MenuItem.Icon>
+                        </MenuItem>
+                        <MenuItem Header="刷图监控 / OCR" Click="OpenFarmingTelemetry">
+                            <MenuItem.Icon><iconPacks:PackIconMaterial Kind="ChartTimelineVariant" Width="14" Height="14" /></MenuItem.Icon>
                         </MenuItem>
                         <Separator />
                         <MenuItem Header="两件装备对比器（A vs B）" Click="OpenItemComparison">
@@ -73,6 +79,9 @@
                             <MenuItem.Icon><iconPacks:PackIconMaterial Kind="DiamondStone" Width="14" Height="14" /></MenuItem.Icon>
                         </MenuItem>
                         <Separator />
+                        <MenuItem Header="{loc:LocExtension rsCapSettings}" Click="OpenSettings">
+                            <MenuItem.Icon><iconPacks:PackIconMaterial Kind="Cog" Width="14" Height="14" /></MenuItem.Icon>
+                        </MenuItem>
                         <MenuItem Header="{loc:LocExtension rsToolTipGitHubWiki}" Command="{Binding LaunchGitHubWikiCommand}">
                             <MenuItem.Icon><iconPacks:PackIconMaterial Kind="BookSearchOutline" Width="14" Height="14" /></MenuItem.Icon>
                         </MenuItem>
@@ -178,13 +187,17 @@
                     </DockPanel>
                 </ControlTemplate>
             </TabControl.Template>
-            <TabItem Header="{loc:LocExtension rsCapAffixes}" Style="{StaticResource UiRailNavTab}"
-                     Tag="{StaticResource UiGlyphWorkbench}">
-                <local:AffixView />
+            <TabItem x:Name="BuildStudioSection" Header="我的构筑" Style="{StaticResource UiRailNavTab}"
+                     Tag="{StaticResource UiGlyphSeasonGuide}">
+                <local:BuildStudioView />
             </TabItem>
             <TabItem x:Name="BuildsHubSection" Header="{loc:LocExtension rsCapBuildsHub}" Style="{StaticResource UiRailNavTab}"
                      Tag="{StaticResource UiGlyphBuildsHub}">
                 <local:BuildsHubView />
+            </TabItem>
+            <TabItem x:Name="AffixWorkbenchSection" Header="{loc:LocExtension rsCapAffixes}" Style="{StaticResource UiRailNavTab}"
+                     Tag="{StaticResource UiGlyphWorkbench}">
+                <local:AffixView />
             </TabItem>
             <TabItem x:Name="SeasonGuideSection" Header="{loc:LocExtension rsCapSeasonGuide}" Style="{StaticResource UiRailNavTab}"
                      Tag="{StaticResource UiGlyphSeasonGuide}">

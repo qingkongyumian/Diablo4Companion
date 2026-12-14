@@ -21,7 +21,21 @@ public static class CodexBuildAdvisor
         }
 
         string? native = FindExecutable();
-        return native == null ? null : new Installation(native, []);
+        if (native != null)
+            return new Installation(native, []);
+
+        // WSL non-interactive shells do not load nvm. Resolve the native binary there.
+        string launcher = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "wsl.exe");
+        if (!IsExecutable(launcher) || !string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("D4COMPANION_CODEX_EXE")))
+            return null;
+        const string run = """
+            if command -v codex >/dev/null 2>&1; then exec codex "$@"; fi
+            for cli in "$HOME"/.nvm/versions/node/*/lib/node_modules/@openai/codex/node_modules/@openai/codex-linux-*/vendor/*/bin/codex; do
+              if [ -x "$cli" ]; then exec "$cli" "$@"; fi
+            done
+            exit 127
+            """;
+        return new Installation(launcher, ["--cd", "/tmp", "--exec", "/bin/sh", "-c", run.ReplaceLineEndings("\n"), "codex"]);
     }
 
     private static string? FindExecutable()
@@ -43,6 +57,15 @@ public static class CodexBuildAdvisor
 
     private static bool IsExecutable(string path) => Path.IsPathFullyQualified(path)
         && string.Equals(Path.GetExtension(path), ".exe", StringComparison.OrdinalIgnoreCase) && File.Exists(path);
+
+    private static string FormatStderrSummary(string stderr)
+    {
+        if (string.IsNullOrWhiteSpace(stderr))
+            return string.Empty;
+        string singleLine = Regex.Replace(stderr, @"\s+", " ").Trim();
+        singleLine = Regex.Replace(singleLine, @"[A-Za-z]:\\[^\s]+|/home/[^\s]+|/mnt/[^\s]+", "[path]");
+        return singleLine.Length <= 220 ? singleLine : singleLine[..220] + "...";
+    }
 
     public static async Task<BuildAdviceAnswer> AskAsync(Installation installation, string prompt, CancellationToken cancellationToken)
     {
@@ -75,7 +98,7 @@ public static class CodexBuildAdvisor
 
             using var process = Process.Start(start) ?? throw new InvalidOperationException("Could not start Codex.");
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-            timeout.CancelAfter(TimeSpan.FromMinutes(3));
+            timeout.CancelAfter(TimeSpan.FromMinutes(6));
             try
             {
                 var output = process.StandardOutput.ReadToEndAsync(timeout.Token);
@@ -84,9 +107,14 @@ public static class CodexBuildAdvisor
                 process.StandardInput.Close();
                 await process.WaitForExitAsync(timeout.Token);
                 string answer = (await output).Trim();
-                await errors;
+                string stderr = (await errors).Trim();
                 if (process.ExitCode != 0 || answer.Length == 0)
-                    throw new InvalidOperationException($"Codex exited with code {process.ExitCode}. Check the CLI login and configuration.");
+                {
+                    string reason = FormatStderrSummary(stderr);
+                    throw new InvalidOperationException(string.IsNullOrEmpty(reason)
+                        ? $"Codex exited with code {process.ExitCode}. Check the CLI login and configuration."
+                        : $"Codex exited with code {process.ExitCode}: {reason}");
+                }
 
                 var sources = Regex.Matches(answer, @"https://[^\s\])>]+")
                     .Select(match => match.Value.TrimEnd('.', ',', '。'))

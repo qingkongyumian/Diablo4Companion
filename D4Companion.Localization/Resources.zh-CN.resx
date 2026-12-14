@@ -1696,10 +1696,10 @@
     <value>装备快照诊断</value>
   </data>
   <data name="rsSnapshotWindowTitle" xml:space="preserve">
-    <value>角色装备快照与离线升级诊断</value>
+    <value>我的配装与升级诊断</value>
   </data>
   <data name="rsSnapshotSubtitle" xml:space="preserve">
-    <value>零内存读取 · 复用本地简中 OCR：切回游戏按 C 滑过身上 10–12 件装备即可落盘 CharacterSnapshot.json，离线分析短板与升级方向。</value>
+    <value>按 C 逐件悬停，确认已录入再移到下一件。</value>
   </data>
   <data name="rsSnapshotTargetBuild" xml:space="preserve">
     <value>对照目标 BD</value>
@@ -1723,7 +1723,7 @@
     <value>下一步定向刷首领推荐</value>
   </data>
   <data name="rsSnapshotSlotsHeader" xml:space="preserve">
-    <value>全身部位诊断（按升级紧急度排序）</value>
+    <value>当前装备</value>
   </data>
   <data name="rsSnapshotActionHeader" xml:space="preserve">
     <value>下一步升级建议</value>
@@ -1822,7 +1822,7 @@
     <value>显示「可分解 / 可出售」冗余标记</value>
   </data>
   <data name="rsQuickHudSnapshotToggle" xml:space="preserve">
-    <value>开启 5 秒角色装备快照录制</value>
+    <value>录制已穿装备</value>
   </data>
   <data name="rsQuickHudRecordBtn" xml:space="preserve">
     <value>记录识别异常</value>
@@ -1834,7 +1834,7 @@
     <value>OCR 识别引擎</value>
   </data>
   <data name="rsSettingsOcrEngineHelp" xml:space="preserve">
-    <value>选择本地离线 OCR 引擎：Tesseract 5（默认 · 已充分验证）、Windows 原生 OCR（极速 · 零体积）或 PaddleOCR v5 ONNX（国服简中艺术字精度最高）。任一可选引擎异常时均自动安全回退至 Tesseract。</value>
+    <value>选择本地离线 OCR 引擎：Tesseract 5（默认 · 已充分验证）或 RapidOCRLite · PP-OCRv6（原生 C++ 引擎，国服简中极速高精度）。若 RapidOCRLite 不可用将自动安全回退至 Tesseract。</value>
   </data>
   <data name="rsSettingsWorldEventReminders" xml:space="preserve">
     <value>世界事件桌面提醒</value>

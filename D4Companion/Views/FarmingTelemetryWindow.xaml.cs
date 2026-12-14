@@ -94,12 +94,9 @@ namespace D4Companion.Views
         private void RefreshActiveEngineBadge()
         {
             string current = _settingsManager.Settings.OcrEngineType ?? "Tesseract";
-            ActiveOcrEngineBadge.Text = current switch
-            {
-                "WindowsOcr" => _isChinese ? "Windows 原生 OCR" : "Windows Native OCR",
-                "PaddleOcrV5" => _isChinese ? "PaddleOCR v5 ONNX" : "PaddleOCR v5 ONNX",
-                _ => _isChinese ? "Tesseract 5（默认）" : "Tesseract 5 (Default)"
-            };
+            ActiveOcrEngineBadge.Text = OcrHandler.UseRapidOcr(current)
+                ? "RapidOCRLite · PP-OCRv6"
+                : (_isChinese ? "Tesseract 5（默认）" : "Tesseract 5 (Default)");
         }
 
         private void OpenOcrSettingsClick(object sender, RoutedEventArgs e)

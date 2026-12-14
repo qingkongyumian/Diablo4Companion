@@ -380,21 +380,21 @@ namespace D4Companion.Services
             bool levelingDone = guide.Milestones.Where(m => m.Stage == "leveling").Count(m => completed.Contains(m.Id)) >= 4;
 
             if (t1Done)
-                return ("torment2_3", isChinese ? "根据你已勾选的折磨 I 进度自动推进" : "Advanced from completed Torment I milestones");
+                return ("torment2_3", isChinese ? "根据你已勾选的折磨 I–IV 进度自动推进" : "Advanced from completed Torment I–IV milestones");
             if (levelingDone || acquiredCount >= 2)
                 return ("torment1", isChinese ? $"根据已勾选进度与 {acquiredCount} 件已获目标自动推进" : $"Advanced from milestones & {acquiredCount} acquired targets");
 
             return ("leveling", isChinese
-                ? "默认从开荒高性价比任务起步（录完装备快照或勾选进度后会自动推进阶段）"
-                : "Starting from high-ROI leveling milestones (auto-advances as you check items or capture gear)");
+                ? "默认从 S16 1–70 极速开荒起步（录完装备快照或勾选进度后会自动推进阶段）"
+                : "Starting from S16 Lv 1–70 leveling milestones (auto-advances as you capture gear or check items)");
         }
 
         public static string GetStageDisplayName(string stageKey, bool isChinese) => stageKey switch
         {
-            "leveling" => isChinese ? "1–60 级 · 极速开荒期" : "Lv 1–60 · Leveling",
-            "torment1" => isChinese ? "折磨 I · 刚满级质变期" : "Torment I · Fresh 60 Spike",
-            "torment2_3" => isChinese ? "折磨 II–III · 雕文与成型期" : "Torment II–III · Glyphs & Masterwork",
-            "torment4" => isChinese ? "折磨 IV · 终局太古与神话期" : "Torment IV · Endgame Mythics",
+            "leveling" => isChinese ? "1–70 级 · 极速开荒期" : "Lv 1–70 · Leveling",
+            "torment1" => isChinese ? "折磨 I–IV · 初入终局成型" : "Torment I–IV · Early Endgame",
+            "torment2_3" => isChinese ? "折磨 V–VIII · 雕文与套装跃升" : "Torment V–VIII · Mid Endgame",
+            "torment4" => isChinese ? "折磨 IX–XII · 冲层太古与神话" : "Torment IX–XII · Pinnacle",
             _ => stageKey
         };
     }

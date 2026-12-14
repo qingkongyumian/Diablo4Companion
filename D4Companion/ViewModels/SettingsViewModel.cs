@@ -150,19 +150,22 @@ namespace D4Companion.ViewModels
             new("Tesseract", TranslationSource.Instance.CurrentCulture?.TwoLetterISOLanguageName == "zh"
                 ? "Tesseract 5（默认 · 已充分验证）"
                 : "Tesseract 5 (Default · Battle-Tested)"),
-            new("WindowsOcr", TranslationSource.Instance.CurrentCulture?.TwoLetterISOLanguageName == "zh"
-                ? "Windows 原生 OCR（极速 · 零体积）"
-                : "Windows Native OCR (Fast · Zero Footprint)"),
-            new("PaddleOcrV5", TranslationSource.Instance.CurrentCulture?.TwoLetterISOLanguageName == "zh"
-                ? "PaddleOCR v5 ONNX（简中高精度 · 离线）"
-                : "PaddleOCR v5 ONNX (High-Accuracy ZH · Offline)")
+            new("RapidOcrV6", TranslationSource.Instance.CurrentCulture?.TwoLetterISOLanguageName == "zh"
+                ? "RapidOCRLite · PP-OCRv6（简中推荐 · 极速高精度）"
+                : "RapidOCRLite · PP-OCRv6 (Fast & Accurate)")
         ];
 
         public OcrEngineOption SelectedOcrEngine
         {
-            get => OcrEngineOptions.FirstOrDefault(o =>
-                string.Equals(o.Value, _settingsManager.Settings.OcrEngineType, StringComparison.OrdinalIgnoreCase))
-                ?? OcrEngineOptions[0];
+            get
+            {
+                string target = D4Companion.Services.OcrHandler.UseRapidOcr(_settingsManager.Settings.OcrEngineType)
+                    ? "RapidOcrV6"
+                    : "Tesseract";
+                return OcrEngineOptions.FirstOrDefault(o =>
+                    string.Equals(o.Value, target, StringComparison.OrdinalIgnoreCase))
+                    ?? OcrEngineOptions[0];
+            }
             set
             {
                 if (value == null) return;

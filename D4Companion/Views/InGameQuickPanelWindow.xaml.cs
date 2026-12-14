@@ -16,7 +16,7 @@ namespace D4Companion.Views
 {
     /// <summary>
     /// Borderless topmost in-game quick control drawer (toggle via Ctrl+Shift+F9).
-    /// Lets players switch build presets, OCR engines, junk screening, 5s snapshot capture,
+    /// Lets players switch build presets, OCR engines, junk screening, snapshot capture,
     /// record OCR misreads, or lap farming runs directly on top of Diablo IV without Alt-Tabbing.
     /// </summary>
     public partial class InGameQuickPanelWindow : Window
@@ -29,6 +29,9 @@ namespace D4Companion.Views
         private readonly OcrFeedbackRecorder _feedbackRecorder;
         private readonly FarmingTelemetryService _telemetryService;
         private readonly bool _isChinese;
+        private readonly List<AdviceTurn> _adviceHistory = [];
+        private System.Threading.CancellationTokenSource? _adviceCts;
+        private string _adviceContextKey = string.Empty;
         private bool _suppressEvents;
 
         public InGameQuickPanelWindow(
@@ -57,8 +60,39 @@ namespace D4Companion.Views
                 : "Copy the build question and open ChatGPT. Paste it to send.";
             QuickCopyAdvice.Content = _isChinese ? "复制 AI 配装提问" : "Copy AI build question";
             QuickBuildNotes.Header = _isChinese ? "配装说明" : "Build notes";
+            QuickCaptureLabel.Text = _isChinese ? "录制已穿装备（同时开启识别）" : "Record gear and enable overlay";
+            QuickContextLabel.Text = _isChinese ? "补充职业、巅峰、实测伤害、目标和各树点数（可选）" : "Class, Paragon, damage, goal and tree points (optional)";
+            QuickDetail.ItemsSource = _isChinese
+                ? new[] { "概览 · 部位、强度与特效", "对照 · 词缀、已确认资料与目标", "证据 · 再加 OCR 原文和攻略节选" }
+                : new[] { "Summary · slots and powers", "Comparison · affixes, notes and target", "Evidence · raw OCR and guide" };
+            QuickDetail.SelectedIndex = (int)AdviceDetail.Comparison;
+            QuickFocus.ItemsSource = _isChinese
+                ? new[] { "聚焦 · 整套配装", "聚焦 · 仅当前短板部位", "聚焦 · 仅战争计划与路线" }
+                : new[] { "Focus · Full build", "Focus · Weakest slot only", "Focus · War plans only" };
+            QuickFocus.SelectedIndex = (int)AdviceFocus.FullBuild;
+            ReviewPage.ItemsSource = BuildPageScanner.Pages;
+            ReviewPage.SelectedIndex = 0;
+            IsVisibleChanged += (_, _) => { if (!IsVisible) CancelActiveScan(); };
+            Closed += (_, _) => { CancelActiveScan(); _adviceCts?.Cancel(); };
+            QuickTree.ItemsSource = WarPlanGuide.Trees;
+            QuickTree.SelectedIndex = 0;
+            _snapshotService.SnapshotChanged += OnGearChanged;
+            Closed += (_, _) => _snapshotService.SnapshotChanged -= OnGearChanged;
             PositionTopRight();
             RefreshState();
+        }
+
+        public void ShowAdvisor(AffixPreset target)
+        {
+            _suppressEvents = true;
+            try
+            {
+                QuickPresetCombo.SelectedItem = target;
+                RefreshBuildNotes(target);
+            }
+            finally { _suppressEvents = false; }
+            QuickContext.Focus();
+            QuickAskCodex.BringIntoView();
         }
 
         public void RefreshState()
@@ -76,22 +110,70 @@ namespace D4Companion.Views
                 var engines = new List<EngineChoice>
                 {
                     new("Tesseract", _isChinese ? "Tesseract 5（默认 · 已验证）" : "Tesseract 5 (Default)"),
-                    new("WindowsOcr", _isChinese ? "Windows 原生 OCR（极速）" : "Windows Native OCR"),
-                    new("PaddleOcrV5", _isChinese ? "PaddleOCR v5 ONNX（简中高精度）" : "PaddleOCR v5 ONNX")
+                    new("RapidOcrV6", _isChinese ? "RapidOCRLite · PP-OCRv6（极速高精度）" : "RapidOCRLite · PP-OCRv6")
                 };
+                string target = OcrHandler.UseRapidOcr(_settingsManager.Settings.OcrEngineType)
+                    ? "RapidOcrV6"
+                    : "Tesseract";
                 QuickOcrEngineCombo.ItemsSource = engines;
                 QuickOcrEngineCombo.SelectedItem = engines.FirstOrDefault(e =>
-                    string.Equals(e.Value, _settingsManager.Settings.OcrEngineType, StringComparison.OrdinalIgnoreCase))
+                    string.Equals(e.Value, target, StringComparison.OrdinalIgnoreCase))
                     ?? engines[0];
 
                 QuickJunkCheck.IsChecked = _settingsManager.Settings.IsJunkScreeningEnabled;
                 QuickAdaptiveCheck.IsChecked = _settingsManager.Settings.IsAdaptiveCaptureEnabled;
+                RefreshGear();
                 QuickSnapshotCheck.IsChecked = _snapshotService.IsCapturing;
             }
             finally
             {
                 _suppressEvents = false;
             }
+        }
+
+        private void OnGearChanged(object? sender, EquippedItemSnapshot? item) =>
+            Dispatcher.BeginInvoke(new Action(RefreshGear));
+
+        private void RefreshGear()
+        {
+            var slots = _snapshotService.GetSnapshotCopy().Slots;
+            if (slots.Count == 0)
+            {
+                QuickGear.Text = _isChinese ? "暂无实穿数据。开启录制后按 C，逐件悬停到出现记录。" : "No gear yet. Record, press C and hover each item.";
+                return;
+            }
+            var latest = slots.Values.MaxBy(s => s.CapturedAt)!;
+            string slot = CharacterSnapshotService.GetSlotDisplayName(latest.SlotKey, _isChinese);
+            int partial = slots.Values.Count(s => s.IsPartial || s.Affixes.Any(a => a.IsLowConfidence));
+            QuickGear.Text = _isChinese
+                ? $"已存 {slots.Count} 件 · {partial} 件待核对 · 最近 {slot} {latest.ItemPower}（{latest.CapturedAt.ToLocalTime():MM/dd HH:mm}）"
+                : $"{slots.Count} saved · {partial} to check · latest {slot} {latest.ItemPower}";
+        }
+
+        private string CreatePrompt()
+        {
+            var preset = QuickPresetCombo.SelectedItem as AffixPreset;
+            var snap = _snapshotService.GetSnapshotCopy();
+            string currentKey = $"{_snapshotService.ActiveProfileName}::{preset?.Name}";
+            if (!string.Equals(_adviceContextKey, currentKey, StringComparison.Ordinal))
+            {
+                _adviceContextKey = currentKey;
+                _adviceHistory.Clear();
+            }
+
+            var focus = QuickFocus.SelectedIndex switch
+            {
+                1 => AdviceFocus.SlotOnly,
+                2 => AdviceFocus.WarPlansOnly,
+                _ => AdviceFocus.FullBuild
+            };
+            string? focusSlot = null;
+            if (focus == AdviceFocus.SlotOnly && preset != null)
+            {
+                focusSlot = CharacterUpgradeDiagnostics.Analyze(snap, preset, _affixManager, _isChinese).WorstGapSlot?.SlotKey;
+            }
+            return BuildAdvicePrompt.Create(preset, snap, _affixManager, QuickContext.Text,
+                (AdviceDetail)QuickDetail.SelectedIndex, focus, focusSlot, _adviceHistory);
         }
 
         private void PositionTopRight()
@@ -109,12 +191,17 @@ namespace D4Companion.Views
             }
         }
 
-        private void CloseClick(object sender, RoutedEventArgs e) => Hide();
+        private void CloseClick(object sender, RoutedEventArgs e)
+        {
+            CancelActiveScan();
+            Hide();
+        }
 
         private void WindowPreviewKeyDown(object sender, KeyEventArgs e)
         {
             if (e.Key == Key.Escape)
             {
+                CancelActiveScan();
                 Hide();
                 e.Handled = true;
             }
@@ -137,6 +224,7 @@ namespace D4Companion.Views
 
         private void RefreshBuildNotes(AffixPreset? preset)
         {
+            LoadPath();
             string notes = preset?.BuildNotes ?? string.Empty;
             QuickBuildNotesText.Text = notes;
             QuickBuildNotes.Visibility = string.IsNullOrWhiteSpace(notes) ? Visibility.Collapsed : Visibility.Visible;
@@ -146,8 +234,7 @@ namespace D4Companion.Views
         {
             try
             {
-                var prompt = BuildAdvicePrompt.Create(QuickPresetCombo.SelectedItem as AffixPreset,
-                    _snapshotService.GetSnapshotCopy(), _affixManager);
+                var prompt = CreatePrompt();
                 Clipboard.SetText(prompt);
                 SetStatus(_isChinese ? "已复制配装和词缀，粘贴到 ChatGPT 或其他助手即可分析。"
                     : "Build and affixes copied. Paste into ChatGPT or another assistant.", true);
@@ -163,8 +250,7 @@ namespace D4Companion.Views
             QuickOpenChatGpt.IsEnabled = false;
             try
             {
-                var prompt = BuildAdvicePrompt.Create(QuickPresetCombo.SelectedItem as AffixPreset,
-                    _snapshotService.GetSnapshotCopy(), _affixManager);
+                var prompt = CreatePrompt();
                 Clipboard.SetText(prompt);
                 bool desktop = await ChatGptLauncher.OpenAsync();
                 SetStatus(_isChinese ? $"已复制配装问题，已打开 ChatGPT{(desktop ? " 桌面版" : " 网页版")}。"
@@ -192,7 +278,7 @@ namespace D4Companion.Views
                 return;
             }
 
-            await ShowAdviceAsync(prompt => OpenAiBuildAdvisor.AskAsync(prompt, key, model, System.Threading.CancellationToken.None));
+            await ShowAdviceAsync((prompt, ct) => OpenAiBuildAdvisor.AskAsync(prompt, key, model, ct));
         }
 
         private async void AskCodexClick(object sender, RoutedEventArgs e)
@@ -205,37 +291,89 @@ namespace D4Companion.Views
                 return;
             }
 
-            await ShowAdviceAsync(prompt => CodexBuildAdvisor.AskAsync(installation, prompt, System.Threading.CancellationToken.None));
+            await ShowAdviceAsync((prompt, ct) => CodexBuildAdvisor.AskAsync(installation, prompt, ct));
+        }
+
+        private void ResetOrCancelAdviceClick(object sender, RoutedEventArgs e)
+        {
+            if (_adviceCts != null)
+            {
+                _adviceCts.Cancel();
+                return;
+            }
+            _adviceHistory.Clear();
+            QuickAdviceAnswer.Visibility = Visibility.Collapsed;
+            QuickAdviceText.Text = string.Empty;
+            QuickAdviceSources.ItemsSource = null;
+            UpdateAdviceButtonState();
+            SetStatus(_isChinese ? "已清空本轮追问历史，可开始新问题。" : "Conversation history cleared.", true);
+        }
+
+        private void UpdateAdviceButtonState()
+        {
+            if (_adviceCts != null)
+            {
+                QuickResetOrCancelAdvice.Content = _isChinese ? "取消当前查询" : "Cancel query";
+                QuickResetOrCancelAdvice.Visibility = Visibility.Visible;
+            }
+            else if (_adviceHistory.Count > 0)
+            {
+                QuickResetOrCancelAdvice.Content = _isChinese
+                    ? $"清空追问（已连聊 {_adviceHistory.Count} 轮）"
+                    : $"New session ({_adviceHistory.Count} turns)";
+                QuickResetOrCancelAdvice.Visibility = Visibility.Visible;
+            }
+            else
+            {
+                QuickResetOrCancelAdvice.Visibility = Visibility.Collapsed;
+            }
         }
 
         private async System.Threading.Tasks.Task ShowAdviceAsync(
-            Func<string, System.Threading.Tasks.Task<BuildAdviceAnswer>> ask)
+            Func<string, System.Threading.CancellationToken, System.Threading.Tasks.Task<BuildAdviceAnswer>> ask)
         {
+            _adviceCts?.Cancel();
+            using var cts = new System.Threading.CancellationTokenSource();
+            _adviceCts = cts;
             QuickAskAdvice.IsEnabled = false;
             QuickAskCodex.IsEnabled = false;
             QuickAdviceAnswer.Visibility = Visibility.Collapsed;
+            UpdateAdviceButtonState();
             SetStatus(_isChinese ? "正在查询赛季资料…" : "Looking up season information…", true);
             try
             {
                 var preset = QuickPresetCombo.SelectedItem as AffixPreset;
-                var prompt = BuildAdvicePrompt.Create(preset, _snapshotService.GetSnapshotCopy(), _affixManager);
-                var answer = await ask(prompt);
-                QuickAdviceText.Text = preset == null ? answer.Text : $"{preset.Name}\n\n{answer.Text}";
+                string questionText = string.IsNullOrWhiteSpace(QuickContext.Text) ? "分析当前配装并给出下一步路线" : QuickContext.Text.Trim();
+                var prompt = CreatePrompt();
+                var answer = await ask(prompt, cts.Token);
+                _adviceHistory.Add(new AdviceTurn(questionText, answer.Text));
+                int sites = answer.Sources.Select(source => new Uri(source.Url).Host.ToLowerInvariant().Replace("www.", "")).Distinct().Count();
+                string evidence = sites >= 2 ? (_isChinese ? $"来源域名 {sites} 个" : $"{sites} source hosts")
+                    : (_isChinese ? "来源不足，未完成多站核对" : "Insufficient sources for cross-checking");
+                QuickAdviceText.Text = $"{preset?.Name} · {evidence}（第 {_adviceHistory.Count} 轮）\n\n{answer.Text}";
                 QuickAdviceSources.ItemsSource = answer.Sources;
                 QuickAdviceAnswer.Visibility = Visibility.Visible;
-                SetStatus(_isChinese ? "建议已生成，请核对来源。" : "Advice is ready. Check its sources.", true);
+                SetStatus(_isChinese ? "建议已生成，可直接继续输入追问。" : "Advice is ready. You can ask a follow-up.", true);
+            }
+            catch (OperationCanceledException)
+            {
+                SetStatus(_isChinese ? "已取消本次 AI 查询。" : "AI query cancelled.", false);
             }
             catch (Exception ex)
             {
                 string reason = ex is System.Net.Http.HttpRequestException { StatusCode: { } code }
-                    ? $"HTTP {(int)code}" : ex.GetType().Name;
-                SetStatus(_isChinese ? $"联网建议失败（{reason}）。请检查登录或配置，也可以复制提问。"
-                    : $"Web advice failed ({reason}). Check your sign-in or configuration, or copy the question.", false);
+                    ? $"HTTP {(int)code}"
+                    : (string.IsNullOrWhiteSpace(ex.Message) ? ex.GetType().Name : ex.Message);
+                if (reason.Length > 140) reason = reason[..140] + "...";
+                SetStatus(_isChinese ? $"联网建议失败：{reason}"
+                    : $"Web advice failed: {reason}", false);
             }
             finally
             {
+                _adviceCts = null;
                 QuickAskAdvice.IsEnabled = true;
                 QuickAskCodex.IsEnabled = true;
+                UpdateAdviceButtonState();
             }
         }
 
@@ -282,10 +420,12 @@ namespace D4Companion.Views
         {
             if (_suppressEvents) return;
             bool active = QuickSnapshotCheck.IsChecked == true;
+            if (active)
+                WeakReferenceMessenger.Default.Send(new ToggleOverlayMessage(new ToggleOverlayMessageParams { IsEnabled = true }));
             _snapshotService.IsCapturing = active;
             SetStatus(active
-                ? (_isChinese ? "5 秒快照录制已开启：按 C 滑过全身装备即可录入" : "5s gear capture ON: press C and hover items")
-                : (_isChinese ? $"5 秒快照录制已停止（已存 {_snapshotService.Snapshot.Slots.Count} 件）" : $"Capture stopped ({_snapshotService.Snapshot.Slots.Count} saved)"), active);
+                ? (_isChinese ? "录制中，回到游戏按 C，逐件悬停至已存数量更新" : "Gear capture ON: press C and hover items")
+                : (_isChinese ? $"录制停止，识别保持开启（已存 {_snapshotService.GetSnapshotCopy().Slots.Count} 件）" : $"Capture stopped ({_snapshotService.GetSnapshotCopy().Slots.Count} saved)"), active);
         }
 
         private void RecordFeedbackClick(object sender, RoutedEventArgs e)
@@ -326,6 +466,7 @@ namespace D4Companion.Views
         private void SetStatus(string text, bool highlight)
         {
             QuickStatusText.Text = text;
+            QuickStatusText.BringIntoView();
             QuickStatusText.Foreground = highlight
                 ? (TryFindResource("UiStatusSuccess") as Brush ?? Brushes.LightGreen)
                 : (TryFindResource("UiError") as Brush ?? Brushes.IndianRed);
