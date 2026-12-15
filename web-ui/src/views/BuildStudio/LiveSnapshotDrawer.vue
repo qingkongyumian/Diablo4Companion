@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import {
   ArrowLeftRight,
   Bot,
@@ -36,6 +36,16 @@ const newProfileName = ref('');
 const clearConfirmOpen = ref(false);
 const editingAffixKey = ref<string | null>(null);
 const editingAffixVal = ref('');
+const savingAffix = ref(false);
+
+watch(() => [studio.diagnostics?.activeProfile, studio.drawerOpen], () => {
+  editingAffixKey.value = null;
+});
+watch(() => [studio.drawerOpen, studio.selectedSlotKey], () => {
+  if (studio.drawerOpen && studio.selectedSlotKey) {
+    document.querySelector<HTMLElement>('[data-selected-snapshot]')?.scrollIntoView?.({ block: 'center' });
+  }
+}, { flush: 'post' });
 
 const profileOptions = computed(() =>
   (studio.diagnostics?.profiles ?? ['默认角色']).map((p) => ({
@@ -71,14 +81,22 @@ function startEditAffix(slotKey: string, idx: number, currentVal: number) {
 }
 
 async function commitEditAffix(slotKey: string, idx: number) {
+  if (savingAffix.value || !editingAffixVal.value.trim()) return;
   const num = Number(editingAffixVal.value);
   if (!Number.isFinite(num)) {
     toast.warning('请输入有效数字');
     return;
   }
-  await studio.updateAffixValue(slotKey, idx, num);
-  editingAffixKey.value = null;
-  toast.success('词缀数值已更新');
+  savingAffix.value = true;
+  try {
+    await studio.updateAffixValue(slotKey, idx, num);
+    editingAffixKey.value = null;
+    toast.success('词缀数值已更新');
+  } catch (err) {
+    toast.warning(err instanceof Error ? err.message : String(err));
+  } finally {
+    savingAffix.value = false;
+  }
 }
 
 function openFullCompareTab() {
@@ -248,6 +266,7 @@ async function quickCopyAiPrompt() {
         <AppCard
           v-for="slot in report.slots"
           :key="slot.slotKey"
+          :data-selected-snapshot="studio.selectedSlotKey === slot.slotKey || undefined"
           variant="elevated"
           padding="sm"
           :class="
@@ -308,15 +327,23 @@ async function quickCopyAiPrompt() {
               :key="aff.index"
               class="flex items-center justify-between gap-2 rounded-sm bg-surface-1 px-2 py-1 text-[12px] leading-[18px]"
             >
-              <span class="min-w-0 truncate text-ink-secondary">{{ aff.displayName }}</span>
+              <div class="min-w-0 text-ink-secondary">
+                <span v-if="aff.isLowConfidence" class="mr-1 text-status-warning">待核对</span>
+                {{ aff.displayName }}
+                <p v-if="aff.rawText && (aff.isLowConfidence || editingAffixKey === `${slot.slotKey}:${aff.index}`)" class="break-words text-[11px] leading-[15px] text-ink-muted">
+                  识别原文 · {{ aff.rawText }}
+                </p>
+              </div>
 
               <div v-if="editingAffixKey === `${slot.slotKey}:${aff.index}`" class="flex items-center gap-1">
                 <AppInput
                   v-model="editingAffixVal"
+                  :aria-label="`修正${aff.displayName}`"
                   class="h-[24px] w-[72px] px-1.5 text-[12px]"
+                  @keydown.esc.stop="editingAffixKey = null"
                   @keyup.enter="commitEditAffix(slot.slotKey, aff.index)"
                 />
-                <AppButton variant="primary" size="sm" @click="commitEditAffix(slot.slotKey, aff.index)">
+                <AppButton variant="primary" size="sm" :disabled="!editingAffixVal.trim() || savingAffix" @click="commitEditAffix(slot.slotKey, aff.index)">
                   保存
                 </AppButton>
               </div>

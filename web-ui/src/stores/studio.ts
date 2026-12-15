@@ -1,3 +1,4 @@
+import type { ReviewBuffer } from '@/lib/buildReview';
 import { defineStore } from 'pinia';
 import { computed, ref } from 'vue';
 import { advisorApi, buildsApi, presetsApi, snapshotApi } from '@/api/endpoints';
@@ -18,6 +19,12 @@ export type StudioTabKey =
   | 'compare';
 
 export const useStudioStore = defineStore('studio', () => {
+  const reviews = ref(new Map<string, ReviewBuffer>());
+  function reviewFor(profile: string) {
+    if (!reviews.value.has(profile)) reviews.value.set(profile, { manual: {}, drafts: {} });
+    return reviews.value.get(profile)!;
+  }
+
   const presets = ref<PresetSummary[]>([]);
   const activePresetName = ref('');
   const context = ref<StudioContextDto | null>(null);
@@ -137,7 +144,7 @@ export const useStudioStore = defineStore('studio', () => {
     paragon?: string;
     warPlans?: string;
   }) {
-    advisorState.value = await advisorApi.saveManualSections(sections);
+    advisorState.value = await advisorApi.saveManualSections({ ...sections, profile: diagnostics.value?.activeProfile });
     await loadDiagnostics();
   }
 
@@ -149,8 +156,8 @@ export const useStudioStore = defineStore('studio', () => {
     advisorState.value = await advisorApi.stopPageScan();
   }
 
-  async function confirmPageDraft(pageIndex: number, text?: string) {
-    advisorState.value = await advisorApi.confirmPageDraft(pageIndex, text);
+  async function confirmPageDraft(pageIndex: number, text?: string, sourceDraft?: string) {
+    advisorState.value = await advisorApi.confirmPageDraft(pageIndex, text, diagnostics.value?.activeProfile, sourceDraft);
     await loadDiagnostics();
   }
 
@@ -207,17 +214,21 @@ export const useStudioStore = defineStore('studio', () => {
 
   async function createProfile(name: string) {
     diagnostics.value = await snapshotApi.createProfile(name, context.value?.presetName);
+    await loadAdvisorState();
     await loadContext(context.value?.presetName, context.value?.variantName);
   }
 
   async function switchProfile(name: string) {
     diagnostics.value = await snapshotApi.switchProfile(name, context.value?.presetName);
+    await loadAdvisorState();
     await loadContext(context.value?.presetName, context.value?.variantName);
   }
 
   async function deleteProfile(name: string) {
     const res = await snapshotApi.deleteProfile(name, context.value?.presetName);
+    if (res.deleted) reviews.value.delete(name);
     diagnostics.value = res.diagnostics;
+    await loadAdvisorState();
     await loadContext(context.value?.presetName, context.value?.variantName);
   }
 
@@ -290,7 +301,7 @@ export const useStudioStore = defineStore('studio', () => {
       void loadContext(context.value?.presetName, context.value?.variantName);
     });
     unbindAdvisorScan = advisorApi.onScanUpdated((state) => {
-      advisorState.value = state;
+      if (!state.profile || state.profile === diagnostics.value?.activeProfile) advisorState.value = state;
     });
   }
 
@@ -326,6 +337,8 @@ export const useStudioStore = defineStore('studio', () => {
     isParagonNodeChecked,
     toggleParagonNodeChecked,
     initialize,
+    reviews,
+    reviewFor,
     refreshPresets,
     loadContext,
     loadDiagnostics,

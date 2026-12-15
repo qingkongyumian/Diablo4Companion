@@ -18,7 +18,39 @@ namespace D4Companion.WebBridge.Handlers
         private readonly ISettingsManager _settingsManager;
         private readonly Action<string, object?>? _publishEvent;
         private readonly Action<string>? _copyClipboard;
-        private readonly BuildPageScanner _scanner = new();
+        private readonly Dictionary<string, BuildPageScanner> _drafts = new(StringComparer.OrdinalIgnoreCase);
+        private string? _scanProfile;
+
+        // All draft access is serialized with scan replacement and confirmation.
+        private BuildPageScanner ScannerFor(string profile)
+        {
+            if (!_drafts.TryGetValue(profile, out var scanner))
+                _drafts[profile] = scanner = new BuildPageScanner();
+            return scanner;
+        }
+
+        internal void ForgetProfile(string name)
+        {
+            lock (_scanLock)
+            {
+                _drafts.Remove(name);
+                if (string.Equals(name, _scanProfile, StringComparison.OrdinalIgnoreCase))
+                {
+                    _scanCts?.Cancel();
+                    _scanCts = null;
+                    _scanProfile = null;
+                    _scanStatus = "尚未扫描";
+                }
+            }
+        }
+
+        private string CheckProfile(JsonElement? parameters)
+        {
+            var active = _snapshotService.ActiveProfileName;
+            if (ReadString(parameters, "profile") is string expected && expected != active)
+                throw new WebRpcException(WebRpcErrorCodes.InvalidParams, "角色已切换，请重新核对当前档案。");
+            return active;
+        }
         private readonly object _scanLock = new();
 
         private CancellationTokenSource? _scanCts;
@@ -57,6 +89,7 @@ namespace D4Companion.WebBridge.Handlers
 
         public object BuildStatePayload()
         {
+            string profile = _snapshotService.ActiveProfileName;
             var snap = _snapshotService.GetSnapshotCopy();
             string? openAiKey = Environment.GetEnvironmentVariable("OPENAI_API_KEY");
             string? openAiModel = Environment.GetEnvironmentVariable("D4COMPANION_OPENAI_MODEL");
@@ -67,15 +100,17 @@ namespace D4Companion.WebBridge.Handlers
             string status;
             lock (_scanLock)
             {
+                var scanner = ScannerFor(profile);
                 drafts = Enumerable.Range(0, BuildPageScanner.Pages.Length)
-                    .Select(i => _scanner.Draft(i))
+                    .Select(i => scanner.Draft(i))
                     .ToArray();
-                isScanning = _scanCts != null && !_scanCts.IsCancellationRequested;
-                status = _scanStatus;
+                isScanning = _scanProfile == profile && _scanCts != null && !_scanCts.IsCancellationRequested;
+                status = _scanProfile == null || _scanProfile == profile ? _scanStatus : "当前角色未在扫描";
             }
 
             return new
             {
+                profile,
                 hasCodex,
                 hasOpenAi = !string.IsNullOrWhiteSpace(openAiKey) && !string.IsNullOrWhiteSpace(openAiModel),
                 openAiModel = openAiModel ?? string.Empty,
@@ -219,12 +254,15 @@ namespace D4Companion.WebBridge.Handlers
 
         private object SaveManualSections(JsonElement? parameters)
         {
+            CheckProfile(parameters);
             var current = _snapshotService.GetSnapshotCopy().ManualSections;
             var updated = new BuildSections(
                 Charms: ReadString(parameters, "charms") ?? current.Charms,
                 Skills: ReadString(parameters, "skills") ?? current.Skills,
                 Paragon: ReadString(parameters, "paragon") ?? current.Paragon,
                 WarPlans: ReadString(parameters, "warPlans") ?? current.WarPlans);
+            if (new[] { updated.Charms, updated.Skills, updated.Paragon, updated.WarPlans }.Any(s => s?.Length > 4000))
+                throw new WebRpcException(WebRpcErrorCodes.InvalidParams, "每页最多保存 4000 字。");
             _snapshotService.SetManualSections(updated);
             return BuildStatePayload();
         }
@@ -234,7 +272,9 @@ namespace D4Companion.WebBridge.Handlers
             lock (_scanLock)
             {
                 _scanCts?.Cancel();
-                _scanCts?.Dispose();
+                string profile = _snapshotService.ActiveProfileName;
+                _scanProfile = profile;
+                var scanner = ScannerFor(profile);
                 var cts = new CancellationTokenSource(TimeSpan.FromSeconds(60));
                 _scanCts = cts;
                 _scanStatus = "正在监听游戏前台窗口（60秒内）· 请切换游戏依次打开护身符/技能/巅峰/战争计划页面";
@@ -247,15 +287,15 @@ namespace D4Companion.WebBridge.Handlers
                         while (!cts.IsCancellationRequested)
                         {
                             await Task.Delay(1000, cts.Token).ConfigureAwait(false);
-                            string raw = await Task.Run(_scanner.ReadForeground, cts.Token).ConfigureAwait(false);
-                            int page = _scanner.Collect(raw);
-                            if (page < 0)
-                                continue;
-
-                            recognized = Enumerable.Range(0, BuildPageScanner.Pages.Length)
-                                .Count(i => _scanner.Draft(i).Length > 0);
+                            if (_snapshotService.ActiveProfileName != profile) break;
+                            string raw = await Task.Run(scanner.ReadForeground, cts.Token).ConfigureAwait(false);
                             lock (_scanLock)
                             {
+                                if (cts.IsCancellationRequested || _scanCts != cts || _snapshotService.ActiveProfileName != profile) break;
+                                int page = scanner.Collect(raw);
+                                if (page < 0) continue;
+                                recognized = Enumerable.Range(0, BuildPageScanner.Pages.Length)
+                                    .Count(i => scanner.Draft(i).Length > 0);
                                 _scanStatus = $"已识别 {recognized}/4 页 · 最近识别「{BuildPageScanner.Pages[page]}」";
                             }
                             PublishScanEvent();
@@ -265,6 +305,7 @@ namespace D4Companion.WebBridge.Handlers
                     {
                         lock (_scanLock)
                         {
+                            if (_scanCts != cts || _scanStatus.StartsWith("已停止", StringComparison.Ordinal)) return;
                             _scanStatus = recognized == 0
                                 ? "未捕获到页面标题 · 请确认游戏窗口在前台并显示简体中文游戏内面板"
                                 : $"扫描结束：共采集 {recognized}/4 页草稿，请在下方核对并确认导入";
@@ -274,6 +315,7 @@ namespace D4Companion.WebBridge.Handlers
                     {
                         lock (_scanLock)
                         {
+                            if (_scanCts != cts) return;
                             _scanStatus = $"扫描中止：{ex.Message}";
                         }
                     }
@@ -283,6 +325,7 @@ namespace D4Companion.WebBridge.Handlers
                         {
                             if (ReferenceEquals(_scanCts, cts))
                             {
+                                if (_snapshotService.ActiveProfileName != profile) _scanStatus = "切换角色后扫描已停止";
                                 _scanCts = null;
                             }
                         }
@@ -314,24 +357,19 @@ namespace D4Companion.WebBridge.Handlers
             if (pageIndex < 0 || pageIndex >= BuildPageScanner.Pages.Length)
                 throw new WebRpcException(WebRpcErrorCodes.InvalidParams, $"Invalid pageIndex: {pageIndex}");
 
-            string? text = ReadString(parameters, "text");
-            if (string.IsNullOrWhiteSpace(text))
-            {
-                lock (_scanLock)
-                {
-                    text = _scanner.Draft(pageIndex);
-                }
-            }
-
-            if (string.IsNullOrWhiteSpace(text))
-                throw new WebRpcException(WebRpcErrorCodes.InvalidParams, $"「{BuildPageScanner.Pages[pageIndex]}」草稿为空。");
-
-            var current = _snapshotService.GetSnapshotCopy().ManualSections;
-            _snapshotService.SetManualSections(BuildPageScanner.Append(current, pageIndex, text));
-
             lock (_scanLock)
             {
-                _scanner.Discard(pageIndex);
+                var scanner = ScannerFor(CheckProfile(parameters));
+                string draft = scanner.Draft(pageIndex);
+                if (ReadString(parameters, "sourceDraft") is string source && source != draft)
+                    throw new WebRpcException(WebRpcErrorCodes.InvalidParams, "扫描内容已有更新，请重新核对。");
+                string text = ReadString(parameters, "text") ?? draft;
+                if (string.IsNullOrWhiteSpace(text) || string.IsNullOrWhiteSpace(draft))
+                    throw new WebRpcException(WebRpcErrorCodes.InvalidParams, "没有可追加的扫描内容。");
+                var current = _snapshotService.GetSnapshotCopy().ManualSections;
+                _snapshotService.SetManualSections(BuildPageScanner.Append(current, pageIndex, text));
+                scanner.Discard(pageIndex);
+                if (_scanCts == null) _scanProfile = _snapshotService.ActiveProfileName;
                 _scanStatus = $"已确认写入游戏提取「{BuildPageScanner.Pages[pageIndex]}」";
             }
 
@@ -432,7 +470,6 @@ namespace D4Companion.WebBridge.Handlers
             lock (_scanLock)
             {
                 _scanCts?.Cancel();
-                _scanCts?.Dispose();
                 _scanCts = null;
             }
         }

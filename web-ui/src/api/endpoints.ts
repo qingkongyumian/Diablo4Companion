@@ -529,6 +529,7 @@ export const advisorApi = {
   },
 
   saveManualSections(sections: {
+    profile?: string;
     charms?: string;
     skills?: string;
     paragon?: string;
@@ -545,8 +546,8 @@ export const advisorApi = {
     return rpcBridge.invoke<AdvisorStateDto>('advisor.stopPageScan');
   },
 
-  confirmPageDraft(pageIndex: number, text?: string): Promise<AdvisorStateDto> {
-    return rpcBridge.invoke<AdvisorStateDto>('advisor.confirmPageDraft', { pageIndex, text });
+  confirmPageDraft(pageIndex: number, text?: string, profile?: string, sourceDraft?: string): Promise<AdvisorStateDto> {
+    return rpcBridge.invoke<AdvisorStateDto>('advisor.confirmPageDraft', { pageIndex, text, profile, sourceDraft });
   },
 
   onScanUpdated(handler: (payload: AdvisorStateDto) => void): () => void {

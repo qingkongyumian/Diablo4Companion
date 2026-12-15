@@ -110,7 +110,6 @@ namespace D4Companion.WebBridge
                 _remoteDataSyncService,
                 OpenCommunityBrowserWindow).RegisterAll(_dispatcher);
             new AffixesRpcHandler(_affixManager, _settingsManager).RegisterAll(_dispatcher);
-            new SnapshotRpcHandler(_snapshotService, _affixManager, _settingsManager).RegisterAll(_dispatcher);
             new SeasonGuideRpcHandler(seasonGuideService, _affixManager, _settingsManager, _snapshotService).RegisterAll(_dispatcher);
             new SettingsRpcHandler(
                 _settingsManager,
@@ -137,6 +136,7 @@ namespace D4Companion.WebBridge
                 (ev, payload) => _eventPublisher?.Publish(ev, payload),
                 text => Dispatcher.Invoke(() => Clipboard.SetText(text)));
             _advisorHandler.RegisterAll(_dispatcher);
+            new SnapshotRpcHandler(_snapshotService, _affixManager, _settingsManager, _advisorHandler.ForgetProfile).RegisterAll(_dispatcher);
 
             _snapshotService.SnapshotChanged += OnSnapshotChanged;
             _snapshotService.CaptureStateChanged += OnCaptureStateChanged;

@@ -13,12 +13,14 @@ namespace D4Companion.WebBridge.Handlers
         private readonly CharacterSnapshotService _snapshotService;
         private readonly IAffixManager _affixManager;
         private readonly ISettingsManager _settingsManager;
+        private readonly Action<string>? _onDeleted;
 
         public SnapshotRpcHandler(
             CharacterSnapshotService snapshotService,
             IAffixManager affixManager,
-            ISettingsManager settingsManager)
+            ISettingsManager settingsManager, Action<string>? onDeleted = null)
         {
+            _onDeleted = onDeleted;
             _snapshotService = snapshotService ?? throw new ArgumentNullException(nameof(snapshotService));
             _affixManager = affixManager ?? throw new ArgumentNullException(nameof(affixManager));
             _settingsManager = settingsManager ?? throw new ArgumentNullException(nameof(settingsManager));
@@ -52,6 +54,7 @@ namespace D4Companion.WebBridge.Handlers
             {
                 string name = RequireString(p, "name");
                 bool deleted = _snapshotService.DeleteProfile(name);
+                if (deleted) _onDeleted?.Invoke(name);
                 return new
                 {
                     deleted,

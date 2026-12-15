@@ -1145,6 +1145,17 @@ public class WebBridgeTests
                 Assert.That(res.GetProperty("textReport").GetString(), Is.Not.Empty);
             }
 
+            string wrongProfile = await dispatcher.DispatchJsonAsync("""{"id":10,"method":"advisor.saveManualSections","params":{"profile":"other-profile","skills":"禁止串档"}}""");
+            Assert.That(wrongProfile, Does.Contain("error"));
+            Assert.That(snapshotService.GetSnapshotCopy().ManualSections.Skills, Is.Not.EqualTo("禁止串档"));
+            string stale = await dispatcher.DispatchJsonAsync("""{"id":11,"method":"advisor.confirmPageDraft","params":{"pageIndex":1,"sourceDraft":"old","text":"stale"}}""");
+            Assert.That(stale, Does.Contain("error"));
+            var oversized = await dispatcher.DispatchJsonAsync(JsonSerializer.Serialize(new
+            {
+                id = 12, method = "advisor.saveManualSections", @params = new { skills = new string('a', 4001) }
+            }));
+            Assert.That(oversized, Does.Contain("error"));
+
             string saveRaw = await dispatcher.DispatchJsonAsync(JsonSerializer.Serialize(new
             {
                 id = 2,

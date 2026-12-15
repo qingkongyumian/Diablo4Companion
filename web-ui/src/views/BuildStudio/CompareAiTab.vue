@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, reactive, ref, watch } from 'vue';
+import { computed, ref } from 'vue';
 import {
   Bot,
   CheckCircle2,
@@ -17,13 +17,15 @@ import {
   UserPlus,
   Wrench,
 } from 'lucide-vue-next';
+import { useRouter } from 'vue-router';
+import { mergeReview, needsReview, ruleSlot } from '@/lib/buildReview';
+import { useAffixesStore } from '@/stores/affixes';
 import { advisorApi } from '@/api/endpoints';
 import type {
   AdvisorAnswerDto,
   AdvisorDetailMode,
   AdvisorFocusMode,
   AdvisorTurnItem,
-  BuildSectionsDto,
   SlotDiagnosticDto,
   StudioSlotDto,
 } from '@/api/types';
@@ -95,39 +97,57 @@ const sectionTabs: { key: SectionTabKey; pageIndex: number; label: string }[] = 
   { key: 'warPlans', pageIndex: 3, label: '战争计划' },
 ];
 
-const editableManual = reactive<BuildSectionsDto>({
-  charms: '',
-  skills: '',
-  paragon: '',
-  warPlans: '',
+const router = useRouter();
+const affixes = useAffixesStore();
+const filter = ref('all');
+const filters = [
+  { value: 'all', label: '全部部位' }, { value: 'missing', label: '实机有缺口' },
+  { value: 'review', label: 'OCR 待核对' }, { value: 'empty', label: '未录入' },
+];
+const visibleSlots = computed(() => comparisonSlots.value.filter(slot => {
+  if (filter.value === 'review') return needsReview(slot);
+  if (filter.value === 'empty') return !slot.equippedItem;
+  if (filter.value === 'missing') return slot.equippedItem && slot.status !== 'Solid';
+  return true;
+}).sort((a, b) => b.priorityScore - a.priorityScore));
+
+function editRules(slot: SlotDiagnosticDto) {
+  if (!studio.context?.isFilterSynced) return;
+  affixes.resetFilters();
+  affixes.category = 'affix';
+  affixes.selectedSlotKey = ruleSlot(slot.baseItemType || slot.slotKey);
+  void router.push('/affixes');
+}
+
+const profile = computed(() => studio.diagnostics?.activeProfile ?? '');
+const buffer = computed(() => studio.reviewFor(profile.value));
+const savedText = computed(() => studio.diagnostics?.manualSections?.[activeSectionTab.value] ?? '');
+const manual = computed({
+  get: () => buffer.value.manual[activeSectionTab.value] ?? savedText.value,
+  set: (value: string) => {
+    if (value === savedText.value) delete buffer.value.manual[activeSectionTab.value];
+    else buffer.value.manual[activeSectionTab.value] = value;
+  },
 });
-
-const draftEdits = reactive<string[]>(['', '', '', '']);
-
-watch(
-  () => studio.diagnostics?.manualSections,
-  (sec) => {
-    if (!sec) return;
-    editableManual.charms = sec.charms || '';
-    editableManual.skills = sec.skills || '';
-    editableManual.paragon = sec.paragon || '';
-    editableManual.warPlans = sec.warPlans || '';
+const busy = ref(false);
+const sources = computed(() => {
+  const state = studio.advisorState;
+  return state?.profile && state.profile !== profile.value ? [] : state?.pageDrafts ?? [];
+});
+const source = computed(() => sources.value[activeSectionMeta.value.pageIndex] ?? '');
+const pending = computed(() => buffer.value.drafts[activeSectionTab.value]);
+const draft = computed({
+  get: () => pending.value?.text ?? source.value,
+  set: (text: string) => {
+    buffer.value.drafts[activeSectionTab.value] = { text, source: pending.value?.source ?? source.value };
   },
-  { immediate: true, deep: true },
-);
-
-watch(
-  () => studio.advisorState?.pageDrafts,
-  (drafts) => {
-    if (!drafts) return;
-    for (let i = 0; i < 4; i++) {
-      if (drafts[i]) {
-        draftEdits[i] = drafts[i];
-      }
-    }
-  },
-  { immediate: true, deep: true },
-);
+});
+const outdated = computed(() => !!pending.value && pending.value.source !== source.value);
+const preview = computed(() => mergeReview(manual.value, draft.value));
+const dirty = computed(() => savedText.value !== manual.value);
+function resetDraft() {
+  delete buffer.value.drafts[activeSectionTab.value];
+}
 
 const activeSectionMeta = computed(
   () => sectionTabs.find((s) => s.key === activeSectionTab.value) ?? sectionTabs[0],
@@ -140,21 +160,35 @@ const targetSectionText = computed(() => {
 });
 
 async function handleSaveManualSections() {
+  if (busy.value || !profile.value || manual.value.length > 4000) return;
+  const key = activeSectionTab.value;
+  const local = buffer.value;
+  const text = manual.value;
+  busy.value = true;
   try {
-    await studio.saveManualSections({ ...editableManual });
-    toast.success('已保存游戏实机提取资料，下次对比与 AI 提问将直接使用');
+    await studio.saveManualSections({ [key]: text });
+    if (local.manual[key] === text) delete local.manual[key];
+    toast.success('已保存当前页实机资料');
   } catch (err) {
     toast.warning(err instanceof Error ? err.message : String(err));
+  } finally {
+    busy.value = false;
   }
 }
 
-async function handleConfirmDraft(pageIndex: number) {
+async function handleConfirmDraft() {
+  if (busy.value || dirty.value || outdated.value || !profile.value || !draft.value.trim() || preview.value.merged.length > 4000) return;
+  const key = activeSectionTab.value;
+  const local = buffer.value;
+  busy.value = true;
   try {
-    await studio.confirmPageDraft(pageIndex, draftEdits[pageIndex]);
-    draftEdits[pageIndex] = '';
-    toast.success('已确认追加到游戏提取资料');
+    await studio.confirmPageDraft(activeSectionMeta.value.pageIndex, draft.value, source.value);
+    delete local.drafts[key];
+    toast.success('已核对并去重追加到当前角色');
   } catch (err) {
     toast.warning(err instanceof Error ? err.message : String(err));
+  } finally {
+    busy.value = false;
   }
 }
 
@@ -401,8 +435,8 @@ async function handleSyncOverlay() {
         </div>
 
         <div class="grid grid-cols-1 gap-2 sm:grid-cols-3">
-          <div class="rounded-sm border border-status-danger/45 bg-status-danger/10 p-2 text-[11px] leading-[15px]">
-            <p class="flex items-center gap-1 font-semibold text-status-danger">
+          <div :class="cn('rounded-sm border p-2 text-[11px] leading-[15px]', report?.capturedSlotCount && report.worstGapSlot ? 'border-status-danger/45 bg-status-danger/10' : 'border-edge-subtle bg-surface-2')">
+            <p :class="cn('flex items-center gap-1 font-semibold', report?.capturedSlotCount && report.worstGapSlot ? 'text-status-danger' : 'text-ink-secondary')">
               <Wrench class="h-3 w-3" />
               <span>#1 最急缺口</span>
             </p>
@@ -440,7 +474,7 @@ async function handleSyncOverlay() {
             逐部位差距对比与完善步骤（游戏实穿 vs 外站 BD）
           </h2>
           <p class="text-[11px] leading-[15px] text-ink-muted">
-            按优先级从高到低排列：先改最容易出质变的部位、洗哪条废词缀、去哪打哪个首领、如何完善至与攻略一致
+            按优先级排序。先核对识别不完整的装备，再查看缺失词缀。
           </p>
         </div>
         <AppButton variant="secondary" size="sm" @click="handleCopyGapReport">
@@ -449,9 +483,18 @@ async function handleSyncOverlay() {
         </AppButton>
       </header>
 
-      <div v-if="comparisonSlots.length > 0" class="space-y-2.5">
+      <div class="flex flex-wrap items-center gap-2">
+        <AppButton
+          v-for="item in filters" :key="item.value" size="sm" :aria-pressed="filter === item.value"
+          :variant="filter === item.value ? 'secondary' : 'ghost'" @click="filter = item.value"
+        >
+          {{ item.label }}
+        </AppButton>
+        <AppBadge size="sm">{{ visibleSlots.length }} / {{ comparisonSlots.length }}</AppBadge>
+      </div>
+      <div v-if="visibleSlots.length > 0" class="space-y-2.5">
         <div
-          v-for="slot in comparisonSlots"
+          v-for="slot in visibleSlots"
           :key="slot.slotKey"
           class="grid grid-cols-1 gap-3 rounded-md border border-edge-subtle bg-surface-2 p-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]"
         >
@@ -479,8 +522,13 @@ async function handleSyncOverlay() {
                 </div>
               </div>
 
-              <div v-if="slot.equippedItem" class="flex shrink-0 items-center gap-1">
+              <div class="flex shrink-0 items-center gap-1">
+                <AppButton v-if="studio.context?.isFilterSynced" size="sm" variant="ghost" @click="editRules(slot)">编辑词缀</AppButton>
+                <AppButton size="sm" variant="secondary" @click="studio.openSlotInDrawer(slot.slotKey)">
+                  {{ needsReview(slot) ? '核对 OCR' : '实机详情' }}
+                </AppButton>
                 <AppButton
+                  v-if="slot.equippedItem"
                   variant="icon"
                   size="sm"
                   tooltip="锁定/解锁防覆盖"
@@ -527,7 +575,7 @@ async function handleSyncOverlay() {
                 </span>
               </div>
 
-              <div v-if="slot.missingAffixNames.length > 0" class="flex flex-wrap gap-1">
+              <div v-if="slot.equippedItem && slot.missingAffixNames.length > 0" class="flex flex-wrap gap-1">
                 <span
                   v-for="miss in slot.missingAffixNames"
                   :key="`miss-${miss}`"
@@ -560,7 +608,7 @@ async function handleSyncOverlay() {
 
       <AppEmptyState
         v-else
-        title="暂未录制任何实机装备"
+        title="当前筛选下没有部位"
         description="开启「录制实机装备」后回游戏按 C 逐件悬停装备，系统会自动与外站目标 BD 对比并生成完善方案。"
       />
     </AppCard>
@@ -592,26 +640,33 @@ async function handleSyncOverlay() {
             "
             @click="activeSectionTab = tab.key"
           >
-            {{ tab.label }}
+            {{ tab.label }}{{ buffer.manual[tab.key] !== undefined ? ' · 未保存' : '' }}{{ sources[tab.pageIndex] ? ' · 待核对' : '' }}
           </button>
         </div>
       </header>
 
       <!-- 若该页有扫描草稿，优先显示核对框 -->
       <div
-        v-if="draftEdits[activeSectionMeta.pageIndex]"
+        v-if="source || pending"
         class="space-y-2 rounded-sm border border-edge-gold bg-brand-gold-soft p-2.5"
       >
         <div class="flex items-center justify-between">
           <span class="text-[12px] leading-[18px] font-semibold text-ink-gold">
             扫描草稿待确认 · {{ activeSectionMeta.label }}
           </span>
-          <AppButton variant="primary" size="sm" @click="handleConfirmDraft(activeSectionMeta.pageIndex)">
-            确认追加到游戏提取
+          <AppButton v-if="pending" variant="ghost" size="sm" :disabled="busy" @click="resetDraft">恢复最新扫描</AppButton>
+          <AppButton variant="primary" size="sm" :disabled="busy || dirty || outdated || !draft.trim() || preview.merged.length > 4000" @click="handleConfirmDraft">
+            确认追加 {{ preview.additions.length }} 行
           </AppButton>
         </div>
+        <p class="text-[12px] text-ink-secondary" aria-live="polite">
+          {{ outdated ? '扫描已有新内容。请先复制需保留的手改内容，再恢复最新扫描。' : dirty ? '当前页有手动修改，请先保存或恢复。' : '逐行去重，已收录的内容不会重复追加。' }}
+          合并后 {{ preview.merged.length }} / 4000 字
+        </p>
         <textarea
-          v-model="draftEdits[activeSectionMeta.pageIndex]"
+          v-model="draft"
+          :disabled="busy"
+          aria-label="核对扫描草稿"
           rows="3"
           class="w-full rounded-sm border border-edge-strong bg-surface-0 p-2 text-[12px] leading-[18px] text-ink-primary focus:border-edge-gold focus:outline-none"
         />
@@ -623,12 +678,16 @@ async function handleSyncOverlay() {
             <span class="text-[12px] leading-[18px] font-semibold text-ink-primary">
               游戏内实机提取 · {{ activeSectionMeta.label }}
             </span>
-            <AppButton variant="secondary" size="sm" @click="handleSaveManualSections">
+            <span class="text-[11px] text-ink-muted">{{ manual.length }} / 4000</span>
+            <AppButton v-if="dirty" size="sm" variant="ghost" :disabled="busy" @click="manual = savedText">恢复</AppButton>
+            <AppButton variant="secondary" size="sm" :disabled="!dirty || busy || manual.length > 4000" @click="handleSaveManualSections">
               保存实机文本
             </AppButton>
           </div>
           <textarea
-            v-model="editableManual[activeSectionTab]"
+            v-model="manual"
+            :disabled="busy || !profile"
+            aria-label="编辑当前页实机资料"
             rows="4"
             placeholder="使用上方「扫描四页」自动识别，或手动粘贴当前游戏内状态..."
             class="w-full rounded-sm border border-edge-strong bg-surface-0 p-2.5 text-[12px] leading-[18px] text-ink-primary placeholder:text-ink-muted focus:border-edge-gold focus:outline-none"

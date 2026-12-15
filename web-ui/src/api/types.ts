@@ -493,6 +493,7 @@ export interface AdvisorTurnItem {
 }
 
 export interface AdvisorStateDto {
+  profile?: string;
   hasCodex: boolean;
   hasOpenAi: boolean;
   openAiModel: string;

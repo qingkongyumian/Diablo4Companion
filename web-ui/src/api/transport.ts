@@ -1,3 +1,4 @@
+import { mergeReview } from '@/lib/buildReview';
 import { createMockDiagnostics, createMockPresets, createMockStudioContext } from './mockStudioData';
 import {
   createMockAffixCatalog,
@@ -1077,10 +1078,11 @@ export function createWebViewTransport(
     if (method === 'advisor.confirmPageDraft') {
       const idx = Number(params?.pageIndex ?? 0);
       const text = String(params?.text ?? mockAdvisorState.pageDrafts[idx] ?? '');
-      if (idx === 0) mockAdvisorState.manualSections.charms = text;
-      if (idx === 1) mockAdvisorState.manualSections.skills = text;
-      if (idx === 2) mockAdvisorState.manualSections.paragon = text;
-      if (idx === 3) mockAdvisorState.manualSections.warPlans = text;
+      const key = (['charms', 'skills', 'paragon', 'warPlans'] as const)[idx];
+      if (!key || !text.trim()) throw new RpcError({ code: 'INVALID_PARAMS', message: '草稿为空' });
+      const { merged } = mergeReview(mockAdvisorState.manualSections[key], text);
+      if (merged.length > 4000) throw new RpcError({ code: 'INVALID_PARAMS', message: '超过 4000 字' });
+      mockAdvisorState.manualSections[key] = merged;
       mockAdvisorState.pageDrafts[idx] = '';
       mockDiagnostics.manualSections = cloneData(mockAdvisorState.manualSections);
       return cloneData(mockAdvisorState) as T;
