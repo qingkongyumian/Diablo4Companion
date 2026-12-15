@@ -19,6 +19,15 @@ export default defineConfig({
     outDir: 'dist',
     emptyOutDir: true,
     sourcemap: false,
+    rollupOptions: {
+      output: {
+        // Load Reka's async tooltip implementations with their triggers so the
+        // first equipment hover doesn't have to fetch two more scripts.
+        manualChunks(id) {
+          if (id.includes('/reka-ui/dist/Tooltip')) return 'tooltips';
+        },
+      },
+    },
   },
   test: {
     environment: 'happy-dom',
