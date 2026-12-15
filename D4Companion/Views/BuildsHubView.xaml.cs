@@ -284,9 +284,7 @@ namespace D4Companion.Views
                 string startUrl = _pendingUrl ?? CommunityBuildUrlParser.GetPortal(CommunityBuildSource.D2Core).BrowseUrl;
                 AddressBox.Text = startUrl;
 
-                string userDataDir = Path.Combine(AppContext.BaseDirectory, "Config", "WebView2Cache");
-                Directory.CreateDirectory(userDataDir);
-                var env = await CoreWebView2Environment.CreateAsync(null, userDataDir);
+                var env = await WebView2EnvironmentHelper.GetSharedEnvironmentAsync();
                 await BuildBrowser.EnsureCoreWebView2Async(env);
 
                 BuildBrowser.CoreWebView2.Settings.AreDefaultContextMenusEnabled = true;

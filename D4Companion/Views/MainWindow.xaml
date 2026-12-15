@@ -14,7 +14,7 @@
     mah:DialogParticipation.Register="{Binding}"
     mc:Ignorable="d"
     d:DataContext="{d:DesignInstance Type=viewModels:MainWindowViewModel}"
-    Title="{Binding WindowTitle}" Icon="pack://application:,,,/Images/app.ico" Height="742" Width="1220" TitleBarHeight="40" MinWidth="740" MinHeight="480"
+    Title="{Binding WindowTitle}" Icon="pack://application:,,,/Images/app.ico" Height="860" Width="1400" TitleBarHeight="40" MinWidth="900" MinHeight="580"
     Background="{StaticResource UiWindowSurface}" BorderBrush="{StaticResource UiBorder}"
     WindowTitleBrush="{StaticResource UiRailSurface}" NonActiveWindowTitleBrush="{StaticResource UiRailSurface}"
     OverlayBrush="{StaticResource UiBackdrop}" OverlayOpacity="0.86" OverlayFadeOut="{x:Null}"
@@ -37,6 +37,16 @@
             <b:InvokeCommandAction Command="{Binding WindowStateChangedCommand}" CommandParameter="{Binding}" />
         </b:EventTrigger>
     </b:Interaction.Triggers>
+
+    <mah:MetroWindow.LeftWindowCommands>
+        <mah:WindowCommands>
+            <Button x:Name="NavRailToggleButton" Click="NavRailToggleClick"
+                    Style="{StaticResource UiCompactActionButton}" Width="28" Height="28" MinHeight="0" Margin="6,0,2,0"
+                    ToolTip="折叠/展开左侧导航栏" AutomationProperties.Name="折叠或展开左侧导航栏">
+                <iconPacks:PackIconMaterial x:Name="NavRailToggleIcon" Kind="MenuOpen" Width="14" Height="14" />
+            </Button>
+        </mah:WindowCommands>
+    </mah:MetroWindow.LeftWindowCommands>
 
     <mah:MetroWindow.RightWindowCommands>
         <mah:WindowCommands>
@@ -116,11 +126,11 @@
             </tb:TaskbarIcon.ContextMenu>
         </tb:TaskbarIcon>
 
-        <TabControl x:Name="MainSections" SelectedIndex="0" TabStripPlacement="Left" local:UiMotion.AnimateTab="True" AutomationProperties.Name="{loc:LocExtension rsMainNavigation}">
+        <TabControl x:Name="MainSections" SelectedIndex="0" Tag="Expanded" TabStripPlacement="Left" local:UiMotion.AnimateTab="True" AutomationProperties.Name="{loc:LocExtension rsMainNavigation}">
             <TabControl.Template>
                 <ControlTemplate TargetType="TabControl">
                     <DockPanel>
-                        <Border DockPanel.Dock="Left" Width="190" BorderBrush="{StaticResource UiBorder}" BorderThickness="0,1,1,0">
+                        <Border x:Name="NavRailBorder" DockPanel.Dock="Left" Width="156" BorderBrush="{StaticResource UiBorder}" BorderThickness="0,1,1,0">
                             <Border.Background>
                                 <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
                                     <GradientStop Color="#161115" Offset="0" />
@@ -130,10 +140,10 @@
                             </Border.Background>
                             <DockPanel LastChildFill="True">
                                 <!-- Illuminated Sanctuary Brand Crest -->
-                                <StackPanel DockPanel.Dock="Top" Margin="14,16,14,12">
+                                <StackPanel x:Name="RailBrandHeader" DockPanel.Dock="Top" Margin="12,14,12,10">
                                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                        <Grid Width="32" Height="32" Margin="0,0,10,0">
-                                            <Ellipse Width="32" Height="32" Opacity="0.45">
+                                        <Grid Width="28" Height="28" Margin="0,0,8,0">
+                                            <Ellipse Width="28" Height="28" Opacity="0.45">
                                                 <Ellipse.Fill>
                                                     <RadialGradientBrush>
                                                         <GradientStop Color="#D92B2B" Offset="0" />
@@ -141,28 +151,28 @@
                                                     </RadialGradientBrush>
                                                 </Ellipse.Fill>
                                             </Ellipse>
-                                            <Border Width="21" Height="21" Background="{StaticResource UiPrimaryFace}"
+                                            <Border Width="18" Height="18" Background="{StaticResource UiPrimaryFace}"
                                                     BorderBrush="{StaticResource UiFocus}" BorderThickness="1.3"
                                                     RenderTransformOrigin="0.5,0.5" HorizontalAlignment="Center" VerticalAlignment="Center">
                                                 <Border.RenderTransform>
                                                     <RotateTransform Angle="45" />
                                                 </Border.RenderTransform>
                                             </Border>
-                                            <Rectangle Width="6" Height="6" Fill="{StaticResource UiFocus}"
+                                            <Rectangle Width="5" Height="5" Fill="{StaticResource UiFocus}"
                                                        RenderTransformOrigin="0.5,0.5" HorizontalAlignment="Center" VerticalAlignment="Center">
                                                 <Rectangle.RenderTransform>
                                                     <RotateTransform Angle="45" />
                                                 </Rectangle.RenderTransform>
                                             </Rectangle>
                                         </Grid>
-                                        <StackPanel VerticalAlignment="Center">
+                                        <StackPanel x:Name="RailBrandText" VerticalAlignment="Center">
                                             <TextBlock Text="DIABLO IV" FontFamily="{StaticResource UiDisplayFont}"
-                                                       FontSize="14.5" FontWeight="Bold" Foreground="{StaticResource UiFocus}" />
-                                            <TextBlock Text="SANCTUARY COMPANION" FontSize="8.5" FontWeight="SemiBold"
-                                                       Foreground="{StaticResource UiMuted}" Margin="0,2,0,0" />
+                                                       FontSize="13.5" FontWeight="Bold" Foreground="{StaticResource UiFocus}" />
+                                            <TextBlock Text="COMPANION" FontSize="8.5" FontWeight="SemiBold"
+                                                       Foreground="{StaticResource UiMuted}" Margin="0,1,0,0" />
                                         </StackPanel>
                                     </StackPanel>
-                                    <Grid Margin="0,14,0,0">
+                                    <Grid x:Name="RailBrandDivider" Margin="0,12,0,0">
                                         <Border Height="1" Background="{StaticResource UiRule}" VerticalAlignment="Center" />
                                         <Rectangle Width="5" Height="5" Fill="{StaticResource UiBronze}" HorizontalAlignment="Center"
                                                    RenderTransformOrigin="0.5,0.5">
@@ -174,7 +184,7 @@
                                 </StackPanel>
 
                                 <!-- Spacer reserved for accessible WorldEventDock overlayed at bottom-left -->
-                                <Border DockPanel.Dock="Bottom" Height="118" IsHitTestVisible="False" />
+                                <Border x:Name="WorldDockSpacer" DockPanel.Dock="Bottom" Height="112" IsHitTestVisible="False" />
 
                                 <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
                                     <StackPanel IsItemsHost="True" KeyboardNavigation.TabIndex="0" />
@@ -182,9 +192,18 @@
                             </DockPanel>
                         </Border>
                         <Border BorderBrush="{StaticResource UiBorder}" BorderThickness="0,1,0,0">
-                            <ContentPresenter x:Name="PART_SelectedContentHost" ContentSource="SelectedContent" Margin="14,12" />
+                            <ContentPresenter x:Name="PART_SelectedContentHost" ContentSource="SelectedContent" Margin="8,6" />
                         </Border>
                     </DockPanel>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="Tag" Value="Collapsed">
+                            <Setter TargetName="NavRailBorder" Property="Width" Value="48" />
+                            <Setter TargetName="RailBrandHeader" Property="Margin" Value="10,10,10,8" />
+                            <Setter TargetName="RailBrandText" Property="Visibility" Value="Collapsed" />
+                            <Setter TargetName="RailBrandDivider" Property="Visibility" Value="Collapsed" />
+                            <Setter TargetName="WorldDockSpacer" Property="Visibility" Value="Collapsed" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
                 </ControlTemplate>
             </TabControl.Template>
             <TabItem x:Name="BuildStudioSection" Header="我的构筑" Style="{StaticResource UiRailNavTab}"
@@ -226,7 +245,7 @@
         </TabControl>
 
         <!-- Accessible World Events & Status Dock anchored to bottom of Left Rail -->
-        <local:WorldEventDock HorizontalAlignment="Left" VerticalAlignment="Bottom" Width="170" Margin="10,0,0,12" />
+        <local:WorldEventDock x:Name="BottomWorldDock" HorizontalAlignment="Left" VerticalAlignment="Bottom" Width="140" Margin="8,0,0,10" />
     </Grid>
 
 </mah:MetroWindow>

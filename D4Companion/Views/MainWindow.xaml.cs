@@ -57,6 +57,16 @@ namespace D4Companion.Views
             MetroDialogOptions.AnimateHide = SystemParameters.ClientAreaAnimation;
         }
 
+        private void NavRailToggleClick(object sender, RoutedEventArgs args)
+        {
+            bool collapse = !string.Equals(MainSections.Tag as string, "Collapsed", StringComparison.Ordinal);
+            MainSections.Tag = collapse ? "Collapsed" : "Expanded";
+            BottomWorldDock.Visibility = collapse ? Visibility.Collapsed : Visibility.Visible;
+            NavRailToggleIcon.Kind = collapse
+                ? MahApps.Metro.IconPacks.PackIconMaterialKind.Menu
+                : MahApps.Metro.IconPacks.PackIconMaterialKind.MenuOpen;
+        }
+
         private void OpenAppMenu(object sender, RoutedEventArgs args)
         {
             if (sender is Button { ContextMenu: { } menu } button)

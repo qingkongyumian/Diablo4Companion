@@ -595,6 +595,7 @@ namespace D4Companion.Views
         public BuildStudioView()
         {
             InitializeComponent();
+            InitWebDefaults();
 
             if (DesignerProperties.GetIsInDesignMode(this))
                 return;
@@ -615,6 +616,7 @@ namespace D4Companion.Views
             IBuildsManagerD2Core buildsManagerD2Core)
         {
             InitializeComponent();
+            InitWebDefaults();
             _affixManager = affixManager;
             _settingsManager = settingsManager;
             _snapshotService = snapshotService;
@@ -734,7 +736,7 @@ namespace D4Companion.Views
             string titleText = _activeD2CoreBuild != null && !string.IsNullOrWhiteSpace(_activeD2CoreBuild.Name)
                 ? _activeD2CoreBuild.Name
                 : (preset?.Name ?? "尚未选择构筑方案");
-            BuildTitleText.Text = titleText;
+            BuildPresetCombo.ToolTip = titleText;
 
             UpdateClassAndBackdrop(preset, ct);
             UpdateCaptureUi();
@@ -745,6 +747,9 @@ namespace D4Companion.Views
             RenderVariantDirectory(preset);
             RenderSkillsAndSecondaryTabs(preset, ct);
             RenderGuideTab();
+            UpdateSyncFilterUi(preset);
+            UpdateDrawerUiState();
+            SyncBuildStudioPresentation();
         }
 
         private void ResolveD2CoreContext(AffixPreset? preset)
@@ -954,6 +959,7 @@ namespace D4Companion.Views
             }
 
             SlotList.ItemsSource = rows;
+            DrawerSlotList.ItemsSource = rows;
             ChecklistSlotsControl.ItemsSource = checklistRows;
 
             var toSelect = rows.FirstOrDefault(r => string.Equals(r.Report.SlotKey, selectedKey, StringComparison.OrdinalIgnoreCase))
@@ -962,7 +968,17 @@ namespace D4Companion.Views
                     : null)
                 ?? rows.FirstOrDefault();
             SlotList.SelectedItem = toSelect;
+            _suppressDrawerSlotEvent = true;
+            try
+            {
+                DrawerSlotList.SelectedItem = toSelect;
+            }
+            finally
+            {
+                _suppressDrawerSlotEvent = false;
+            }
             RenderInlineSlotBar(toSelect);
+            UpdateDrawerUiState();
         }
 
         private Dictionary<string, D2CoreBuildVariantGearJson> BuildD2CoreGearSlotMap(D2CoreBuildDataVariantJson? variant)
@@ -1573,8 +1589,6 @@ namespace D4Companion.Views
             SkillBarStatusText.Text = skills.Count > 0 ? $"共 {skills.Count} 个主动技能" : "导入暗黑核构筑后自动显示 6 格技能图标栏";
 
             var actual = _snapshotService.GetSnapshotCopy().ManualSections;
-            if (SkillsManualNotesBox.Text != actual.Skills)
-                SkillsManualNotesBox.Text = actual.Skills;
 
             var matrixCards = BuildD2CoreSkillMatrixCards(_activeD2CoreVariant, equippedIds, ct);
             SkillMatrixList.ItemsSource = matrixCards;
@@ -1699,7 +1713,18 @@ namespace D4Companion.Views
 
         private void SlotSelectionChanged(object sender, SelectionChangedEventArgs e)
         {
-            RenderInlineSlotBar(SlotList.SelectedItem as StudioSlotRow);
+            var selected = SlotList.SelectedItem as StudioSlotRow;
+            RenderInlineSlotBar(selected);
+            _suppressDrawerSlotEvent = true;
+            try
+            {
+                if (!ReferenceEquals(DrawerSlotList.SelectedItem, selected))
+                    DrawerSlotList.SelectedItem = selected;
+            }
+            finally
+            {
+                _suppressDrawerSlotEvent = false;
+            }
         }
 
         private void ToggleCaptureClick(object sender, RoutedEventArgs e)
@@ -1751,12 +1776,6 @@ namespace D4Companion.Views
 
         private void SaveSections()
         {
-            if (_snapshotService == null) return;
-            var actual = _snapshotService.GetSnapshotCopy().ManualSections;
-            string skills = SkillsManualNotesBox != null ? SkillsManualNotesBox.Text : actual.Skills;
-            string paragon = ParagonManualNotesBox != null ? ParagonManualNotesBox.Text : actual.Paragon;
-            string plans = PlansManualNotesBox != null ? PlansManualNotesBox.Text : actual.WarPlans;
-            _snapshotService.SetManualSections(new(actual.Charms, skills, paragon, plans));
         }
 
         private void OpenAdvisorClick(object sender, RoutedEventArgs e)
@@ -2194,9 +2213,6 @@ namespace D4Companion.Views
 
         private void RenderParagonWorkspace(AffixPreset? preset, string manualNotes, CancellationToken ct)
         {
-            if (ParagonManualNotesBox.Text != manualNotes)
-                ParagonManualNotesBox.Text = manualNotes;
-
             var items = new List<ParagonWorkspaceBoardItem>();
             int totalNodes = 0;
 
@@ -2631,9 +2647,6 @@ namespace D4Companion.Views
 
         private void RenderWarPlanWorkspace(string manualNotes, CancellationToken ct)
         {
-            if (PlansManualNotesBox.Text != manualNotes)
-                PlansManualNotesBox.Text = manualNotes;
-
             D2CoreBuildDataVariantJson? sourceVariant = null;
             bool isFallbackPeer = false;
 

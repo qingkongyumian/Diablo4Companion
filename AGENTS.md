@@ -1,6 +1,8 @@
 # Diablo4Companion 仓库指引
 
-- 修改界面、浮层、交互或动效前，先读并遵循[界面设计规范](docs/ui-design.zh-CN.md)。新增界面优先沿用规范中的信息层级、配色、输入方式和动效规则。
+- 修改界面、浮层、交互或动效前，先读并遵循规范：
+  - **Web 前端（`web-ui/` 与 `WebBridge/`）**：强制先读并遵循[Web 前端设计系统与交互规范](docs/web-ui-design-system.zh-CN.md)及[Web 前端重构架构方案](docs/web-ui-refactor-plan.zh-CN.md)（严格使用 `tokens.css` 语义令牌与 `ui/`、`d4/` 标准组件，过审 `/__gallery` 与静态规范检查）。
+  - **游戏内原生浮层与旧版 WPF 视图**：遵循[界面设计规范](docs/ui-design.zh-CN.md)。新增界面优先沿用对应规范中的信息层级、配色、输入方式和动效规则。
 - 验证界面改动时，用 Windows 上的实际窗口检查默认尺寸和最小尺寸，并按设计规范记录受影响的交互耗时。游戏内性能需要单独的实机记录。
 
 ## 本机 WSL 编译、测试与 Windows 启动规范

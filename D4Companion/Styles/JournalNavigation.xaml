@@ -70,6 +70,13 @@
                         </Border>
                     </Grid>
                     <ControlTemplate.Triggers>
+                        <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource AncestorType=TabControl}}" Value="Collapsed">
+                            <Setter Property="Margin" Value="4,2" />
+                            <Setter Property="Padding" Value="6,8" />
+                            <Setter TargetName="DiamondPip" Property="Visibility" Value="Collapsed" />
+                            <Setter TargetName="HeaderPresenter" Property="Visibility" Value="Collapsed" />
+                            <Setter TargetName="TabFace" Property="HorizontalAlignment" Value="Center" />
+                        </DataTrigger>
                         <Trigger Property="IsMouseOver" Value="True">
                             <Setter TargetName="TabFace" Property="Background" Value="{StaticResource UiHover}" />
                             <Setter TargetName="IconSocket" Property="BorderBrush" Value="{StaticResource UiBronze}" />
