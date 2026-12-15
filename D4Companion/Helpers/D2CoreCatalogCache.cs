@@ -7,7 +7,6 @@ using System.Linq;
 using System.Net.Http;
 using System.Text.Json;
 using System.Text.RegularExpressions;
-using System.Threading;
 using System.Threading.Tasks;
 
 namespace D4Companion.Helpers;
@@ -160,7 +159,6 @@ public static partial class D2CoreCatalogCache
     private static readonly object Sync = new();
 
     private static volatile bool _loadedFromDisk;
-    private static int _downloadStarted;
 
     // Skills indexes
     private static Dictionary<string, CatalogSkillInfo> _skillsById = new(StringComparer.OrdinalIgnoreCase);
@@ -206,14 +204,12 @@ public static partial class D2CoreCatalogCache
                 if (!_loadedFromDisk)
                 {
                     LoadAvailableFilesFromDisk();
+                    // Check for missing files once, not on every skill, node or affix lookup.
+                    if (!AllCatalogFilesExist())
+                        _ = Task.Run(DownloadMissingCatalogsAsync);
                     _loadedFromDisk = true;
                 }
             }
-        }
-
-        if (!AllCatalogFilesExist() && Interlocked.CompareExchange(ref _downloadStarted, 1, 0) == 0)
-        {
-            _ = Task.Run(DownloadMissingCatalogsAsync);
         }
     }
 

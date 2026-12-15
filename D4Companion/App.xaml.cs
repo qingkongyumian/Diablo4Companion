@@ -104,6 +104,10 @@ namespace D4Companion
 
             _logger.Info("Starting D4Companion (UseWebUi={0}, StartRoute={1})", StartupOptions.UseWebUi, StartupOptions.StartRoute);
 
+            // Parse static catalogs while WebView2 starts. Readers share the initialization lock.
+            if (StartupOptions.UseWebUi)
+                _ = Task.Run(D2CoreCatalogCache.EnsureInitialized);
+
             Window mainWindow = StartupOptions.UseWebUi
                 ? new WebShellWindow(Services, StartupOptions)
                 : new MainWindow();
