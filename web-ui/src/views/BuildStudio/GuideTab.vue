@@ -170,6 +170,7 @@ function handleContainerMouseOut(e: MouseEvent) {
 
 <style scoped>
 .d4c-guide-prose {
+  overflow-wrap: anywhere;
   font-size: 13px;
   line-height: 22px;
   color: var(--color-ink-secondary);
