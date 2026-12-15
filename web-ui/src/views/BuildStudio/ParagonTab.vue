@@ -3,7 +3,8 @@ import { computed, nextTick, ref } from 'vue';
 import { Check, Compass, Crosshair, RotateCw } from 'lucide-vue-next';
 import type { ParagonKeyNodeDto, ParagonSectionDto } from '@/api/types';
 import { D4ParagonCanvas } from '@/components/d4';
-import { AppBadge, AppCard, AppEmptyState } from '@/components/ui';
+import { AppBadge, AppButton, AppCard, AppEmptyState } from '@/components/ui';
+import { paragonProgress } from '@/lib/paragonPath';
 import { cn } from '@/lib/cn';
 
 interface Props {
@@ -29,9 +30,26 @@ const activeBoard = computed(
     null,
 );
 
+const progress = computed(() => paragonProgress(props.paragon.boards, props.checkedNodes));
+const available = computed(() => new Set(progress.value.available.map(node => node.id)));
+
+async function followNext(mark: boolean) {
+  const step = progress.value.next;
+  if (!step) return;
+  if (mark) {
+    emit('toggleCheck', { boardKey: step.boardKey, row: step.row, col: step.col });
+    await nextTick();
+  }
+  const target = progress.value.next;
+  if (!target) return;
+  emit('update:selectedBoardKey', target.boardKey);
+  await nextTick();
+  canvasRef.value?.focusNode(target.boardKey, target.row, target.col);
+}
+
 function boardCheckedCount(boardKey: string): number {
-  const prefix = `${boardKey}:`;
-  return Object.keys(props.checkedNodes).filter((k) => k.startsWith(prefix) && props.checkedNodes[k]).length;
+  const board = props.paragon.boards.find(b => b.boardKey === boardKey);
+  return board?.cells.filter(c => c.isActive && props.checkedNodes[`${boardKey}:${c.row}:${c.col}`]).length ?? 0;
 }
 
 const radiusStats = computed(() => {
@@ -84,6 +102,28 @@ function focusKeyNode(node: ParagonKeyNodeDto) {
         <AppBadge tone="gold" size="sm">{{ paragon.totalActiveNodes }} 点</AppBadge>
       </header>
 
+      <section class="space-y-1.5 px-1">
+        <div class="flex justify-between text-[12px] text-ink-secondary">
+          <span>跟点进度</span>
+          <span class="text-ink-gold tabular-nums">{{ progress.done }} / {{ progress.total }}</span>
+        </div>
+        <div class="h-1 overflow-hidden rounded-sm bg-surface-3">
+          <div class="h-full bg-edge-gold-bright" :style="{ width: (100 * progress.done / Math.max(1, progress.total)) + '%' }" />
+        </div>
+        <template v-if="progress.next">
+          <p class="text-[12px] leading-[18px] text-ink-primary" aria-live="polite">
+            第 {{ progress.next.index + 1 }} 盘 · {{ progress.next.name }}
+            <span class="text-ink-muted">({{ progress.next.row }}, {{ progress.next.col }})</span>
+          </p>
+          <div class="flex gap-1">
+            <AppButton size="sm" variant="secondary" @click="followNext(false)">定位</AppButton>
+            <AppButton size="sm" variant="secondary" @click="followNext(true)">已点，继续</AppButton>
+          </div>
+        </template>
+        <p v-else class="text-[12px] text-ink-secondary">
+          {{ progress.total && progress.done === progress.total ? '已完成全部节点' : '缺少连通路径，可右键手动标记' }}
+        </p>
+      </section>
       <div class="space-y-1.5">
         <button
           v-for="b in paragon.boards"
@@ -143,6 +183,8 @@ function focusKeyNode(node: ParagonKeyNodeDto) {
       <D4ParagonCanvas
         ref="canvasRef"
         :boards="paragon.boards"
+        :available="available"
+        :suggested-id="progress.next?.id"
         :selected-board-key="activeBoard?.boardKey ?? ''"
         :checked-nodes="checkedNodes"
         :mode="canvasMode"

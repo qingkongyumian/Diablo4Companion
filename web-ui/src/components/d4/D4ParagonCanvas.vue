@@ -9,6 +9,8 @@ interface Props {
   boards: ParagonBoardDto[];
   selectedBoardKey: string;
   checkedNodes: Record<string, boolean>;
+  available?: Set<string>;
+  suggestedId?: string;
   mode?: 'multi' | 'single';
 }
 
@@ -437,6 +439,29 @@ function drawBoard(ctx: CanvasRenderingContext2D, board: ParagonBoardDto, global
     ctx.globalAlpha = 1;
   }
 
+  if (board.glyph && camScale.value > 0.3) {
+    const area = new Set(board.cells.filter(c => c.inGlyphRadius || c.isSocket).map(c => `${c.col},${c.row}`));
+    ctx.save();
+    ctx.beginPath();
+    for (const c of board.cells) {
+      if (!area.has(`${c.col},${c.row}`)) continue;
+      const x = ox + c.col * CELL;
+      const y = oy + c.row * CELL;
+      for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
+        if (area.has(`${c.col + dx},${c.row + dy}`)) continue;
+        const left = x + Math.max(0, dx) * CELL;
+        const top = y + Math.max(0, dy) * CELL;
+        ctx.moveTo(left, top);
+        ctx.lineTo(left + Math.abs(dy) * CELL, top + Math.abs(dx) * CELL);
+      }
+    }
+    ctx.strokeStyle = palette.d4Greater;
+    ctx.globalAlpha = 0.65;
+    ctx.lineWidth = 1.2 * invScale;
+    ctx.stroke();
+    ctx.restore();
+  }
+
   // Active map for edges & neighbor detection
   const activeLookup = new Map<string, ParagonCellDto>();
   for (const cell of board.cells) {
@@ -489,13 +514,9 @@ function drawBoard(ctx: CanvasRenderingContext2D, board: ParagonBoardDto, global
       hovered.value.cell.row === cell.row &&
       hovered.value.cell.col === cell.col;
 
-    const hasNeighborChecked =
-      cell.isActive &&
-      !checked &&
-      (isNodeChecked(board.boardKey, cell.row - 1, cell.col) ||
-        isNodeChecked(board.boardKey, cell.row + 1, cell.col) ||
-        isNodeChecked(board.boardKey, cell.row, cell.col - 1) ||
-        isNodeChecked(board.boardKey, cell.row, cell.col + 1));
+    const id = `${board.boardKey}:${cell.row}:${cell.col}`;
+    const suggested = props.suggestedId === id;
+    const hasNeighborChecked = props.available?.has(id);
 
     const highlighted = cell.isActive || isHoveredCell;
 
@@ -623,8 +644,8 @@ function drawBoard(ctx: CanvasRenderingContext2D, board: ParagonBoardDto, global
       ctx.globalAlpha = 0.95;
       ctx.beginPath();
       ctx.arc(cx, cy, ringRadius, 0, Math.PI * 2);
-      ctx.strokeStyle = palette.statusInfo;
-      ctx.lineWidth = 2;
+      ctx.strokeStyle = suggested ? palette.inkGold : palette.statusInfo;
+      ctx.lineWidth = suggested ? Math.max(3, 2 * invScale) : 2;
       ctx.stroke();
     }
   }
@@ -936,7 +957,7 @@ defineExpose({
     >
       <span class="flex items-center gap-1 text-status-success">
         <Check class="h-3 w-3" />
-        右键或 Shift+点击节点可打卡「已点到这」
+        金圈下一步 · 蓝圈可选 · 右键打卡
       </span>
       <span class="flex items-center gap-1 text-ink-bronze tabular-nums">
         <RotateCw class="h-3 w-3" />
