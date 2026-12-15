@@ -16,6 +16,8 @@ interface Props {
 
 const props = withDefaults(defineProps<Props>(), {
   mode: 'single',
+  available: undefined,
+  suggestedId: undefined,
 });
 
 const emit = defineEmits<{

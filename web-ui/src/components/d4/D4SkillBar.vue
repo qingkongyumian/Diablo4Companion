@@ -20,15 +20,16 @@ const failedIcons = ref<Record<string, boolean>>({});
 </script>
 
 <template>
-  <div class="flex flex-wrap items-center gap-2.5">
+  <div class="@container grid grid-cols-6 items-start gap-1.5">
     <TooltipRoot
       v-for="(skill, idx) in skills"
       :key="`${skill.key}-${idx}`"
-      :delay-duration="100"
+      :delay-duration="120"
     >
       <TooltipTrigger as-child>
         <div
-          class="d4-skill-slot-frame flex w-[134px] items-center gap-2 rounded-sm p-2 transition-colors duration-120 hover:border-edge-gold-bright cursor-pointer"
+          tabindex="0"
+          class="d4-skill-slot-frame flex min-w-0 flex-col items-center gap-1 rounded-sm p-1.5 @[840px]:flex-row @[840px]:gap-2 transition-colors duration-120 hover:border-edge-gold-bright cursor-pointer"
         >
           <div
             class="relative flex h-[48px] w-[48px] shrink-0 items-center justify-center overflow-hidden rounded-sm border border-edge-gold-bright/80 bg-surface-1"
@@ -48,7 +49,7 @@ const failedIcons = ref<Record<string, boolean>>({});
             </span>
           </div>
 
-          <div class="min-w-0 flex-1 space-y-0.5">
+          <div class="w-full min-w-0 flex-1 space-y-0.5 text-center @[840px]:text-left">
             <p class="truncate text-[13px] leading-[18px] font-semibold text-ink-primary">
               {{ skill.name }}
             </p>

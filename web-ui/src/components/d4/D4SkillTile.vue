@@ -2,14 +2,15 @@
 import { ref } from 'vue';
 import { Sparkles } from 'lucide-vue-next';
 import type { SkillNodeDto } from '@/api/types';
-import { AppBadge } from '@/components/ui';
+import { AppBadge, AppButton } from '@/components/ui';
 import { cn } from '@/lib/cn';
 
 interface Props {
   skill: SkillNodeDto;
 }
 
-defineProps<Props>();
+const props = defineProps<Props>();
+const expanded = ref<number | null>(null);
 
 const iconFailed = ref(false);
 </script>
@@ -28,7 +29,7 @@ const iconFailed = ref(false);
     <header class="flex items-start justify-between gap-2.5">
       <div class="flex min-w-0 items-center gap-2.5">
         <div
-          class="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-sm border border-edge-strong bg-surface-1"
+          class="d4-skill-slot-frame flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-sm border border-edge-strong bg-surface-1"
         >
           <img
             v-if="skill.iconUrl && !iconFailed"
@@ -61,21 +62,21 @@ const iconFailed = ref(false);
     </p>
 
     <div v-if="skill.mods.length > 0" class="flex flex-wrap gap-1.5 pt-0.5">
-      <span
+      <AppButton
         v-for="(mod, idx) in skill.mods"
-        :key="idx"
-        :title="mod.description"
-        :class="
-          cn(
-            'rounded-sm border px-2 py-0.5 text-[11px] leading-[15px] font-medium',
-            mod.isMajorVariant
-              ? 'border-edge-gold bg-brand-gold-soft text-ink-gold'
-              : 'border-status-info/40 bg-status-info/10 text-status-info',
-          )
-        "
+        :key="mod.name"
+        variant="ghost"
+        size="sm"
+        :aria-expanded="expanded === idx"
+        :class="cn('h-auto max-w-full whitespace-normal border py-1 text-left',
+                   mod.isMajorVariant ? 'border-edge-gold bg-brand-gold-soft text-ink-gold' : 'border-status-info/40 bg-status-info/10 text-status-info')"
+        @click="expanded = expanded === idx ? null : idx"
       >
-        {{ mod.name }}
-      </span>
+        {{ mod.name }} {{ expanded === idx ? '−' : '+' }}
+      </AppButton>
     </div>
+    <p v-if="expanded !== null && props.skill.mods[expanded]" class="border-l-2 border-edge-gold pl-2 text-[12px] leading-[18px] text-ink-secondary">
+      {{ skill.mods[expanded].description || '当前目录未提供该分支说明。' }}
+    </p>
   </article>
 </template>

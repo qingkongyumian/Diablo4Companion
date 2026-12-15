@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { Maximize2, Swords, ZoomIn, ZoomOut } from 'lucide-vue-next';
 import type { WarPlanNodeDto, WarPlanTreeDto } from '@/api/types';
 import { AppBadge, AppButton } from '@/components/ui';
@@ -12,11 +12,19 @@ interface Props {
 const props = defineProps<Props>();
 
 const emit = defineEmits<{
+  undo: [tree: WarPlanTreeDto];
   toggleNode: [nodeId: number];
 }>();
 
 const failedIcons = ref<Record<number, boolean>>({});
 const hoveredNode = ref<WarPlanNodeDto | null>(null);
+let hoverTimer: ReturnType<typeof setTimeout> | undefined;
+function preview(node: WarPlanNodeDto | null) {
+  clearTimeout(hoverTimer);
+  hoveredNode.value = null;
+  if (node) hoverTimer = setTimeout(() => { hoveredNode.value = node; }, 120);
+}
+onBeforeUnmount(() => clearTimeout(hoverTimer));
 const zoom = ref(1);
 const panX = ref(0);
 const panY = ref(0);
@@ -29,8 +37,10 @@ let panStartY = 0;
 let didDragMove = false;
 
 watch(
-  () => props.tree?.name,
+  () => props.tree?.key,
   () => {
+    preview(null);
+    failedIcons.value = {};
     zoom.value = 1;
     panX.value = 0;
     panY.value = 0;
@@ -113,7 +123,14 @@ function resetView() {
 function handleWheel(e: WheelEvent) {
   e.preventDefault();
   const factor = e.deltaY < 0 ? 1.16 : 0.86;
-  zoom.value = Math.min(4.5, Math.max(0.6, zoom.value * factor));
+  const next = Math.min(4.5, Math.max(0.6, zoom.value * factor));
+  const rect = svgRef.value?.getBoundingClientRect();
+  if (!rect?.width || !rect.height) return;
+  const scale = Math.max(bounds.value.width / rect.width, bounds.value.height / rect.height);
+  const delta = scale * (1 / zoom.value - 1 / next);
+  panX.value += (e.clientX - rect.left - rect.width / 2) * delta;
+  panY.value += (e.clientY - rect.top - rect.height / 2) * delta;
+  zoom.value = next;
 }
 
 function handlePointerDown(e: PointerEvent) {
@@ -188,6 +205,7 @@ function isEdgeActive(n1Idx: number, n2Idx: number): boolean {
       </div>
 
       <div class="flex items-center gap-1">
+        <AppButton v-if="tree?.userHistory.length" size="sm" variant="ghost" @click="emit('undo', tree)">撤销一点</AppButton>
         <AppButton variant="icon" size="sm" tooltip="放大拓扑图" @click="zoom = Math.min(4.5, zoom * 1.25)">
           <ZoomIn class="h-3.5 w-3.5" />
         </AppButton>
@@ -236,11 +254,19 @@ function isEdgeActive(n1Idx: number, n2Idx: number): boolean {
           v-for="node in tree.nodes"
           :key="node.index"
           :transform="`translate(${node.x}, ${node.y})`"
-          class="cursor-pointer"
-          @mouseenter="hoveredNode = node"
-          @mouseleave="hoveredNode = null"
+          class="cursor-pointer outline-none focus-visible:stroke-edge-gold-bright"
+          :tabindex="node.isRoot ? -1 : 0"
+          :role="node.isRoot ? 'img' : 'button'"
+          :aria-label="`${node.name}，推荐 ${node.allocatedRank} 级，已点 ${userRankCount(node.id)} 级`"
+          @focus="preview(node)"
+          @blur="preview(null)"
+          @mouseenter="preview(node)"
+          @mouseleave="preview(null)"
+          @keydown.enter.prevent="!$event.repeat && !node.isRoot && emit('toggleNode', node.id)"
+          @keydown.space.prevent="!$event.repeat && !node.isRoot && emit('toggleNode', node.id)"
           @click.stop="handleNodeClick(node)"
         >
+          <circle v-if="userRankCount(node.id)" :r="26 * unit" class="fill-none stroke-status-success" :stroke-width="2 * unit" />
           <polygon
             v-if="node.isJoint"
             :points="jointPoints(22 * unit)"
@@ -301,7 +327,7 @@ function isEdgeActive(n1Idx: number, n2Idx: number): boolean {
             <text
               text-anchor="middle"
               dominant-baseline="central"
-              :font-size="Math.round(10 * unit)"
+              :font-size="Math.round(11 * unit)"
               :class="
                 node.allocatedRank > 0
                   ? 'fill-ink-gold font-semibold tabular-nums'
@@ -326,7 +352,7 @@ function isEdgeActive(n1Idx: number, n2Idx: number): boolean {
             <text
               text-anchor="middle"
               dominant-baseline="central"
-              :font-size="Math.round(10 * unit)"
+              :font-size="Math.round(11 * unit)"
               :class="node.allocatedRank > 0 || node.isRoot ? 'fill-ink-primary font-medium' : 'fill-ink-secondary'"
             >
               {{ node.name.slice(0, 5) }}
@@ -345,7 +371,7 @@ function isEdgeActive(n1Idx: number, n2Idx: number): boolean {
         v-if="tree && tree.nodes.length > 0"
         class="pointer-events-none absolute bottom-2.5 left-3 rounded-sm border border-edge-subtle bg-surface-1/90 px-2 py-1 text-[11px] leading-[15px] text-ink-secondary tabular-nums"
       >
-        滚轮缩放 ({{ Math.round(zoom * 100) }}%) · 拖拽平移 · 点击节点打卡
+        {{ Math.round(zoom * 100) }}% · 金色推荐 · 绿圈已点 · {{ tree.budget > 0 && tree.userHistory.length >= tree.budget ? '点数已满，请先撤销' : '点击或回车打卡' }}
       </div>
 
       <!-- 底部悬停详情卡 -->

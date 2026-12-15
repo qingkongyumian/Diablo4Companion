@@ -33,6 +33,7 @@ const route = useRoute();
 const studio = useStudioStore();
 const toast = useToast();
 
+const skillsTabRef = ref<InstanceType<typeof SkillsTab> | null>(null);
 const checklistTabRef = ref<InstanceType<typeof AffixChecklistTab> | null>(null);
 
 const tabs: { value: StudioTabKey; label: string }[] = [
@@ -103,6 +104,10 @@ function handleKeyDown(e: KeyboardEvent) {
 
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f') {
     e.preventDefault();
+    if (studio.activeTab === 'skills') {
+      skillsTabRef.value?.focusSearch();
+      return;
+    }
     studio.activeTab = 'affixes';
     setTimeout(() => checklistTabRef.value?.focusSearch(), 40);
     return;
@@ -289,6 +294,7 @@ onBeforeUnmount(() => {
 
       <template #skills>
         <SkillsTab
+          ref="skillsTabRef"
           :skills="studio.context.skills"
           :expertise="studio.context.expertise"
         />

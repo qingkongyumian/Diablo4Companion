@@ -1,20 +1,33 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import { Flame, Sparkles } from 'lucide-vue-next';
 import type { ExpertiseSectionDto, SkillsSectionDto } from '@/api/types';
 import { D4SkillBar, D4SkillTile } from '@/components/d4';
-import { AppBadge, AppCard, AppEmptyState } from '@/components/ui';
+import { AppBadge, AppButton, AppCard, AppEmptyState, AppSearchInput } from '@/components/ui';
 
 interface Props {
   skills: SkillsSectionDto;
   expertise?: ExpertiseSectionDto | null;
 }
 
-withDefaults(defineProps<Props>(), {
+const props = withDefaults(defineProps<Props>(), {
   expertise: null,
 });
 
 const expertiseImgFailed = ref<Record<string, boolean>>({});
+const search = ref<InstanceType<typeof AppSearchInput> | null>(null);
+const query = ref('');
+const equippedOnly = ref(false);
+const groups = computed(() => {
+  const term = query.value.trim().toLowerCase();
+  return props.skills.groups.map(group => ({
+    category: group.category,
+    skills: group.skills.filter(s => (!equippedOnly.value || s.isEquippedBar) &&
+      [group.category, s.name, s.description, ...s.mods.flatMap(m => [m.name, m.description])]
+        .some(text => text?.toLowerCase().includes(term))),
+  })).filter(group => group.skills.length);
+});
+defineExpose({ focusSearch: () => search.value?.focus() });
 </script>
 
 <template>
@@ -76,10 +89,18 @@ const expertiseImgFailed = ref<Record<string, boolean>>({});
       </div>
     </AppCard>
 
+    <div class="flex items-center gap-2">
+      <AppSearchInput ref="search" v-model="query" class="max-w-[360px] flex-1" placeholder="搜索技能、分支或效果" />
+      <AppButton :aria-pressed="equippedOnly" :variant="equippedOnly ? 'secondary' : 'ghost'" @click="equippedOnly = !equippedOnly">
+        {{ equippedOnly ? '显示全部技能' : '只看动作条' }}
+      </AppButton>
+      <span class="text-[12px] text-ink-muted">{{ groups.reduce((n, g) => n + g.skills.length, 0) }} 项</span>
+    </div>
+    <AppEmptyState v-if="!groups.length" title="没有匹配的技能" description="清空关键词或切换到全部技能。" :icon="Sparkles" />
     <!-- 分组技能与被动加点矩阵 -->
     <div v-if="skills.groups.length > 0" class="space-y-4">
       <AppCard
-        v-for="group in skills.groups"
+        v-for="group in groups"
         :key="group.category"
         variant="panel"
         class="space-y-3"

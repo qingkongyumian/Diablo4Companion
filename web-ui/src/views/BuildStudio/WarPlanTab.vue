@@ -45,13 +45,15 @@ function handleToggleNode(nodeId: number) {
   if (!tree) return;
   const current = [...tree.userHistory];
   const node = tree.nodes.find((n) => n.id === nodeId);
-  const maxRanks = node?.maxRanks ?? 1;
+  if (!node || node.isRoot || node.maxRanks < 1) return;
+  const maxRanks = node.maxRanks;
   const count = current.filter((id) => id === nodeId).length;
 
   let next: number[];
   if (count >= maxRanks) {
     next = current.filter((id) => id !== nodeId);
   } else {
+    if (tree.budget > 0 && current.length >= tree.budget) return;
     next = [...current, nodeId];
   }
   emit('saveProgress', { treeKey: tree.key, history: next });
@@ -92,7 +94,7 @@ function handleToggleNode(nodeId: number) {
           <p class="text-[13px] leading-[20px] font-semibold text-ink-primary">{{ mercenary.primaryName }}</p>
           <div v-if="mercenary.spentSkills.length > 0" class="mt-1.5 flex flex-wrap gap-1.5">
             <AppBadge v-for="(sk, si) in mercenary.spentSkills" :key="si" tone="neutral" size="sm">
-              {{ sk }}
+              {{ sk.replace(/^passive([A-Z]\d+)$/, '被动节点 $1') }}
             </AppBadge>
           </div>
         </div>
@@ -109,9 +111,9 @@ function handleToggleNode(nodeId: number) {
       </div>
     </AppCard>
 
-    <div class="grid grid-cols-1 gap-3 lg:grid-cols-[240px_1fr]">
+    <div class="grid grid-cols-[192px_minmax(0,1fr)] gap-3 xl:grid-cols-[240px_minmax(0,1fr)]">
       <!-- 9 树目录与点数进度条 -->
-      <AppCard variant="panel" padding="sm" class="max-h-[640px] space-y-1.5 overflow-y-auto">
+      <AppCard variant="panel" padding="sm" class="max-h-[clamp(360px,calc(100dvh-235px),720px)] space-y-1.5 overflow-y-auto">
         <header class="flex items-center justify-between px-1 pb-1">
           <h2 class="text-[14px] leading-[20px] font-semibold text-ink-primary">9 大玩法树</h2>
           <AppBadge tone="neutral" size="sm">{{ warPlan.trees.length }} 树</AppBadge>
@@ -157,8 +159,8 @@ function handleToggleNode(nodeId: number) {
       </AppCard>
 
       <!-- 右侧交互连线画布 -->
-      <div class="h-[620px]">
-        <D4WarPlanCanvas :tree="activeTree" @toggle-node="handleToggleNode" />
+      <div class="h-[clamp(360px,calc(100dvh-235px),720px)]">
+        <D4WarPlanCanvas :tree="activeTree" @toggle-node="handleToggleNode" @undo="emit('saveProgress', { treeKey: $event.key, history: $event.userHistory.slice(0, -1) })" />
       </div>
     </div>
   </div>
