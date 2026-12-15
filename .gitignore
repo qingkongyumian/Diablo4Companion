@@ -361,3 +361,9 @@ MigrationBackup/
 
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
+
+# Web UI (Vue 3 + Vite)
+web-ui/node_modules/
+web-ui/dist/
+web-ui/.vite/
+D4Companion/WebUI/

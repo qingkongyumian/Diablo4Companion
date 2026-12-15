@@ -1405,8 +1405,8 @@ namespace D4Companion.Views
                         ? catBoard.Name
                         : _affixManager.GetParagonBoardLocalisation(boardKey);
 
-                    string glyphRaw = boardData.Glyph.Values.FirstOrDefault() ?? string.Empty;
-                    int rank = boardData.GlyphRank.Values.FirstOrDefault();
+                    string glyphRaw = boardData.Glyph?.Values.FirstOrDefault() ?? string.Empty;
+                    int rank = boardData.GlyphRank?.Values.FirstOrDefault() ?? 0;
                     var catGlyph = D2CoreCatalogCache.TryGetParagonGlyph(_currentClassInfo.D2CoreKey, glyphRaw);
                     string glyphName = !string.IsNullOrWhiteSpace(catGlyph?.Name)
                         ? catGlyph.Name
@@ -2225,8 +2225,8 @@ namespace D4Companion.Views
                         ? catBoard.Name
                         : (_affixManager?.GetParagonBoardLocalisation(boardKey) ?? boardKey);
 
-                    string glyphKey = boardData.Glyph.Values.FirstOrDefault() ?? string.Empty;
-                    int rank = boardData.GlyphRank.Values.FirstOrDefault();
+                    string glyphKey = boardData.Glyph?.Values.FirstOrDefault() ?? string.Empty;
+                    int rank = boardData.GlyphRank?.Values.FirstOrDefault() ?? 0;
                     var catGlyph = D2CoreCatalogCache.TryGetParagonGlyph(_currentClassInfo.D2CoreKey, glyphKey);
                     string glyphName = !string.IsNullOrWhiteSpace(catGlyph?.Name) ? catGlyph.Name : ResolveGlyphName(glyphKey);
 

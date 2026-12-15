@@ -16,6 +16,7 @@ public static class D2CoreAssetCache
 {
     private static readonly HttpClient Http = CreateHttpClient();
     private static readonly ConcurrentDictionary<string, BitmapImage> MemoryCache = new(StringComparer.OrdinalIgnoreCase);
+    private static readonly ConcurrentDictionary<string, byte> InFlightDownloads = new(StringComparer.OrdinalIgnoreCase);
 
     private static HttpClient CreateHttpClient()
     {
@@ -49,31 +50,31 @@ public static class D2CoreAssetCache
     {
         string? relPath = (itemType ?? string.Empty).Trim().ToLowerInvariant() switch
         {
-            "helm" => "data_img/d4/item/helm.webp",
-            "chestarmor" or "chest" => "data_img/d4/item/chest.webp",
-            "gloves" => "data_img/d4/item/bracer.webp",
+            "helm" or "head" => "data_img/d4/item/helm.webp",
+            "chestarmor" or "chest" or "torso" => "data_img/d4/item/chest.webp",
+            "gloves" or "hands" => "data_img/d4/item/bracer.webp",
             "legs" or "pants" => "data_img/d4/item/pants.webp",
-            "boots" => "data_img/d4/item/boots.webp",
-            "amulet" => "data_img/d4/item/amulet.webp",
+            "boots" or "feet" => "data_img/d4/item/boots.webp",
+            "amulet" or "neck" => "data_img/d4/item/amulet.webp",
             "ring" or "ring1" or "ring2" => "data_img/d4/item/ring.webp",
-            "sword" => "data_img/d4/item/sword.webp",
-            "axe" => "data_img/d4/item/axe.webp",
-            "mace" => "data_img/d4/item/mace.webp",
-            "sword2h" => "data_img/d4/item/2hsword.webp",
-            "axe2h" => "data_img/d4/item/2haxe.webp",
-            "mace2h" => "data_img/d4/item/2hmace.webp",
-            "bow" => "data_img/d4/item/bow.webp",
-            "crossbow2h" or "crossbow" => "data_img/d4/item/crossbow.webp",
-            "dagger" => "data_img/d4/item/dagger.webp",
-            "polearm" => "data_img/d4/item/polearm.webp",
-            "scythe" => "data_img/d4/item/scythe.webp",
-            "scythe2h" => "data_img/d4/item/2hscythe.webp",
-            "glaive" => "data_img/d4/item/glaive.webp",
-            "quarterstaff" => "data_img/d4/item/quarterstaff.webp",
-            "wand" => "data_img/d4/item/wand.webp",
-            "staff" => "data_img/d4/item/staff.webp",
+            "sword" or "onehandedsword" or "1hsword" => "data_img/d4/item/sword.webp",
+            "axe" or "onehandedaxe" or "1haxe" => "data_img/d4/item/axe.webp",
+            "mace" or "onehandedmace" or "1hmace" => "data_img/d4/item/mace.webp",
+            "sword2h" or "twohandedsword" or "2hsword" => "data_img/d4/item/2hsword.webp",
+            "axe2h" or "twohandedaxe" or "2haxe" => "data_img/d4/item/2haxe.webp",
+            "mace2h" or "twohandedmace" or "2hmace" => "data_img/d4/item/2hmace.webp",
+            "bow" or "ranged" => "data_img/d4/item/bow.webp",
+            "crossbow2h" or "crossbow" or "twohandedcrossbow" or "2hcrossbow" => "data_img/d4/item/crossbow.webp",
+            "dagger" or "onehandeddagger" or "1hdagger" => "data_img/d4/item/dagger.webp",
+            "polearm" or "twohandedpolearm" or "2hpolearm" => "data_img/d4/item/polearm.webp",
+            "scythe" or "onehandedscythe" or "1hscythe" => "data_img/d4/item/scythe.webp",
+            "scythe2h" or "twohandedscythe" or "2hscythe" => "data_img/d4/item/2hscythe.webp",
+            "glaive" or "twohandedglaive" => "data_img/d4/item/glaive.webp",
+            "quarterstaff" or "twohandedquarterstaff" => "data_img/d4/item/quarterstaff.webp",
+            "wand" or "onehandedwand" or "1hwand" or "weapon" or "mainhand" => "data_img/d4/item/wand.webp",
+            "staff" or "twohandedstaff" or "2hstaff" => "data_img/d4/item/staff.webp",
             "shield" => "data_img/d4/item/shield.webp",
-            "focus" or "offhand" => "data_img/d4/item/offhand.webp",
+            "focus" or "offhand" or "offhand2" => "data_img/d4/item/offhand.webp",
             "druidoffhand" or "totem" => "data_img/d4/item/totem.webp",
             "flail" => "data_img/d4/item/flail.webp",
             _ => null
@@ -81,6 +82,72 @@ public static class D2CoreAssetCache
         return relPath == null
             ? string.Empty
             : $"https://cloudstorage.d2core.com/{relPath}?imageView2/2/w/128/format/png";
+    }
+
+    public static string TryResolveCachedWebAssetUrl(string category, string key)
+    {
+        if (string.IsNullOrWhiteSpace(category) || string.IsNullOrWhiteSpace(key))
+            return string.Empty;
+
+        string safeCat = Sanitize(category);
+        string safeKey = Sanitize(key);
+        string path = GetCachePath(category, key);
+        try
+        {
+            var info = new FileInfo(path);
+            if (info.Exists && info.Length > 256)
+                return $"https://assets.d4c.local/D4Art/{Uri.EscapeDataString(safeCat)}/{Uri.EscapeDataString(safeKey)}.png";
+        }
+        catch
+        {
+            return string.Empty;
+        }
+        return string.Empty;
+    }
+
+    public static string ResolveWebAssetUrl(string category, string key, string? remoteFallbackUrl = null)
+    {
+        if (string.IsNullOrWhiteSpace(category) || string.IsNullOrWhiteSpace(key))
+            return string.Empty;
+
+        string safeCat = Sanitize(category);
+        string safeKey = Sanitize(key);
+        string path = GetCachePath(category, key);
+        try
+        {
+            var info = new FileInfo(path);
+            if (info.Exists && info.Length > 256)
+                return $"https://assets.d4c.local/D4Art/{Uri.EscapeDataString(safeCat)}/{Uri.EscapeDataString(safeKey)}.png";
+        }
+        catch
+        {
+            return string.Empty;
+        }
+
+        if (!string.IsNullOrWhiteSpace(remoteFallbackUrl))
+        {
+            string flightKey = $"{safeCat}/{safeKey}";
+            if (InFlightDownloads.TryAdd(flightKey, 1))
+            {
+                _ = Task.Run(async () =>
+                {
+                    try
+                    {
+                        await LoadAsync(category, key, remoteFallbackUrl, CancellationToken.None).ConfigureAwait(false);
+                    }
+                    finally
+                    {
+                        InFlightDownloads.TryRemove(flightKey, out _);
+                    }
+                });
+            }
+
+            // Immediately return the remote HTTPS URL so WebView2 renders crisp icons on first load
+            // while background task populates assets.d4c.local cache for subsequent offline runs.
+            return remoteFallbackUrl;
+        }
+
+        return string.Empty;
     }
 
     public static BitmapImage? TryLoadCached(string category, string key)

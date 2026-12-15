@@ -1,0 +1,56 @@
+<Window
+    x:Class="D4Companion.WebBridge.WebShellWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
+    xmlns:tb="http://www.hardcodet.net/taskbar"
+    xmlns:wv2="clr-namespace:Microsoft.Web.WebView2.Wpf;assembly=Microsoft.Web.WebView2.Wpf"
+    Title="Diablo IV Companion"
+    Icon="pack://application:,,,/Images/app.ico"
+    Width="1400"
+    Height="860"
+    MinWidth="900"
+    MinHeight="580"
+    Background="#0B0B0E"
+    WindowStyle="None"
+    ResizeMode="CanResize"
+    AllowsTransparency="False"
+    WindowStartupLocation="CenterScreen">
+
+    <shell:WindowChrome.WindowChrome>
+        <shell:WindowChrome
+            CaptionHeight="0"
+            ResizeBorderThickness="6"
+            GlassFrameThickness="0"
+            CornerRadius="8"
+            UseAeroCaptionButtons="False" />
+    </shell:WindowChrome.WindowChrome>
+
+    <Border
+        x:Name="ShellFrameBorder"
+        Background="#0B0B0E"
+        BorderBrush="#27262E"
+        BorderThickness="1">
+        <Grid>
+            <tb:TaskbarIcon
+                x:Name="NotifyIcon"
+                Visibility="Visible"
+                ToolTipText="Diablo IV Companion"
+                IconSource="/Images/tray.ico"
+                MenuActivation="LeftOrRightClick"
+                PopupActivation="DoubleClick"
+                TrayMouseDoubleClick="NotifyIcon_OnTrayMouseDoubleClick">
+                <tb:TaskbarIcon.ContextMenu>
+                    <ContextMenu>
+                        <MenuItem Header="打开主窗口" Click="TrayOpen_OnClick" />
+                        <MenuItem Header="打开组件画廊 (/__gallery)" Click="TrayGallery_OnClick" />
+                        <Separator />
+                        <MenuItem Header="退出" Click="TrayExit_OnClick" />
+                    </ContextMenu>
+                </tb:TaskbarIcon.ContextMenu>
+            </tb:TaskbarIcon>
+
+            <wv2:WebView2 x:Name="ShellWebView" />
+        </Grid>
+    </Border>
+</Window>

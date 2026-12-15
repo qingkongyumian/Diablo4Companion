@@ -26,6 +26,16 @@ jobs:
         with:
           dotnet-version: 10.0.x
 
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web-ui/package-lock.json
+
+      - name: Check and bundle WebView2 frontend
+        working-directory: web-ui
+        run: npm ci && npm run check && npm run build:desktop
+
       - name: Run tests
         # The inherited OCR scorer fixtures expect affix IDs from older game data.
         run: dotnet test D4Companion.Tests/D4Companion.Tests.csproj --configuration Release --filter 'FullyQualifiedName!~FuzzierSharpTests'
@@ -42,6 +52,7 @@ jobs:
           $requiredFiles = @(
             'D4Companion.exe',
             'coreclr.dll',
+            'WebUI/index.html',
             'Data/Aspects.zhCN.json',
             'Data/Uniques.zhCN.json',
             'zh-CN/D4Companion.Localization.resources.dll'

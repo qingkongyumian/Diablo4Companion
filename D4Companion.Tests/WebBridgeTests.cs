@@ -1,0 +1,1194 @@
+using D4Companion.Entities;
+using D4Companion.Interfaces;
+using D4Companion.Helpers;
+using D4Companion.Services;
+using D4Companion.WebBridge;
+using D4Companion.WebBridge.Handlers;
+using Microsoft.Extensions.Logging.Abstractions;
+using System.Text.Json;
+
+namespace D4Companion.Tests;
+
+[TestFixture]
+public class WebBridgeTests
+{
+    [TestCase(25, true, 0, 1.5)]
+    [TestCase(25, false, 1, 1.75)]
+    [TestCase(25, true, 1, 2.0)]
+    public void ItemRollBonusesAreAdditive(int quality, bool greater, int tier, double expected) =>
+        Assert.That(D2CoreCatalogCache.AffixMultiplier(quality, greater, tier), Is.EqualTo(expected));
+
+    [Test]
+    public void MythicConversionOnlyChangesUniqueRandomRolls()
+    {
+        const string effect = "{c_unique}获得 {c_random}[5.0 - 7.5]%[x]{/c}，消耗 {c_number}30%{/c}，持续 6 秒{/c}";
+        Assert.That(D2CoreCatalogCache.FormatItemEffect(effect, true), Is.EqualTo("获得 9.8%[x]，消耗 30%，持续 6 秒"));
+        Assert.That(D2CoreCatalogCache.FormatItemEffect(effect, false), Does.Contain("[5.0 - 7.5]"));
+        Assert.That(D2CoreCatalogCache.FormatItemEffect(effect.Replace("c_unique", "c_mythic"), true), Does.Contain("[5.0 - 7.5]"));
+    }
+
+    private sealed class FakeWindowController : IWebShellWindowController
+    {
+        public string StartRoute { get; set; } = "/__gallery";
+        public string WebViewVersion { get; set; } = "134.0.3124.93";
+        public bool IsMaximized { get; set; }
+        public bool MinimizeCalled { get; private set; }
+        public bool CloseCalled { get; private set; }
+        public bool StartDragCalled { get; private set; }
+
+        public WindowStateDto GetState() => new(IsMaximized, false, 1400, 860);
+
+        public WindowStateDto Minimize()
+        {
+            MinimizeCalled = true;
+            return GetState();
+        }
+
+        public WindowStateDto ToggleMaximize()
+        {
+            IsMaximized = !IsMaximized;
+            return GetState();
+        }
+
+        public void CloseWindow() => CloseCalled = true;
+
+        public void StartDrag() => StartDragCalled = true;
+    }
+
+    [Test]
+    public void StartupOptionsParseSupportsWebUiAndLegacyWpfPrecedence()
+    {
+        var def = AppStartupOptions.Parse([], _ => null);
+        Assert.That(def.UseWebUi, Is.False);
+        Assert.That(def.StartRoute, Is.EqualTo("/"));
+        Assert.That(def.DevServerUrl, Is.Null);
+
+        var webUi = AppStartupOptions.Parse(["--web-ui", "--gallery"], _ => null);
+        Assert.That(webUi.UseWebUi, Is.True);
+        Assert.That(webUi.StartRoute, Is.EqualTo("/__gallery"));
+
+        var legacyOverride = AppStartupOptions.Parse(
+            ["--web-ui", "--legacy-wpf"],
+            key => key == "D4C_WEB_UI" ? "1" : null);
+        Assert.That(legacyOverride.UseWebUi, Is.False);
+
+        var envDev = AppStartupOptions.Parse(
+            ["--route", "builds"],
+            key => key switch
+            {
+                "D4C_WEB_UI" => "true",
+                "D4C_WEB_DEV_URL" => "http://localhost:5173/",
+                _ => null
+            });
+        Assert.That(envDev.UseWebUi, Is.True);
+        Assert.That(envDev.StartRoute, Is.EqualTo("/builds"));
+        Assert.That(envDev.DevServerUrl, Is.EqualTo("http://localhost:5173"));
+    }
+
+    [Test]
+    public async Task RpcDispatcherHandlesSuccessAndStructuredErrors()
+    {
+        var dispatcher = new WebRpcDispatcher(NullLogger<WebRpcDispatcher>.Instance);
+        dispatcher.RegisterSync("math.add", p =>
+        {
+            int a = p?.GetProperty("a").GetInt32() ?? 0;
+            int b = p?.GetProperty("b").GetInt32() ?? 0;
+            return new { sum = a + b };
+        });
+        dispatcher.Register("fail.custom", (_, _) => throw new WebRpcException("CUSTOM_ERR", "Boom"));
+        dispatcher.Register("fail.boom", (_, _) => throw new InvalidOperationException("Unhandled"));
+
+        string okJson = await dispatcher.DispatchJsonAsync("""{"id":7,"method":"math.add","params":{"a":3,"b":4}}""");
+        using (var okDoc = JsonDocument.Parse(okJson))
+        {
+            Assert.That(okDoc.RootElement.GetProperty("id").GetInt32(), Is.EqualTo(7));
+            Assert.That(okDoc.RootElement.GetProperty("result").GetProperty("sum").GetInt32(), Is.EqualTo(7));
+        }
+
+        string missingJson = await dispatcher.DispatchJsonAsync("""{"id":8,"method":"nope.call"}""");
+        using (var missingDoc = JsonDocument.Parse(missingJson))
+        {
+            Assert.That(missingDoc.RootElement.GetProperty("id").GetInt32(), Is.EqualTo(8));
+            Assert.That(missingDoc.RootElement.GetProperty("error").GetProperty("code").GetString(), Is.EqualTo(WebRpcErrorCodes.MethodNotFound));
+        }
+
+        string badJson = await dispatcher.DispatchJsonAsync("{not-json");
+        using (var badDoc = JsonDocument.Parse(badJson))
+        {
+            Assert.That(badDoc.RootElement.GetProperty("error").GetProperty("code").GetString(), Is.EqualTo(WebRpcErrorCodes.InvalidRequest));
+        }
+
+        string customErrJson = await dispatcher.DispatchJsonAsync("""{"id":9,"method":"fail.custom"}""");
+        using (var customDoc = JsonDocument.Parse(customErrJson))
+        {
+            Assert.That(customDoc.RootElement.GetProperty("error").GetProperty("code").GetString(), Is.EqualTo("CUSTOM_ERR"));
+            Assert.That(customDoc.RootElement.GetProperty("error").GetProperty("message").GetString(), Is.EqualTo("Boom"));
+        }
+
+        string internalJson = await dispatcher.DispatchJsonAsync("""{"id":10,"method":"fail.boom"}""");
+        using (var internalDoc = JsonDocument.Parse(internalJson))
+        {
+            Assert.That(internalDoc.RootElement.GetProperty("error").GetProperty("code").GetString(), Is.EqualTo(WebRpcErrorCodes.InternalError));
+        }
+    }
+
+    [Test]
+    public async Task AppRpcHandlerProvidesBootstrapWindowControlsAndUrlValidation()
+    {
+        var settingsManager = new SettingsManager
+        {
+            Settings = new SettingsD4
+            {
+                SelectedAppLanguage = "zh-CN",
+                SelectedAffixLanguage = "zhCN",
+                SelectedAffixPreset = "S16 飞羽灵巫",
+                DebugMode = true
+            }
+        };
+        IAffixManager affixManager = new AffixManager(NullLogger<AffixManager>.Instance, settingsManager);
+        var windowController = new FakeWindowController();
+        string? launchedTarget = null;
+
+        var dispatcher = new WebRpcDispatcher(NullLogger<WebRpcDispatcher>.Instance);
+        var handler = new AppRpcHandler(settingsManager, affixManager, windowController, target =>
+        {
+            launchedTarget = target;
+            return true;
+        });
+        handler.RegisterAll(dispatcher);
+
+        string bootstrapRaw = await dispatcher.DispatchJsonAsync("""{"id":1,"method":"app.getBootstrap"}""");
+        using (var doc = JsonDocument.Parse(bootstrapRaw))
+        {
+            var result = doc.RootElement.GetProperty("result");
+            Assert.That(result.GetProperty("appLanguage").GetString(), Is.EqualTo("zh-CN"));
+            Assert.That(result.GetProperty("affixLanguage").GetString(), Is.EqualTo("zhCN"));
+            Assert.That(result.GetProperty("theme").GetString(), Is.EqualTo("obsidian-dark"));
+            Assert.That(result.GetProperty("isWebViewHost").GetBoolean(), Is.True);
+            Assert.That(result.GetProperty("startRoute").GetString(), Is.EqualTo("/__gallery"));
+            Assert.That(result.GetProperty("virtualHosts").GetProperty("app").GetString(), Is.EqualTo("https://app.d4c.local"));
+            Assert.That(result.GetProperty("virtualHosts").GetProperty("assets").GetString(), Is.EqualTo("https://assets.d4c.local"));
+            Assert.That(result.GetProperty("virtualHosts").GetProperty("static").GetString(), Is.EqualTo("https://static.d4c.local"));
+        }
+
+        string maxRaw = await dispatcher.DispatchJsonAsync("""{"id":2,"method":"app.windowControl","params":{"action":"toggleMaximize"}}""");
+        using (var doc = JsonDocument.Parse(maxRaw))
+        {
+            Assert.That(doc.RootElement.GetProperty("result").GetProperty("isMaximized").GetBoolean(), Is.True);
+        }
+
+        await dispatcher.DispatchJsonAsync("""{"id":3,"method":"app.windowControl","params":{"action":"minimize"}}""");
+        await dispatcher.DispatchJsonAsync("""{"id":4,"method":"app.windowControl","params":{"action":"startDrag"}}""");
+        await dispatcher.DispatchJsonAsync("""{"id":5,"method":"app.windowControl","params":{"action":"close"}}""");
+        Assert.That(windowController.MinimizeCalled, Is.True);
+        Assert.That(windowController.StartDragCalled, Is.True);
+        Assert.That(windowController.CloseCalled, Is.True);
+
+        string badActionRaw = await dispatcher.DispatchJsonAsync("""{"id":6,"method":"app.windowControl","params":{"action":"invalid"}}""");
+        using (var doc = JsonDocument.Parse(badActionRaw))
+        {
+            Assert.That(doc.RootElement.GetProperty("error").GetProperty("code").GetString(), Is.EqualTo(WebRpcErrorCodes.InvalidParams));
+        }
+
+        string badUriRaw = await dispatcher.DispatchJsonAsync("""{"id":7,"method":"app.openExternal","params":{"url":"file:///C:/Windows/win.ini"}}""");
+        using (var doc = JsonDocument.Parse(badUriRaw))
+        {
+            Assert.That(doc.RootElement.GetProperty("error").GetProperty("code").GetString(), Is.EqualTo(WebRpcErrorCodes.InvalidParams));
+        }
+
+        string okUriRaw = await dispatcher.DispatchJsonAsync("""{"id":8,"method":"app.openExternal","params":{"url":"https://www.d2core.com"}}""");
+        using (var doc = JsonDocument.Parse(okUriRaw))
+        {
+            Assert.That(doc.RootElement.GetProperty("result").GetProperty("opened").GetString(), Is.EqualTo("https://www.d2core.com/"));
+            Assert.That(launchedTarget, Is.EqualTo("https://www.d2core.com/"));
+        }
+    }
+
+    [Test]
+    public void EventPublisherSerializesAndThrottlesEvents()
+    {
+        var sent = new List<string>();
+        using var publisher = new WebEventPublisher(json => sent.Add(json), action => action());
+
+        publisher.Publish("window.stateChanged", new { isMaximized = true });
+        Assert.That(sent, Has.Count.EqualTo(1));
+        using (var doc = JsonDocument.Parse(sent[0]))
+        {
+            Assert.That(doc.RootElement.GetProperty("event").GetString(), Is.EqualTo("window.stateChanged"));
+            Assert.That(doc.RootElement.GetProperty("data").GetProperty("isMaximized").GetBoolean(), Is.True);
+        }
+
+        publisher.PublishThrottled("ocr.telemetry", new { ms = 12 }, TimeSpan.FromSeconds(10));
+        publisher.PublishThrottled("ocr.telemetry", new { ms = 14 }, TimeSpan.FromSeconds(10));
+        Assert.That(sent, Has.Count.EqualTo(2));
+
+        publisher.Dispose();
+        publisher.Publish("window.stateChanged", new { isMaximized = false });
+        Assert.That(sent, Has.Count.EqualTo(2));
+    }
+
+    private sealed class FakeBuildsManagerD2Core : IBuildsManagerD2Core
+    {
+        public List<D2CoreBuild> D2CoreBuilds { get; set; } = [];
+        public bool CreatePresetCalled { get; private set; }
+
+        public void CreatePresetFromD2CoreBuild(D2CoreBuild d2CoreBuild, string buildNameOriginal, string buildName)
+        {
+            CreatePresetCalled = true;
+        }
+
+        public void DownloadD2CoreBuild(string buildIdD2Core) { }
+        public void RemoveD2CoreBuild(string buildId) { }
+    }
+
+    [Test]
+    public async Task Phase1PresetsBuildsAndSnapshotHandlersWorkEndToEnd()
+    {
+        string tempDir = Path.Combine(Path.GetTempPath(), $"d4c-webbridge-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(tempDir);
+        try
+        {
+            var settingsManager = new SettingsManager
+            {
+                Settings = new SettingsD4
+                {
+                    SelectedAppLanguage = "zh-CN",
+                    SelectedAffixLanguage = "zhCN",
+                    SelectedAffixPreset = "TestBuild - V1"
+                }
+            };
+            IAffixManager affixManager = new AffixManager(NullLogger<AffixManager>.Instance, settingsManager);
+            affixManager.AffixPresets.Clear();
+            affixManager.AffixPresets.Add(new AffixPreset
+            {
+                Name = "TestBuild - V1",
+                SourceSite = "D2Core",
+                SourceBuildId = "B1",
+                SourceVariantName = "V1",
+                ItemAffixes =
+                [
+                    new ItemAffix { Id = "Affix_Int", Type = "Helm" },
+                    new ItemAffix { Id = "Affix_Dex", Type = "Ranged" }
+                ]
+            });
+            affixManager.AffixPresets.Add(new AffixPreset
+            {
+                Name = "TestBuild - V2",
+                SourceSite = "D2Core",
+                SourceBuildId = "B1",
+                SourceVariantName = "V2"
+            });
+
+            using var snapshotService = new CharacterSnapshotService(
+                affixManager,
+                Path.Combine(tempDir, "CharacterSnapshot.json"));
+            snapshotService.UpsertSlot(new EquippedItemSnapshot
+            {
+                SlotKey = "helm",
+                ItemType = "Helm",
+                ItemRarity = "Legendary",
+                ItemPower = 800,
+                Affixes = [new SnapshotAffix { Id = "Affix_Int", DisplayName = "智力", Value = 120 }]
+            });
+
+            var buildsManager = new FakeBuildsManagerD2Core
+            {
+                D2CoreBuilds =
+                [
+                    new D2CoreBuild
+                    {
+                        Id = "B1",
+                        Name = "TestBuild",
+                        Data = new D2CoreBuildDataJson
+                        {
+                            Id = "B1",
+                            Title = "TestBuild",
+                            Char = "Sorcerer",
+                            PublishedGuide = new D2CoreBuildGuideJson
+                            {
+                                Sections = [new D2CoreBuildGuideSectionJson { Id = "g1", Title = "总览", Scope = "build", Content = "<p>核心攻略</p>" }]
+                            },
+                            Variants =
+                            [
+                                new D2CoreBuildDataVariantJson
+                                {
+                                    Name = "V1",
+                                    Gear = new Dictionary<string, D2CoreBuildVariantGearJson>
+                                    {
+                                        ["0"] = new D2CoreBuildVariantGearJson
+                                        {
+                                            ItemType = "Helm",
+                                            Type = "legendary",
+                                            Name = "测试头盔威能",
+                                            ItemPower = 900,
+                                            Quality = 25,
+                                            Core = true,
+                                            Sockets =
+                                            [
+                                                new D2CoreBuildVariantGearSocketJson
+                                                {
+                                                    Type = "gem",
+                                                    Key = "Item_Gem_Topaz_09",
+                                                    Icon = JsonDocument.Parse("373023885").RootElement
+                                                }
+                                            ],
+                                            Mods = [new D2CoreBuildVariantGearModJson { Name = "Intelligence", Value = 140, Greater = true, CritLevel = 3 }]
+                                        }
+                                    },
+                                    Paragon = new Dictionary<string, D2CoreBuildDataVariantParagonJson>
+                                    {
+                                        ["Paragon_Sorc_00"] = new D2CoreBuildDataVariantParagonJson
+                                        {
+                                            Index = 0,
+                                            Rotate = 0,
+                                            X = 0,
+                                            Y = 0,
+                                            Data = ["14_10_StartNodeSorc", "10_10_Generic_Socket"],
+                                            Glyph = new Dictionary<string, string> { ["10_10_Generic_Socket"] = "ParagonGlyph_003" },
+                                            GlyphRank = new Dictionary<string, int> { ["10_10_Generic_Socket"] = 100 }
+                                        },
+                                        ["Paragon_Sorc_03"] = new D2CoreBuildDataVariantParagonJson
+                                        {
+                                            Index = 1,
+                                            Rotate = 3,
+                                            X = 0,
+                                            Y = -1,
+                                            Data = ["10_0_Generic_Gate", "10_1_Generic_Normal_Int"]
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                ]
+            };
+
+            var dispatcher = new WebRpcDispatcher(NullLogger<WebRpcDispatcher>.Instance);
+            new PresetsRpcHandler(affixManager, settingsManager, snapshotService).RegisterAll(dispatcher);
+            new BuildsRpcHandler(affixManager, settingsManager, buildsManager, snapshotService).RegisterAll(dispatcher);
+            new SnapshotRpcHandler(snapshotService, affixManager, settingsManager).RegisterAll(dispatcher);
+
+            // 1. presets.list & presets.activate
+            string listRaw = await dispatcher.DispatchJsonAsync("""{"id":1,"method":"presets.list"}""");
+            using (var doc = JsonDocument.Parse(listRaw))
+            {
+                Assert.That(doc.RootElement.GetProperty("result").GetProperty("presets").GetArrayLength(), Is.EqualTo(2));
+            }
+
+            string actRaw = await dispatcher.DispatchJsonAsync("""{"id":2,"method":"presets.activate","params":{"name":"TestBuild - V2"}}""");
+            using (var doc = JsonDocument.Parse(actRaw))
+            {
+                Assert.That(doc.RootElement.GetProperty("result").GetProperty("activePresetName").GetString(), Is.EqualTo("TestBuild - V2"));
+            }
+
+            // 2. builds.getStudioContext
+            string ctxRaw = await dispatcher.DispatchJsonAsync("""{"id":3,"method":"builds.getStudioContext","params":{"presetName":"TestBuild - V1","variantName":"V1"}}""");
+            using (var doc = JsonDocument.Parse(ctxRaw))
+            {
+                var res = doc.RootElement.GetProperty("result");
+                Assert.That(res.GetProperty("buildId").GetString(), Is.EqualTo("B1"));
+                Assert.That(res.GetProperty("classKey").GetString(), Is.EqualTo("Sorcerer"));
+                Assert.That(res.GetProperty("activeSlotCount").GetInt32(), Is.EqualTo(1));
+                Assert.That(res.GetProperty("slots").GetArrayLength(), Is.EqualTo(1));
+                Assert.That(res.GetProperty("slots").EnumerateArray().Any(s => s.GetProperty("slotKey").GetString() == "ranged"), Is.False);
+                var helmSlot = res.GetProperty("slots")[0];
+                Assert.That(helmSlot.GetProperty("quality").GetInt32(), Is.EqualTo(25));
+                Assert.That(helmSlot.GetProperty("baseStatText").GetString(), Does.Contain("护甲"));
+                Assert.That(helmSlot.GetProperty("sockets")[0].GetProperty("iconUrl").GetString(), Does.Contain("/gem/"));
+                Assert.That(helmSlot.GetProperty("sockets")[0].GetProperty("effect").GetString(), Is.EqualTo("+150 点智力"));
+                Assert.That(res.GetProperty("paragon").GetProperty("boards").GetArrayLength(), Is.EqualTo(2));
+                Assert.That(res.GetProperty("paragon").GetProperty("boards")[1].GetProperty("rotate").GetInt32(), Is.EqualTo(3));
+                Assert.That(res.GetProperty("paragon").GetProperty("boards")[1].GetProperty("worldY").GetInt32(), Is.EqualTo(-1));
+                Assert.That(res.GetProperty("guide").GetProperty("sections").GetArrayLength(), Is.EqualTo(1));
+            }
+
+            // 3. builds.saveWarPlanProgress
+            string saveWpRaw = await dispatcher.DispatchJsonAsync("""{"id":4,"method":"builds.saveWarPlanProgress","params":{"treeKey":"Warplans_Pit","history":[729,730]}}""");
+            using (var doc = JsonDocument.Parse(saveWpRaw))
+            {
+                Assert.That(doc.RootElement.GetProperty("result").GetProperty("ok").GetBoolean(), Is.True);
+                Assert.That(doc.RootElement.GetProperty("result").GetProperty("count").GetInt32(), Is.EqualTo(2));
+            }
+
+            // 4. snapshot.* CRUD & diagnostics
+            string toggleCapRaw = await dispatcher.DispatchJsonAsync("""{"id":5,"method":"snapshot.toggleCapture","params":{"enabled":true}}""");
+            using (var doc = JsonDocument.Parse(toggleCapRaw))
+            {
+                Assert.That(doc.RootElement.GetProperty("result").GetProperty("isCapturing").GetBoolean(), Is.True);
+            }
+
+            string lockRaw = await dispatcher.DispatchJsonAsync("""{"id":6,"method":"snapshot.toggleLock","params":{"slotKey":"helm"}}""");
+            using (var doc = JsonDocument.Parse(lockRaw))
+            {
+                var helm = doc.RootElement.GetProperty("result").GetProperty("report").GetProperty("slots")
+                    .EnumerateArray().First(s => s.GetProperty("slotKey").GetString() == "helm");
+                Assert.That(helm.GetProperty("equippedItem").GetProperty("isLocked").GetBoolean(), Is.True);
+            }
+
+            string updateAffixRaw = await dispatcher.DispatchJsonAsync("""{"id":7,"method":"snapshot.updateAffixValue","params":{"slotKey":"helm","affixIndex":0,"newValue":155}}""");
+            using (var doc = JsonDocument.Parse(updateAffixRaw))
+            {
+                var helm = doc.RootElement.GetProperty("result").GetProperty("report").GetProperty("slots")
+                    .EnumerateArray().First(s => s.GetProperty("slotKey").GetString() == "helm");
+                Assert.That(helm.GetProperty("equippedItem").GetProperty("affixes")[0].GetProperty("value").GetDouble(), Is.EqualTo(155));
+            }
+
+            string createProfRaw = await dispatcher.DispatchJsonAsync("""{"id":8,"method":"snapshot.createProfile","params":{"name":"P2"}}""");
+            using (var doc = JsonDocument.Parse(createProfRaw))
+            {
+                Assert.That(doc.RootElement.GetProperty("result").GetProperty("activeProfile").GetString(), Is.EqualTo("P2"));
+            }
+        }
+        finally
+        {
+            try { Directory.Delete(tempDir, true); } catch { }
+        }
+    }
+
+    private sealed class FakeBuildsManagerD4Builds : IBuildsManagerD4Builds
+    {
+        public List<D4BuildsBuild> D4BuildsBuilds { get; set; } = [];
+        public void CreatePresetFromD4BuildsBuild(D4BuildsBuildVariant d4BuildsBuild, string buildNameOriginal, string buildName) { }
+        public void DownloadD4BuildsBuild(string buildIdD4Builds) { }
+        public void RemoveD4BuildsBuild(string buildId) => D4BuildsBuilds.RemoveAll(b => b.Id == buildId);
+    }
+
+    private sealed class FakeBuildsManagerInfinityBuilds : IBuildsManagerInfinityBuilds
+    {
+        public List<InfinityBuildsBuild> InfinityBuildsBuilds { get; set; } = [];
+        public void CreatePresetFromInfinityBuildsBuild(InfinityBuildsBuildVariant infinityBuildsBuild, string buildNameOriginal, string buildName) { }
+        public void DownloadInfinityBuildsBuild(string buildUrlInfinityBuilds) { }
+        public void RemoveInfinityBuildsBuild(string buildId) => InfinityBuildsBuilds.RemoveAll(b => b.Id == buildId);
+    }
+
+    private sealed class FakeBuildsManagerMaxroll : IBuildsManagerMaxroll
+    {
+        public List<MaxrollBuild> MaxrollBuilds { get; set; } = [];
+        public void CreatePresetFromMaxrollBuild(MaxrollBuild maxrollBuild, string profile, string name) { }
+        public void DownloadMaxrollBuild(string name) { }
+        public void RemoveMaxrollBuild(string buildId) => MaxrollBuilds.RemoveAll(b => b.Id == buildId);
+    }
+
+    private sealed class FakeBuildsManagerMobalytics : IBuildsManagerMobalytics
+    {
+        public List<MobalyticsBuild> MobalyticsBuilds { get; set; } = [];
+        public List<MobalyticsProfile> MobalyticsProfiles { get; set; } = [];
+        public void CreatePresetFromMobalyticsBuild(MobalyticsBuildVariant mobalyticsBuild, string buildNameOriginal, string buildName) { }
+        public void DownloadMobalyticsBuild(string buildUrl) { }
+        public void RemoveMobalyticsBuild(string buildId) => MobalyticsBuilds.RemoveAll(b => b.Id == buildId);
+        public void RemoveMobalyticsProfile(string profileIdName) { }
+    }
+
+    private static Dictionary<string, byte[]?> SnapshotConfigFiles()
+    {
+        string[] paths =
+        [
+            Path.Combine("Config", "AffixPresets-v2.json"),
+            Path.Combine("Config", "MinimalAffixValues.json"),
+            Path.Combine("Config", "LootChecklistProgress.json"),
+            Path.Combine("Config", "DungeonTiers.json")
+        ];
+        var backup = new Dictionary<string, byte[]?>(StringComparer.OrdinalIgnoreCase);
+        foreach (string p in paths)
+        {
+            backup[p] = File.Exists(p) ? File.ReadAllBytes(p) : null;
+        }
+        return backup;
+    }
+
+    private static void RestoreConfigFiles(Dictionary<string, byte[]?> backup)
+    {
+        foreach (var (p, bytes) in backup)
+        {
+            try
+            {
+                if (bytes != null)
+                {
+                    Directory.CreateDirectory(Path.GetDirectoryName(p)!);
+                    File.WriteAllBytes(p, bytes);
+                }
+                else if (File.Exists(p))
+                {
+                    File.Delete(p);
+                }
+            }
+            catch { }
+        }
+    }
+
+    [Test]
+    public async Task Phase2PresetsShareCodeAndHubHandlersWorkEndToEnd()
+    {
+        var backup = SnapshotConfigFiles();
+        string tempDir = Path.Combine(Path.GetTempPath(), $"d4c-phase2-hub-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(tempDir);
+        try
+        {
+            await File.WriteAllTextAsync(Path.Combine(tempDir, "CuratedBuilds.json"), """
+            {
+              "version": "s16-test",
+              "builds": [
+                {
+                  "id": "sorc-test-curated",
+                  "classId": "sorc",
+                  "tier": "S+",
+                  "nameZh": "电矛测试构筑",
+                  "nameEn": "Spear Test",
+                  "playstyleTags": ["速刷"],
+                  "summaryZh": "测试简介",
+                  "summaryEn": "Test summary",
+                  "sourceSite": "D2Core",
+                  "browseUrl": "https://www.d2core.com/d4/builds",
+                  "coreUniques": [],
+                  "coreAspects": []
+                }
+              ]
+            }
+            """);
+
+            var settingsManager = new SettingsManager
+            {
+                Settings = new SettingsD4
+                {
+                    SelectedAppLanguage = "zh-CN",
+                    SelectedAffixLanguage = "zhCN",
+                    SelectedAffixPreset = "Starter Preset"
+                }
+            };
+            IAffixManager affixManager = new AffixManager(NullLogger<AffixManager>.Instance, settingsManager);
+            affixManager.AffixPresets.Clear();
+            affixManager.AffixPresets.Add(new AffixPreset
+            {
+                Name = "Starter Preset",
+                LootChecklistId = Guid.NewGuid(),
+                ItemAffixes = [new ItemAffix { Id = "CoreStat_Intelligence", Type = "helm", IsGreater = true }]
+            });
+
+            using var snapshotService = new CharacterSnapshotService(affixManager, Path.Combine(tempDir, "Snapshot.json"));
+            var d2CoreMgr = new FakeBuildsManagerD2Core
+            {
+                D2CoreBuilds =
+                [
+                    new D2CoreBuild
+                    {
+                        Id = "9aBc",
+                        Name = "D2C 测试BD",
+                        Date = "2026-12-15",
+                        Data = new D2CoreBuildDataJson
+                        {
+                            Id = "9aBc",
+                            Variants = [new D2CoreBuildDataVariantJson { Name = "冲层版" }]
+                        }
+                    }
+                ]
+            };
+
+            string? openedBrowserUrl = null;
+            var dispatcher = new WebRpcDispatcher(NullLogger<WebRpcDispatcher>.Instance);
+            new PresetsRpcHandler(affixManager, settingsManager, snapshotService).RegisterAll(dispatcher);
+            new BuildsHubRpcHandler(
+                affixManager,
+                settingsManager,
+                snapshotService,
+                d2CoreMgr,
+                new FakeBuildsManagerD4Builds(),
+                new FakeBuildsManagerInfinityBuilds(),
+                new FakeBuildsManagerMaxroll(),
+                new FakeBuildsManagerMobalytics(),
+                remoteDataSyncService: null,
+                openBrowserCallback: url => openedBrowserUrl = url,
+                dataDirectory: tempDir).RegisterAll(dispatcher);
+
+            // 1. presets.create (with copyFrom)
+            string createRaw = await dispatcher.DispatchJsonAsync("""{"id":1,"method":"presets.create","params":{"name":"Clone Preset","copyFrom":"Starter Preset"}}""");
+            using (var doc = JsonDocument.Parse(createRaw))
+            {
+                Assert.That(doc.RootElement.GetProperty("result").GetProperty("presetName").GetString(), Is.EqualTo("Clone Preset"));
+                Assert.That(doc.RootElement.GetProperty("result").GetProperty("list").GetProperty("presets").GetArrayLength(), Is.EqualTo(2));
+            }
+
+            // 2. presets.exportCode & presets.importCode
+            string exportRaw = await dispatcher.DispatchJsonAsync("""{"id":2,"method":"presets.exportCode","params":{"name":"Clone Preset"}}""");
+            string shareCode;
+            using (var doc = JsonDocument.Parse(exportRaw))
+            {
+                shareCode = doc.RootElement.GetProperty("result").GetProperty("code").GetString() ?? "";
+                Assert.That(shareCode, Does.StartWith("D4C1:"));
+            }
+
+            string importPayload = JsonSerializer.Serialize(new
+            {
+                id = 3,
+                method = "presets.importCode",
+                @params = new { code = shareCode, customName = "Imported From Code", activate = true }
+            });
+            string importRaw = await dispatcher.DispatchJsonAsync(importPayload);
+            using (var doc = JsonDocument.Parse(importRaw))
+            {
+                var res = doc.RootElement.GetProperty("result");
+                Assert.That(res.GetProperty("presetName").GetString(), Is.EqualTo("Imported From Code"));
+                Assert.That(res.GetProperty("affixCount").GetInt32(), Is.EqualTo(1));
+            }
+
+            // 3. presets.rename & presets.delete
+            string renameRaw = await dispatcher.DispatchJsonAsync("""{"id":4,"method":"presets.rename","params":{"oldName":"Imported From Code","newName":"Renamed Code"}}""");
+            using (var doc = JsonDocument.Parse(renameRaw))
+            {
+                Assert.That(doc.RootElement.GetProperty("result").GetProperty("newName").GetString(), Is.EqualTo("Renamed Code"));
+                Assert.That(settingsManager.Settings.SelectedAffixPreset, Is.EqualTo("Renamed Code"));
+            }
+
+            string deleteRaw = await dispatcher.DispatchJsonAsync("""{"id":5,"method":"presets.delete","params":{"name":"Renamed Code"}}""");
+            using (var doc = JsonDocument.Parse(deleteRaw))
+            {
+                Assert.That(doc.RootElement.GetProperty("result").GetProperty("deleted").GetBoolean(), Is.True);
+            }
+
+            // 4. builds.getHubData & builds.importCurated
+            string hubRaw = await dispatcher.DispatchJsonAsync("""{"id":6,"method":"builds.getHubData"}""");
+            using (var doc = JsonDocument.Parse(hubRaw))
+            {
+                var res = doc.RootElement.GetProperty("result");
+                Assert.That(res.GetProperty("curatedBuilds").GetArrayLength(), Is.EqualTo(1));
+                Assert.That(res.GetProperty("portals").GetArrayLength(), Is.EqualTo(5));
+                Assert.That(res.GetProperty("localBuilds").GetArrayLength(), Is.EqualTo(1));
+            }
+
+            string importCuratedRaw = await dispatcher.DispatchJsonAsync("""{"id":7,"method":"builds.importCurated","params":{"buildId":"sorc-test-curated"}}""");
+            using (var doc = JsonDocument.Parse(importCuratedRaw))
+            {
+                Assert.That(doc.RootElement.GetProperty("result").GetProperty("presetName").GetString(), Is.EqualTo("电矛测试构筑"));
+            }
+
+            // 5. builds.detectUrl, builds.createPresetFromLocalBuild, builds.openCommunityBrowser
+            string detectRaw = await dispatcher.DispatchJsonAsync("""{"id":8,"method":"builds.detectUrl","params":{"url":"https://www.d2core.com/d4/planner?bd=1X9z"}}""");
+            using (var doc = JsonDocument.Parse(detectRaw))
+            {
+                var res = doc.RootElement.GetProperty("result");
+                Assert.That(res.GetProperty("detected").GetBoolean(), Is.True);
+                Assert.That(res.GetProperty("source").GetString(), Is.EqualTo("D2Core"));
+                Assert.That(res.GetProperty("displayId").GetString(), Is.EqualTo("1X9z"));
+            }
+
+            string shorthandRaw = await dispatcher.DispatchJsonAsync("""{"id":9,"method":"builds.detectUrl","params":{"url":"25I3"}}""");
+            using (var doc = JsonDocument.Parse(shorthandRaw))
+            {
+                var res = doc.RootElement.GetProperty("result");
+                Assert.That(res.GetProperty("detected").GetBoolean(), Is.True);
+                Assert.That(res.GetProperty("importTarget").GetString(), Is.EqualTo("25I3"));
+            }
+
+            string localPresetRaw = await dispatcher.DispatchJsonAsync("""{"id":10,"method":"builds.createPresetFromLocalBuild","params":{"source":"D2Core","buildId":"9aBc","variantName":"冲层版"}}""");
+            using (var doc = JsonDocument.Parse(localPresetRaw))
+            {
+                Assert.That(doc.RootElement.GetProperty("result").GetProperty("presetName").GetString(), Is.EqualTo("D2C 测试BD - 冲层版"));
+                Assert.That(d2CoreMgr.CreatePresetCalled, Is.True);
+            }
+
+            string openBrowserRaw = await dispatcher.DispatchJsonAsync("""{"id":11,"method":"builds.openCommunityBrowser","params":{"url":"https://www.d2core.com/d4/builds"}}""");
+            using (var doc = JsonDocument.Parse(openBrowserRaw))
+            {
+                Assert.That(doc.RootElement.GetProperty("result").GetProperty("opened").GetBoolean(), Is.True);
+                Assert.That(openedBrowserUrl, Is.EqualTo("https://www.d2core.com/d4/builds"));
+            }
+        }
+        finally
+        {
+            try { Directory.Delete(tempDir, true); } catch { }
+            RestoreConfigFiles(backup);
+        }
+    }
+
+    [Test]
+    public async Task Phase2AffixesWorkbenchAndEnchantPoolHandlersWorkEndToEnd()
+    {
+        var backup = SnapshotConfigFiles();
+        try
+        {
+            var settingsManager = new SettingsManager
+            {
+                Settings = new SettingsD4
+                {
+                    SelectedAppLanguage = "zh-CN",
+                    SelectedAffixLanguage = "zhCN",
+                    SelectedAffixPreset = "Workbench Test"
+                }
+            };
+            IAffixManager affixManager = new AffixManager(NullLogger<AffixManager>.Instance, settingsManager);
+            affixManager.AffixPresets.Clear();
+            affixManager.AffixPresets.Add(new AffixPreset
+            {
+                Name = "Workbench Test",
+                LootChecklistId = Guid.NewGuid()
+            });
+
+            string sampleAffixId = affixManager.Affixes.First(a => !string.IsNullOrWhiteSpace(a.Description)).IdName;
+            string sampleAspectId = affixManager.Aspects.First(a => !string.IsNullOrWhiteSpace(a.Name)).IdName;
+            string sampleUniqueId = affixManager.Uniques.First(u => !string.IsNullOrWhiteSpace(u.Name)).IdName;
+            string sampleSigilId = affixManager.Sigils.First(s => !string.IsNullOrWhiteSpace(s.Name)).IdName;
+            string sampleRuneId = affixManager.Runes.First(r => !string.IsNullOrWhiteSpace(r.Name)).IdName;
+
+            var dispatcher = new WebRpcDispatcher(NullLogger<WebRpcDispatcher>.Instance);
+            new AffixesRpcHandler(affixManager, settingsManager).RegisterAll(dispatcher);
+
+            // 1. affixes.getCatalog
+            string catRaw = await dispatcher.DispatchJsonAsync("""{"id":1,"method":"affixes.getCatalog"}""");
+            using (var doc = JsonDocument.Parse(catRaw))
+            {
+                var res = doc.RootElement.GetProperty("result");
+                Assert.That(res.GetProperty("slots").GetArrayLength(), Is.EqualTo(12));
+                Assert.That(res.GetProperty("slots").EnumerateArray().Any(s => s.GetProperty("key").GetString() == "charm"), Is.True);
+                Assert.That(res.GetProperty("classes").GetArrayLength(), Is.EqualTo(8));
+                Assert.That(res.GetProperty("affixes").GetArrayLength(), Is.GreaterThan(100));
+                Assert.That(res.GetProperty("aspects").GetArrayLength(), Is.GreaterThan(50));
+                Assert.That(res.GetProperty("uniques").GetArrayLength(), Is.GreaterThan(50));
+                Assert.That(res.GetProperty("sigils").GetArrayLength(), Is.GreaterThan(20));
+                Assert.That(res.GetProperty("runes").GetArrayLength(), Is.GreaterThan(10));
+            }
+
+            // 2. Toggle affix / aspect / unique / sigil / rune and persist to Config/AffixPresets-v2.json
+            string toggleAffix = JsonSerializer.Serialize(new
+            {
+                id = 2,
+                method = "affixes.toggleSlotMatrix",
+                @params = new { category = "affix", id = sampleAffixId, type = "helm", enabled = true, isGreater = true, colorKey = "gold" }
+            });
+            string toggleAffixRes = await dispatcher.DispatchJsonAsync(toggleAffix);
+            using (var doc = JsonDocument.Parse(toggleAffixRes))
+            {
+                var affixes = doc.RootElement.GetProperty("result").GetProperty("affixes");
+                Assert.That(affixes.GetArrayLength(), Is.EqualTo(1));
+                Assert.That(affixes[0].GetProperty("colorKey").GetString(), Is.EqualTo("gold"));
+                Assert.That(affixes[0].GetProperty("isGreater").GetBoolean(), Is.True);
+            }
+
+            await dispatcher.DispatchJsonAsync(JsonSerializer.Serialize(new
+            {
+                id = 3,
+                method = "affixes.toggleSlotMatrix",
+                @params = new { category = "aspect", id = sampleAspectId, type = "amulet", enabled = true }
+            }));
+            await dispatcher.DispatchJsonAsync(JsonSerializer.Serialize(new
+            {
+                id = 4,
+                method = "affixes.toggleSlotMatrix",
+                @params = new { category = "unique", id = sampleUniqueId, enabled = true }
+            }));
+            await dispatcher.DispatchJsonAsync(JsonSerializer.Serialize(new
+            {
+                id = 5,
+                method = "affixes.toggleSlotMatrix",
+                @params = new { category = "sigil", id = sampleSigilId, enabled = true }
+            }));
+            await dispatcher.DispatchJsonAsync(JsonSerializer.Serialize(new
+            {
+                id = 6,
+                method = "affixes.toggleSlotMatrix",
+                @params = new { category = "rune", id = sampleRuneId, enabled = true }
+            }));
+
+            // Verify JSON persistence on disk
+            string persistedJson = await File.ReadAllTextAsync(Path.Combine("Config", "AffixPresets-v2.json"));
+            Assert.That(persistedJson, Does.Contain(sampleAffixId));
+            Assert.That(persistedJson, Does.Contain(sampleUniqueId));
+            Assert.That(persistedJson, Does.Contain(sampleRuneId));
+
+            // 3. Update rule color & remove rule
+            string colorRes = await dispatcher.DispatchJsonAsync(JsonSerializer.Serialize(new
+            {
+                id = 7,
+                method = "affixes.updateRuleColor",
+                @params = new { category = "affix", id = sampleAffixId, type = "helm", colorKey = "cyan" }
+            }));
+            using (var doc = JsonDocument.Parse(colorRes))
+            {
+                Assert.That(doc.RootElement.GetProperty("result").GetProperty("affixes")[0].GetProperty("colorKey").GetString(), Is.EqualTo("cyan"));
+            }
+
+            string removeRes = await dispatcher.DispatchJsonAsync(JsonSerializer.Serialize(new
+            {
+                id = 8,
+                method = "affixes.toggleSlotMatrix",
+                @params = new { category = "affix", id = sampleAffixId, type = "helm", isGreater = true, enabled = false }
+            }));
+            using (var doc = JsonDocument.Parse(removeRes))
+            {
+                Assert.That(doc.RootElement.GetProperty("result").GetProperty("affixes").GetArrayLength(), Is.EqualTo(0));
+            }
+
+            // 4. Minimal value & Enchant pool query
+            string minValRes = await dispatcher.DispatchJsonAsync(JsonSerializer.Serialize(new
+            {
+                id = 9,
+                method = "affixes.setMinimalValue",
+                @params = new { id = sampleAffixId, minimalValue = 125.5 }
+            }));
+            using (var doc = JsonDocument.Parse(minValRes))
+            {
+                Assert.That(doc.RootElement.GetProperty("result").GetProperty("minimalValue").GetDouble(), Is.EqualTo(125.5));
+            }
+
+            string poolRes = await dispatcher.DispatchJsonAsync("""{"id":10,"method":"affixes.getEnchantPool","params":{"slotKey":"ring","classIndex":0}}""");
+            using (var doc = JsonDocument.Parse(poolRes))
+            {
+                var res = doc.RootElement.GetProperty("result");
+                Assert.That(res.GetProperty("enchantableAffixes").GetArrayLength(), Is.GreaterThan(5));
+                Assert.That(res.GetProperty("approximatePerRollChancePercent").GetDouble(), Is.GreaterThan(0));
+            }
+        }
+        finally
+        {
+            RestoreConfigFiles(backup);
+        }
+    }
+
+    private sealed class FakeSystemPresetManager : ISystemPresetManager
+    {
+        public List<SystemPreset> SystemPresets { get; } =
+        [
+            new SystemPreset { FileName = "1440p_SMF_zhCN.zip", Resolution = "2560x1440", Config = "SMF", Status = "Installed" }
+        ];
+        public List<string> ControllerConfig { get; } = [];
+        public List<string> ControllerImages { get; } = [];
+        public void AddController(string fileName) { }
+        public void DownloadSystemPreset(string fileName) { }
+        public void ExtractSystemPreset(string fileName) { }
+        public bool IsControllerActive(string fileName) => false;
+        public void LoadControllerImages() { }
+        public void RemoveController(string fileName) { }
+    }
+
+    private sealed class FakeTradeItemManager : ITradeItemManager
+    {
+        public List<TradeItem> TradeItems { get; private set; } = [];
+        public TradeItem? FindTradeItem(string itemType, List<Tuple<int, ItemAffix>> affixes, List<ItemAffixAreaDescriptor> affixAreas) => null;
+        public void SaveTradeItems(List<TradeItem> tradeItems) => TradeItems = tradeItems.ToList();
+    }
+
+    [Test]
+    public async Task Phase3SeasonSettingsTelemetryTradeAndToolsHandlersWorkEndToEnd()
+    {
+        var backup = SnapshotConfigFiles();
+        string settingsPath = Path.Combine("Config", "Settings.json");
+        byte[]? settingsBackup = File.Exists(settingsPath) ? File.ReadAllBytes(settingsPath) : null;
+
+        string tempDir = Path.Combine(Path.GetTempPath(), $"d4c-phase3-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(tempDir);
+        try
+        {
+            await File.WriteAllTextAsync(Path.Combine(tempDir, "SeasonGuide.json"), """
+            {
+              "version": "s16-test",
+              "seasonNameZh": "S16 测试赛季",
+              "seasonNameEn": "S16 Test",
+              "milestones": [
+                {
+                  "id": "ms-1",
+                  "stage": "leveling",
+                  "category": "season",
+                  "titleZh": "完成15级职业专精",
+                  "titleEn": "Class Quest",
+                  "summaryZh": "开启机制",
+                  "summaryEn": "Unlock",
+                  "roiTagZh": "高收益",
+                  "roiTagEn": "High ROI",
+                  "difficultyZh": "简单",
+                  "difficultyEn": "Easy",
+                  "earlyBonusScore": 100,
+                  "difficultyPenalty": 5
+                }
+              ],
+              "seasonSystems": [
+                {
+                  "id": "sys-1",
+                  "titleZh": "赫拉迪姆封印",
+                  "tagZh": "S16 核心",
+                  "summaryZh": "插槽套装加成",
+                  "priorityStepsZh": ["先激活套装"]
+                }
+              ],
+              "buildSkillPlans": []
+            }
+            """);
+
+            var settingsManager = new SettingsManager
+            {
+                Settings = new SettingsD4
+                {
+                    SelectedAppLanguage = "zh-CN",
+                    SelectedAffixLanguage = "zhCN",
+                    SelectedAffixPreset = "Phase3 Preset"
+                }
+            };
+            IAffixManager affixManager = new AffixManager(NullLogger<AffixManager>.Instance, settingsManager);
+            affixManager.AffixPresets.Clear();
+            affixManager.AffixPresets.Add(new AffixPreset
+            {
+                Name = "Phase3 Preset",
+                LootChecklistId = Guid.NewGuid(),
+                ItemAffixes = [new ItemAffix { Id = "CoreStat_Intelligence", Type = "helm", IsGreater = true }]
+            });
+
+            using var snapshotService = new CharacterSnapshotService(affixManager, Path.Combine(tempDir, "Snapshot.json"));
+            var seasonService = new SeasonGuideService(tempDir, Path.Combine(tempDir, "SeasonProgress.json"));
+            using var farmingService = new FarmingTelemetryService(settingsManager, Path.Combine(tempDir, "FarmingSessions.json"));
+            using var perfService = new PerformanceMonitorService(Path.Combine(tempDir, "perf.csv"));
+            using var feedbackRecorder = new OcrFeedbackRecorder(settingsManager, Path.Combine(tempDir, "OcrFeedback"));
+            var tradeManager = new FakeTradeItemManager();
+            using var comparisonService = new ItemComparisonService();
+            var bossPartyService = new BossPartyTrackerService(Path.Combine(tempDir, "BossParty.json"));
+            var runewordAnalyzer = new RunewordCraftAnalyzer(Path.Combine(tempDir, "Runes.json"));
+
+            bool topMostState = false;
+            var dispatcher = new WebRpcDispatcher(NullLogger<WebRpcDispatcher>.Instance);
+            new SeasonGuideRpcHandler(seasonService, affixManager, settingsManager, snapshotService, tempDir).RegisterAll(dispatcher);
+            new SettingsRpcHandler(settingsManager, new FakeSystemPresetManager(), val => topMostState = val).RegisterAll(dispatcher);
+            new TelemetryRpcHandler(farmingService, perfService, feedbackRecorder, settingsManager, _ => true).RegisterAll(dispatcher);
+            new TradeRpcHandler(tradeManager, affixManager, settingsManager).RegisterAll(dispatcher);
+            new ToolsRpcHandler(comparisonService, bossPartyService, runewordAnalyzer, affixManager, settingsManager).RegisterAll(dispatcher);
+
+            // 1. season.*
+            string seasonRaw = await dispatcher.DispatchJsonAsync("""{"id":1,"method":"season.getOverview"}""");
+            using (var doc = JsonDocument.Parse(seasonRaw))
+            {
+                var res = doc.RootElement.GetProperty("result");
+                Assert.That(res.GetProperty("seasonName").GetString(), Is.EqualTo("S16 测试赛季"));
+                Assert.That(res.GetProperty("milestones").GetArrayLength(), Is.EqualTo(1));
+                Assert.That(res.GetProperty("recommendation").GetProperty("nextBestActions").GetArrayLength(), Is.EqualTo(1));
+            }
+
+            string toggleMsRaw = await dispatcher.DispatchJsonAsync("""{"id":2,"method":"season.toggleMilestone","params":{"id":"ms-1","completed":true}}""");
+            using (var doc = JsonDocument.Parse(toggleMsRaw))
+            {
+                var res = doc.RootElement.GetProperty("result");
+                Assert.That(res.GetProperty("recommendation").GetProperty("completedCount").GetInt32(), Is.EqualTo(1));
+                Assert.That(res.GetProperty("milestones")[0].GetProperty("completed").GetBoolean(), Is.True);
+            }
+
+            // 2. settings.*
+            string settingsGetRaw = await dispatcher.DispatchJsonAsync("""{"id":3,"method":"settings.getAll"}""");
+            using (var doc = JsonDocument.Parse(settingsGetRaw))
+            {
+                var res = doc.RootElement.GetProperty("result");
+                Assert.That(res.GetProperty("general").GetProperty("selectedAppLanguage").GetString(), Is.EqualTo("zh-CN"));
+                Assert.That(res.GetProperty("hotkeys").GetArrayLength(), Is.EqualTo(10));
+            }
+
+            string settingsUpdRaw = await dispatcher.DispatchJsonAsync("""{"id":4,"method":"settings.update","params":{"patch":{"isTopMost":true,"ocrEngineType":"RapidOcrV6"}}}""");
+            using (var doc = JsonDocument.Parse(settingsUpdRaw))
+            {
+                var res = doc.RootElement.GetProperty("result");
+                Assert.That(res.GetProperty("general").GetProperty("isTopMost").GetBoolean(), Is.True);
+                Assert.That(res.GetProperty("ocr").GetProperty("ocrEngineType").GetString(), Is.EqualTo("RapidOcrV6"));
+                Assert.That(topMostState, Is.True);
+            }
+
+            string hkRaw = await dispatcher.DispatchJsonAsync("""{"id":5,"method":"settings.updateHotkey","params":{"id":"quickHud","isEnabled":true,"modifiers":"Ctrl+Alt","key":"F10"}}""");
+            using (var doc = JsonDocument.Parse(hkRaw))
+            {
+                var quick = doc.RootElement.GetProperty("result").GetProperty("hotkeys")
+                    .EnumerateArray().First(h => h.GetProperty("id").GetString() == "quickHud");
+                Assert.That(quick.GetProperty("key").GetString(), Is.EqualTo("F10"));
+                Assert.That(quick.GetProperty("display").GetString(), Is.EqualTo("Ctrl + Alt + F10"));
+            }
+
+            // 3. telemetry.*
+            perfService.RecordOcrLatencyMs(42);
+            await dispatcher.DispatchJsonAsync("""{"id":6,"method":"telemetry.perfControl","params":{"action":"sample"}}""");
+            string farmLapRaw = await dispatcher.DispatchJsonAsync("""{"id":7,"method":"telemetry.farmingControl","params":{"action":"lap"}}""");
+            using (var doc = JsonDocument.Parse(farmLapRaw))
+            {
+                var res = doc.RootElement.GetProperty("result");
+                Assert.That(res.GetProperty("farming").GetProperty("lapCount").GetInt32(), Is.EqualTo(1));
+                Assert.That(res.GetProperty("performance").GetProperty("recentOcrLatencies")[0].GetInt32(), Is.EqualTo(42));
+            }
+
+            // 4. trade.*
+            string sampleAffixId = affixManager.Affixes.First(a => !string.IsNullOrWhiteSpace(a.Description)).IdName;
+            string tradeAddRaw = await dispatcher.DispatchJsonAsync(JsonSerializer.Serialize(new
+            {
+                id = 8,
+                method = "trade.add",
+                @params = new
+                {
+                    itemType = "ring",
+                    value = "5B Gold",
+                    affixes = new[] { new { id = sampleAffixId, isGreater = true } }
+                }
+            }));
+            using (var doc = JsonDocument.Parse(tradeAddRaw))
+            {
+                var items = doc.RootElement.GetProperty("result").GetProperty("items");
+                Assert.That(items.GetArrayLength(), Is.EqualTo(1));
+                Assert.That(items[0].GetProperty("value").GetString(), Is.EqualTo("5B Gold"));
+            }
+
+            string tradeDelRaw = await dispatcher.DispatchJsonAsync("""{"id":9,"method":"trade.delete","params":{"index":0}}""");
+            using (var doc = JsonDocument.Parse(tradeDelRaw))
+            {
+                Assert.That(doc.RootElement.GetProperty("result").GetProperty("items").GetArrayLength(), Is.EqualTo(0));
+            }
+
+            // 5. events.getWorldEvents & tools.*
+            string eventsRaw = await dispatcher.DispatchJsonAsync("""{"id":10,"method":"events.getWorldEvents"}""");
+            using (var doc = JsonDocument.Parse(eventsRaw))
+            {
+                var res = doc.RootElement.GetProperty("result");
+                Assert.That(res.GetProperty("helltide").GetProperty("countdownText").GetString(), Is.Not.Empty);
+                Assert.That(res.GetProperty("worldBoss").GetProperty("detail").GetString(), Is.Not.Empty);
+            }
+
+            string cmpRaw = await dispatcher.DispatchJsonAsync("""{"id":11,"method":"tools.compare.control","params":{"action":"auto"}}""");
+            using (var doc = JsonDocument.Parse(cmpRaw))
+            {
+                Assert.That(doc.RootElement.GetProperty("result").GetProperty("captureMode").GetString(), Is.EqualTo("AutoAlternate"));
+            }
+
+            string bossRaw = await dispatcher.DispatchJsonAsync("""{"id":12,"method":"tools.bossParty.action","params":{"action":"recordTurn"}}""");
+            using (var doc = JsonDocument.Parse(bossRaw))
+            {
+                Assert.That(doc.RootElement.GetProperty("result").GetProperty("state").GetProperty("totalRuns").GetInt32(), Is.EqualTo(1));
+            }
+
+            string sampleRuneId = affixManager.Runes.First(r => !string.IsNullOrWhiteSpace(r.IdName)).IdName;
+            string runeRaw = await dispatcher.DispatchJsonAsync(JsonSerializer.Serialize(new
+            {
+                id = 13,
+                method = "tools.runes.setOwnedCount",
+                @params = new { runeId = sampleRuneId, count = 6 }
+            }));
+            using (var doc = JsonDocument.Parse(runeRaw))
+            {
+                var entry = doc.RootElement.GetProperty("result").GetProperty("entries")
+                    .EnumerateArray().First(e => e.GetProperty("runeId").GetString() == sampleRuneId);
+                Assert.That(entry.GetProperty("ownedCount").GetInt32(), Is.EqualTo(6));
+            }
+        }
+        finally
+        {
+            try { Directory.Delete(tempDir, true); } catch { }
+            RestoreConfigFiles(backup);
+            try
+            {
+                if (settingsBackup != null)
+                {
+                    Directory.CreateDirectory(Path.GetDirectoryName(settingsPath)!);
+                    File.WriteAllBytes(settingsPath, settingsBackup);
+                }
+                else if (File.Exists(settingsPath))
+                {
+                    File.Delete(settingsPath);
+                }
+            }
+            catch { }
+        }
+    }
+
+    [Test]
+    public async Task AdvisorAndSnapshotComparisonHandlersWorkEndToEnd()
+    {
+        var backup = SnapshotConfigFiles();
+        string tempDir = Path.Combine(Path.GetTempPath(), $"d4c-advisor-test-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(tempDir);
+
+        try
+        {
+            var settingsManager = new SettingsManager
+            {
+                Settings = new SettingsD4
+                {
+                    SelectedAppLanguage = "zh-CN",
+                    SelectedAffixLanguage = "zhCN",
+                    SelectedAffixPreset = "TestBuild - V1"
+                }
+            };
+            IAffixManager affixManager = new AffixManager(NullLogger<AffixManager>.Instance, settingsManager);
+            var preset = new AffixPreset
+            {
+                Name = "TestBuild - V1",
+                SourceSite = "D2Core",
+                SourceBuildId = "B1",
+                SourceVariantName = "V1",
+                TargetSections = new BuildSections(Paragon: "#1 起始面板（核心雕塑）")
+            };
+            affixManager.AffixPresets.Add(preset);
+            settingsManager.Settings.SelectedAffixPreset = preset.Name;
+
+            using var snapshotService = new CharacterSnapshotService(
+                affixManager,
+                Path.Combine(tempDir, "CharacterSnapshot.json"));
+            snapshotService.UpsertSlot(new EquippedItemSnapshot
+            {
+                SlotKey = "helm",
+                ItemType = "Helm",
+                ItemRarity = "Legendary",
+                ItemPower = 900,
+                Affixes = [new SnapshotAffix { Id = "Intelligence", DisplayName = "智力", Value = 140 }]
+            });
+
+            string copiedText = string.Empty;
+            var dispatcher = new WebRpcDispatcher(NullLogger<WebRpcDispatcher>.Instance);
+            new SnapshotRpcHandler(snapshotService, affixManager, settingsManager).RegisterAll(dispatcher);
+            using var advisor = new AdvisorRpcHandler(
+                snapshotService,
+                affixManager,
+                settingsManager,
+                null,
+                text => copiedText = text);
+            advisor.RegisterAll(dispatcher);
+
+            string diagRaw = await dispatcher.DispatchJsonAsync("""{"id":1,"method":"snapshot.getDiagnostics"}""");
+            using (var doc = JsonDocument.Parse(diagRaw))
+            {
+                var res = doc.RootElement.GetProperty("result");
+                Assert.That(res.GetProperty("targetSections").GetProperty("paragon").GetString(), Does.Contain("起始面板"));
+                Assert.That(res.GetProperty("textReport").GetString(), Is.Not.Empty);
+            }
+
+            string saveRaw = await dispatcher.DispatchJsonAsync(JsonSerializer.Serialize(new
+            {
+                id = 2,
+                method = "advisor.saveManualSections",
+                @params = new { skills = "暴风雪 5/5", paragon = "实机1盘已点满" }
+            }));
+            using (var doc = JsonDocument.Parse(saveRaw))
+            {
+                var sec = doc.RootElement.GetProperty("result").GetProperty("manualSections");
+                Assert.That(sec.GetProperty("skills").GetString(), Is.EqualTo("暴风雪 5/5"));
+                Assert.That(sec.GetProperty("paragon").GetString(), Is.EqualTo("实机1盘已点满"));
+            }
+
+            string promptRaw = await dispatcher.DispatchJsonAsync(JsonSerializer.Serialize(new
+            {
+                id = 3,
+                method = "advisor.generatePrompt",
+                @params = new { presetName = preset.Name, detail = "Comparison", focus = "FullBuild", context = "请帮看头盔怎么洗" }
+            }));
+            using (var doc = JsonDocument.Parse(promptRaw))
+            {
+                string prompt = doc.RootElement.GetProperty("result").GetProperty("prompt").GetString() ?? string.Empty;
+                Assert.That(prompt, Does.Contain("请帮看头盔怎么洗"));
+                Assert.That(prompt, Does.Contain("实机1盘已点满"));
+            }
+
+            string copyRaw = await dispatcher.DispatchJsonAsync("""{"id":4,"method":"advisor.copyPrompt","params":{}}""");
+            using (var doc = JsonDocument.Parse(copyRaw))
+            {
+                Assert.That(doc.RootElement.GetProperty("result").GetProperty("copied").GetBoolean(), Is.True);
+                Assert.That(copiedText, Does.Contain("TestBuild - V1"));
+            }
+
+            string reportCopyRaw = await dispatcher.DispatchJsonAsync("""{"id":5,"method":"advisor.copyGapReport","params":{}}""");
+            using (var doc = JsonDocument.Parse(reportCopyRaw))
+            {
+                Assert.That(doc.RootElement.GetProperty("result").GetProperty("copied").GetBoolean(), Is.True);
+                Assert.That(copiedText, Is.Not.Empty);
+            }
+        }
+        finally
+        {
+            try { Directory.Delete(tempDir, true); } catch { }
+            RestoreConfigFiles(backup);
+        }
+    }
+}

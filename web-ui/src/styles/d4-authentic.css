@@ -1,0 +1,245 @@
+/* 暗黑破坏神4 原版纹理架构（完全离线打包至 /d4ui/，仅使用 tokens.css 语义变量） */
+
+.d4-tooltip-card {
+  position: relative;
+  z-index: 0;
+  border-style: solid;
+  border-width: 0;
+  border-image: url('/d4ui/tooltip-base.png') 76 fill / 38px stretch;
+  padding: 26px 22px 24px;
+  text-shadow: 0 1px 2px var(--color-surface-0);
+}
+
+.d4-tooltip-card::before,
+.d4-tooltip-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.d4-tooltip-card::before {
+  z-index: -1;
+}
+
+.d4-tooltip-card::after {
+  z-index: 2;
+  border-style: solid;
+  border-width: 0;
+  border-image: url('/d4ui/tooltip-frame.png') 124 / 62px / 12px round;
+}
+
+.d4-tooltip-card--mythic::before {
+  border-image: url('/d4ui/frame-mythic-v2.png') 128 fill / 64px stretch;
+}
+
+.d4-tooltip-card--unique::before {
+  border-image: url('/d4ui/frame-unique.png') 128 fill / 64px stretch;
+}
+
+.d4-tooltip-card--legendary::before {
+  border-image: url('/d4ui/frame-legendary.png') 128 fill / 64px stretch;
+}
+
+.d4-tooltip-card--rare::before {
+  border-image: url('/d4ui/frame-rare.png') 128 fill / 64px stretch;
+}
+
+.d4-tooltip-card--magic::before {
+  border-image: url('/d4ui/frame-magic.png') 128 fill / 64px stretch;
+}
+
+.d4-tooltip-card--common::before {
+  border-image: url('/d4ui/frame-common.png') 128 fill / 64px stretch;
+}
+
+/* 原版三棱菱形分割线 */
+.d4-ornate-divider {
+  position: relative;
+  height: 1px;
+  background-color: var(--color-edge-strong);
+  margin: 12px 0;
+}
+
+.d4-ornate-divider__center {
+  position: absolute;
+  left: 50%;
+  top: -4px;
+  width: 8px;
+  height: 8px;
+  border: 1px solid var(--color-edge-strong);
+  background-color: var(--color-surface-4);
+  transform: translateX(-50%) rotate(-45deg);
+}
+
+.d4-ornate-divider__left {
+  position: absolute;
+  left: calc(50% - 7px);
+  top: -4px;
+  width: 8px;
+  height: 8px;
+  border-top: 1px solid var(--color-edge-strong);
+  border-left: 1px solid var(--color-edge-strong);
+  transform: translateX(-50%) rotate(-45deg);
+}
+
+.d4-ornate-divider__right {
+  position: absolute;
+  left: calc(50% + 7px);
+  top: -4px;
+  width: 8px;
+  height: 8px;
+  border-top: 1px solid var(--color-edge-strong);
+  border-left: 1px solid var(--color-edge-strong);
+  transform: translateX(-50%) rotate(135deg);
+}
+
+/* 纸娃娃 7 品质雕花装备格 */
+.d4-slot-frame {
+  background-color: var(--color-surface-1);
+  background-image: url('/d4ui/item-frame-2.png');
+  background-size: 700% 100%;
+  background-repeat: no-repeat;
+}
+
+.d4-slot-frame--common {
+  background-position: 0% 0%;
+}
+
+.d4-slot-frame--magic {
+  background-position: 16.6667% 0%;
+}
+
+.d4-slot-frame--rare {
+  background-position: 33.3333% 0%;
+}
+
+.d4-slot-frame--legendary {
+  background-position: 50% 0%;
+}
+
+.d4-slot-frame--unique {
+  background-position: 66.6667% 0%;
+}
+
+.d4-slot-frame--mythic {
+  background-position: 100% 0%;
+}
+
+/* 官方凹槽环 & 太古 8 角星芒 */
+.d4-socket-ring {
+  background-image: url('/d4ui/socket.webp');
+  background-position: center;
+  background-size: contain;
+  background-repeat: no-repeat;
+}
+
+.d4-ga-star {
+  display: inline-block;
+  background-image: url('/d4ui/greater-affix-star.png');
+  background-position: center;
+  background-size: contain;
+  background-repeat: no-repeat;
+}
+
+/* 官方 11x2 词缀/威能/回火/精造图标雪碧图 */
+.d4-bullet {
+  display: inline-block;
+  flex-shrink: 0;
+  width: 1.2em;
+  height: 1.2em;
+  background-image: url('/d4ui/list-icons.png');
+  background-repeat: no-repeat;
+  background-size: 13.2em 2.4em;
+}
+
+.d4-bullet--diamond {
+  background-position: -1.2em 0;
+}
+
+.d4-bullet--greater {
+  background-position: -1.2em -1.2em;
+}
+
+.d4-bullet--greater-mw {
+  background-position: -10.8em 0;
+}
+
+.d4-bullet--masterwork {
+  background-position: -12em 0;
+}
+
+.d4-bullet--tempered {
+  background-position: -2.4em -1.2em;
+}
+
+.d4-bullet--legendary {
+  background-position: 0 -1.2em;
+}
+
+.d4-bullet--cube {
+  background-position: -10.8em -1.2em;
+}
+
+/* 巅峰星盘暗石底 */
+.d4-paragon-backdrop {
+  background-color: var(--color-surface-0);
+  background-image: url('/d4ui/paragon-view-bg.webp');
+  background-position: center;
+  background-size: cover;
+}
+
+/* S16 赫拉迪姆星盘祭坛底座 */
+.d4-horadric-altar {
+  background-image: url('/d4ui/horadric-frame.webp');
+  background-position: center;
+  background-size: contain;
+  background-repeat: no-repeat;
+}
+
+/* 双符文锁链连接纹理 */
+.d4-rune-chain {
+  background-image: url('/d4ui/socket-link.webp');
+  background-position: center top;
+  background-size: contain;
+  background-repeat: no-repeat;
+}
+
+/* 技能槽暗金雕花框 */
+.d4-skill-slot-frame {
+  border: 1px solid var(--color-edge-gold);
+  background-image: linear-gradient(180deg, var(--color-surface-2) 0%, var(--color-surface-0) 100%);
+  box-shadow: inset 0 0 0 1px var(--color-edge-subtle);
+}
+
+
+@media (max-height: 680px) {
+  .d4-item-card {
+    padding-block: 18px;
+  }
+
+  .d4-item-card .d4-ornate-divider {
+    margin-block: 7px;
+  }
+
+  .d4-item-card .d4-item-affixes > div {
+    padding-block: 0;
+  }
+
+  .d4-item-card .d4-item-sockets {
+    margin-top: 6px;
+    padding-top: 6px;
+  }
+
+  .d4-item-card .d4-item-sockets > div {
+    margin-block: 0;
+  }
+
+  .d4-item-card .d4-item-sockets > div > div:last-child {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 8px;
+    font-size: 13px;
+    line-height: 18px;
+  }
+}

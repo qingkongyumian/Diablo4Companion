@@ -2,8 +2,11 @@
 using D4Companion.Interfaces;
 using D4Companion.Services;
 using D4Companion.ViewModels;
+using D4Companion.Views;
+using D4Companion.WebBridge;
 using MahApps.Metro.Controls.Dialogs;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using NLog;
 using NLog.Extensions.Logging;
 using System;
@@ -70,6 +73,8 @@ namespace D4Companion
         /// </summary>
         public IServiceProvider Services { get; }
 
+        public AppStartupOptions StartupOptions { get; private set; } = new(false, "/", null);
+
         #endregion
 
         // Start of Event handlers region
@@ -92,9 +97,19 @@ namespace D4Companion
                 return;
             }
 
+            StartupOptions = AppStartupOptions.Parse(e.Args);
             base.OnStartup(e);
 
             SetupExceptionHandling();
+
+            _logger.Info("Starting D4Companion (UseWebUi={0}, StartRoute={1})", StartupOptions.UseWebUi, StartupOptions.StartRoute);
+
+            Window mainWindow = StartupOptions.UseWebUi
+                ? new WebShellWindow(Services, StartupOptions)
+                : new MainWindow();
+
+            MainWindow = mainWindow;
+            mainWindow.Show();
         }
 
         protected override void OnExit(ExitEventArgs e)
@@ -154,6 +169,7 @@ namespace D4Companion
             services.AddSingleton<ParagonGuideService>();
             services.AddSingleton<PitPaceTrackerService>();
             services.AddSingleton<RunewordCraftAnalyzer>();
+            services.AddSingleton<WebRpcDispatcher>();
 
             // ViewModels
             services.AddTransient<AffixViewModel>();

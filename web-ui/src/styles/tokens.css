@@ -1,0 +1,146 @@
+@import "tailwindcss";
+
+@theme {
+  /* 锁死 Tailwind 默认调色盘，防止工程师随手写出 bg-blue-500 / bg-neutral-900 */
+  --color-*: initial;
+
+  /* 1. 表面海拔阶梯 (Elevation Ladder: L0 极暗底 -> L4 浮卡) */
+  --color-surface-0: #0C0D12;        /* 窗口最底层黑曜石画布 */
+  --color-surface-1: #13151C;        /* 主工作区面板、侧边导航底色 */
+  --color-surface-2: #1A1D26;        /* 卡片、装备行、下拉底槽、胶囊底色 */
+  --color-surface-3: #232734;        /* 悬停态、选中抬升卡片、按钮默认面 */
+  --color-surface-4: #161822;        /* ToolTip 浮卡、右键菜单、模态框 */
+
+  /* 2. 边线与分隔线 */
+  --color-edge-subtle: #313544;      /* 默认面板与卡片 1px 冷锻铁细边 */
+  --color-edge-strong: #4A4D5E;      /* 输入框默认边、分割线 */
+  --color-edge-gold: #8C6D38;        /* 聚焦态、激活卡片暗金边 */
+  --color-edge-gold-bright: #E5BA63; /* 选中高亮、巅峰激活边框 */
+
+  /* 3. 文字层级 (严格确保正文对底面对比度 >= 4.5:1) */
+  --color-ink-primary: #F6F1E7;      /* 骨白：标题、主条目、数值 */
+  --color-ink-secondary: #C8C1B6;    /* 暖灰：词缀、正文说明 */
+  --color-ink-muted: #98938B;        /* 浅灰：部位标签、快捷键提示、次级信息 */
+  --color-ink-gold: #FFD25A;         /* 亮金：选中标题、激活徽标、重点数值 */
+  --color-ink-bronze: #CAA659;       /* 暗金：栏目小标题、装饰分隔符 */
+
+  /* 4. 交互强调色 (Crimson & Gold) */
+  --color-brand-crimson: #A8262A;    /* 主操作按钮底色（录制、同步、确认） */
+  --color-brand-crimson-hover: #C22F33;
+  --color-brand-gold-soft: #2D2315;  /* 选中项低饱和暗金底槽 */
+
+  /* 5. 状态语义色 */
+  --color-status-success: #5EC485;   /* 已成型、过滤已同步、已收集 */
+  --color-status-info: #62B5F6;      /* 回火冰蓝、洗词缀建议、触发说明 */
+  --color-status-warning: #E5A93B;   /* 缺失暗金、注意提示 */
+  --color-status-danger: #E06C65;    /* 缺口词缀、不可逆删除操作 */
+
+  /* 6. 暗黑4 官方品质色 */
+  --color-rarity-common: #F2ECE1;
+  --color-rarity-magic: #699DF2;
+  --color-rarity-rare: #F2D34F;
+  --color-rarity-legendary: #F8930A;
+  --color-rarity-unique: #D9B166;
+  --color-rarity-mythic: #B774F2;
+
+  /* 7. 精造 / 太古 / 附魔专属语义 */
+  --color-d4-greater: #FF5238;       /* 太古 4 角红星 */
+  --color-d4-tempered: #5DC4FF;      /* 回火冰蓝 */
+  --color-d4-crit-1: #5BC0F8;        /* 精造 1 阶 */
+  --color-d4-crit-2: #F5B841;        /* 精造 2 阶 */
+  --color-d4-crit-3: #FF6B4A;        /* 精造 3 阶 */
+  --color-d4-transfigured: #CDA1D8;  /* 赫拉迪姆变体威能 */
+
+  /* 8. 8 大职业识别色 */
+  --color-class-sorcerer: #5C9BE6;
+  --color-class-druid: #7FB356;
+  --color-class-barbarian: #D45542;
+  --color-class-rogue: #B070D6;
+  --color-class-necromancer: #6BB8C9;
+  --color-class-spiritborn: #4BC495;
+  --color-class-paladin: #E8C460;
+  --color-class-warlock: #D4558A;
+
+  /* 9. 字体与圆角基准 */
+  --font-sans: "Segoe UI", "Microsoft YaHei UI", "PingFang SC", sans-serif;
+  --font-display: "Georgia", "Noto Serif SC", "Microsoft YaHei UI", serif;
+  --font-mono: "Cascadia Code", "Consolas", monospace;
+
+  --radius-sm: 4px;                  /* 标签、胶囊、小按钮、装备帧 */
+  --radius-md: 6px;                  /* 卡片、输入框、浮卡 */
+  --radius-lg: 8px;                  /* 主工作区容器、抽屉 */
+  --radius-pill: 9999px;             /* 状态圆点、计数徽标 */
+}
+
+@layer base {
+  html,
+  body,
+  #app {
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    background-color: var(--color-surface-0);
+    color: var(--color-ink-primary);
+    font-family: var(--font-sans);
+    font-size: 13px;
+    line-height: 20px;
+    overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  * {
+    box-sizing: border-box;
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-edge-strong) var(--color-surface-1);
+  }
+
+  *::-webkit-scrollbar {
+    width: 7px;
+    height: 7px;
+  }
+
+  *::-webkit-scrollbar-track {
+    background: var(--color-surface-1);
+  }
+
+  *::-webkit-scrollbar-thumb {
+    background: var(--color-edge-subtle);
+    border-radius: 4px;
+    border: 1px solid var(--color-surface-1);
+  }
+
+  *::-webkit-scrollbar-thumb:hover {
+    background: var(--color-edge-strong);
+  }
+
+  ::selection {
+    background-color: var(--color-brand-gold-soft);
+    color: var(--color-ink-gold);
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.d4c-drag-region {
+  app-region: drag;
+  -webkit-app-region: drag;
+}
+
+.d4c-no-drag {
+  app-region: no-drag;
+  -webkit-app-region: no-drag;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

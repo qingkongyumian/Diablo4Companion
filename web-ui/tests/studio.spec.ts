@@ -1,0 +1,113 @@
+import { flushPromises, mount } from '@vue/test-utils';
+import { createPinia, setActivePinia } from 'pinia';
+import { TooltipProvider } from 'reka-ui';
+import { describe, expect, it } from 'vitest';
+import { createMemoryHistory, createRouter } from 'vue-router';
+import { useStudioStore } from '@/stores/studio';
+import BuildStudioView from '@/views/BuildStudio/BuildStudioView.vue';
+import GuideTab from '@/views/BuildStudio/GuideTab.vue';
+
+describe('BuildStudioView (Phase 1)', () => {
+  it('loads build context, renders overview & all 6 tabs, supports paragon jump and live drawer', async () => {
+    const pinia = createPinia();
+    setActivePinia(pinia);
+
+    const router = createRouter({
+      history: createMemoryHistory(),
+      routes: [{ path: '/', component: BuildStudioView }],
+    });
+    await router.push('/');
+    await router.isReady();
+
+    const wrapper = mount(
+      {
+        components: { TooltipProvider, BuildStudioView },
+        template: '<TooltipProvider><BuildStudioView /></TooltipProvider>',
+      },
+      {
+        global: {
+          plugins: [pinia, router],
+        },
+      },
+    );
+
+    await flushPromises();
+    const studio = useStudioStore();
+    expect(studio.context).not.toBeNull();
+    expect(wrapper.text()).toContain('目标 BD 配装纸娃娃');
+    expect(wrapper.text()).toContain('我的实机配装');
+    expect(wrapper.text()).toContain('S16 赫拉迪姆护身符星盘');
+    expect(wrapper.text()).toContain('符文之语连携');
+
+    // Jump to Paragon board
+    studio.jumpToParagonBoard('Paragon_Sorc_03');
+    await flushPromises();
+    expect(studio.activeTab).toBe('paragon');
+    expect(wrapper.text()).toContain('旋转 3 次');
+
+    // Toggle node check
+    studio.toggleParagonNodeChecked('Paragon_Sorc_03', 10, 10);
+    expect(studio.isParagonNodeChecked('Paragon_Sorc_03', 10, 10)).toBe(true);
+
+    // Switch through Skills, WarPlan, Guide, AffixChecklist
+    studio.activeTab = 'skills';
+    await flushPromises();
+    expect(wrapper.text()).toContain('主动技能动作条');
+
+    studio.activeTab = 'warplan';
+    await flushPromises();
+    expect(wrapper.text()).toContain('9 大玩法树');
+
+    studio.activeTab = 'guide';
+    await flushPromises();
+    expect(wrapper.text()).toContain('构筑核心机制与手法');
+
+    studio.activeTab = 'affixes';
+    await flushPromises();
+    expect(wrapper.text()).toContain('汹涌风暴威能');
+
+    studio.activeTab = 'compare';
+    await flushPromises();
+    expect(wrapper.text()).toContain('游戏内实机提取构筑');
+    expect(wrapper.text()).toContain('外站目标 BD 参考方案');
+    expect(wrapper.text()).toContain('发给 AI 构筑对比与提升路线诊断');
+
+    // Open Live Snapshot Drawer
+    studio.openSlotInDrawer('helm');
+    await flushPromises();
+    expect(studio.drawerOpen).toBe(true);
+    expect(document.body.textContent).toContain('实机装备对比与短板诊断');
+    expect(document.body.textContent).toContain('78%');
+  });
+
+  it('sanitizes unsafe HTML script tags in GuideTab while preserving skill mentions', () => {
+    const wrapper = mount(GuideTab, {
+      props: {
+        guide: {
+          sections: [
+            {
+              id: 'sec1',
+              title: '安全攻略测试',
+              scope: 'build',
+              htmlContent: '<p>核心技能 [暴风雪] 输出<script>window.__xss=1</script><img src=x onerror=alert(1) /></p>',
+            },
+          ],
+        },
+        skillLookup: {
+          暴风雪: {
+            name: '暴风雪',
+            rank: 5,
+            description: '召唤凛冽暴风雪',
+            category: '核心与掌控',
+          },
+        },
+      },
+    });
+
+    const html = wrapper.html();
+    expect(html).not.toContain('<script');
+    expect(html).not.toContain('onerror');
+    expect(html).toContain('d4c-skill-mention');
+    expect(wrapper.text()).toContain('[暴风雪]');
+  });
+});

@@ -184,6 +184,28 @@ namespace D4Companion.Services
             lock (_sync) return BuildSummaryLocked();
         }
 
+        public IReadOnlyList<double> GetRecentCpuSamples(int maxCount = 60)
+        {
+            if (maxCount <= 0) return Array.Empty<double>();
+            lock (_sync)
+            {
+                if (_cpuSamples.Count == 0) return Array.Empty<double>();
+                int skip = Math.Max(0, _cpuSamples.Count - maxCount);
+                return _cpuSamples.Skip(skip).ToArray();
+            }
+        }
+
+        public IReadOnlyList<int> GetRecentOcrLatencies(int maxCount = 60)
+        {
+            if (maxCount <= 0) return Array.Empty<int>();
+            lock (_sync)
+            {
+                if (_ocrLatenciesMs.Count == 0) return Array.Empty<int>();
+                int skip = Math.Max(0, _ocrLatenciesMs.Count - maxCount);
+                return _ocrLatenciesMs.Skip(skip).ToArray();
+            }
+        }
+
         private PerformanceSummary BuildSummaryLocked()
         {
             double avgCpu = _cpuSamples.Count > 0 ? Math.Round(_cpuSamples.Average(), 2) : 0;

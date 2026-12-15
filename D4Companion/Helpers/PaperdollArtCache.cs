@@ -1,5 +1,6 @@
 using D4Companion.Entities;
 using System;
+using System.Collections.Concurrent;
 using System.IO;
 using System.Linq;
 using System.Net.Http;
@@ -17,6 +18,7 @@ public sealed record ClassVisualInfo(string D2CoreKey, string ShortCode, string 
 public static class PaperdollArtCache
 {
     private static readonly HttpClient Http = CreateHttpClient();
+    private static readonly ConcurrentDictionary<string, byte> InFlightPortraits = new(StringComparer.OrdinalIgnoreCase);
 
     private static readonly (string[] Tokens, ClassVisualInfo Info)[] ClassMap =
     [
@@ -75,6 +77,41 @@ public static class PaperdollArtCache
 
     public static string GetCachePath(string d2CoreKey) =>
         Path.Combine(AppContext.BaseDirectory, "Config", "Cache", "Paperdoll", $"{d2CoreKey}.png");
+
+    public static string ResolveWebPortraitUrl(string d2CoreKey)
+    {
+        if (string.IsNullOrWhiteSpace(d2CoreKey))
+            return string.Empty;
+
+        try
+        {
+            var file = new FileInfo(GetCachePath(d2CoreKey));
+            if (file.Exists && file.Length > 1024)
+                return $"https://assets.d4c.local/Paperdoll/{Uri.EscapeDataString(d2CoreKey)}.png";
+        }
+        catch
+        {
+            return string.Empty;
+        }
+
+        string remoteUrl = $"https://cloudstorage.d2core.com/data_img/d4/ui/gear-frame/{Uri.EscapeDataString(d2CoreKey)}.png?imageView2/2/w/640/q/80";
+        if (InFlightPortraits.TryAdd(d2CoreKey, 1))
+        {
+            _ = Task.Run(async () =>
+            {
+                try
+                {
+                    await LoadAsync(d2CoreKey, CancellationToken.None).ConfigureAwait(false);
+                }
+                finally
+                {
+                    InFlightPortraits.TryRemove(d2CoreKey, out _);
+                }
+            });
+        }
+
+        return remoteUrl;
+    }
 
     public static BitmapImage? TryLoadCached(string d2CoreKey)
     {

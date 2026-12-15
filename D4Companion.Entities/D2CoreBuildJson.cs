@@ -66,6 +66,12 @@ namespace D4Companion.Entities
         [JsonPropertyName("equipSkills"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
         public System.Text.Json.JsonElement EquipSkills { get; set; }
 
+        [JsonPropertyName("expertise"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+        public System.Text.Json.JsonElement Expertise { get; set; }
+
+        [JsonPropertyName("mercenary"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+        public System.Text.Json.JsonElement Mercenary { get; set; }
+
         [JsonPropertyName("skill"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
         public System.Text.Json.JsonElement Skill { get; set; }
 
@@ -135,14 +141,35 @@ namespace D4Companion.Entities
         [JsonPropertyName("itemPower")]
         public int ItemPower { get; set; }
 
+        [JsonPropertyName("quality")]
+        public int Quality { get; set; } = 0;
+
         [JsonPropertyName("transfiguredAspectName")]
         public string TransfiguredAspectName { get; set; } = string.Empty;
+
+        [JsonPropertyName("transfiguredAspect")]
+        public string TransfiguredAspect { get; set; } = string.Empty;
+
+        [JsonPropertyName("transfiguredAspectType")]
+        public string TransfiguredAspectType { get; set; } = string.Empty;
+
+        [JsonPropertyName("horadric")]
+        public D2CoreBuildVariantGearHoradricJson? Horadric { get; set; }
 
         /// <summary>
         /// Quality type of the gear (i.e., "rare", "legendary", "uniqueItem").
         /// </summary>
         [JsonPropertyName("type")]
         public string Type { get; set; } = string.Empty;
+    }
+
+    public class D2CoreBuildVariantGearHoradricJson
+    {
+        [JsonPropertyName("key")]
+        public string Key { get; set; } = string.Empty;
+
+        [JsonPropertyName("rolls")]
+        public List<double> Rolls { get; set; } = [];
     }
 
     public class D2CoreBuildVariantGearModJson
@@ -181,15 +208,24 @@ namespace D4Companion.Entities
         public List<string> Data { get; set; } = [];
 
         [JsonPropertyName("glyph")]
-        public Dictionary<string, string> Glyph { get; set; } = [];
+        public Dictionary<string, string>? Glyph { get; set; }
 
         [JsonPropertyName("glyphRank")]
-        public Dictionary<string, int> GlyphRank { get; set; } = [];
+        public Dictionary<string, int>? GlyphRank { get; set; }
 
         [JsonPropertyName("index")]
         public int Index { get; set; } = 0;
 
         [JsonPropertyName("rotate")]
         public int Rotate { get; set; } = 0;
+
+        [JsonPropertyName("x")]
+        public int X { get; set; } = 0;
+
+        [JsonPropertyName("y")]
+        public int Y { get; set; } = 0;
+
+        [JsonPropertyName("deleted")]
+        public bool Deleted { get; set; } = false;
     }
 }

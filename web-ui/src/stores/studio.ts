@@ -1,0 +1,354 @@
+import { defineStore } from 'pinia';
+import { computed, ref } from 'vue';
+import { advisorApi, buildsApi, presetsApi, snapshotApi } from '@/api/endpoints';
+import type {
+  AdvisorStateDto,
+  PresetSummary,
+  SnapshotDiagnosticsPayload,
+  StudioContextDto,
+} from '@/api/types';
+
+export type StudioTabKey =
+  | 'overview'
+  | 'skills'
+  | 'paragon'
+  | 'warplan'
+  | 'guide'
+  | 'affixes'
+  | 'compare';
+
+export const useStudioStore = defineStore('studio', () => {
+  const presets = ref<PresetSummary[]>([]);
+  const activePresetName = ref('');
+  const context = ref<StudioContextDto | null>(null);
+  const diagnostics = ref<SnapshotDiagnosticsPayload | null>(null);
+  const advisorState = ref<AdvisorStateDto | null>(null);
+  const activeTab = ref<StudioTabKey>('overview');
+  const drawerOpen = ref(false);
+  const selectedSlotKey = ref<string | null>(null);
+  const focusedParagonBoardKey = ref<string>('');
+  const checkedParagonNodes = ref<Record<string, boolean>>({});
+  const loading = ref(false);
+  const switchingVariant = ref(false);
+  const error = ref<string | null>(null);
+
+  let unbindSlot: (() => void) | null = null;
+  let unbindCapture: (() => void) | null = null;
+  let unbindBuildsLoaded: (() => void) | null = null;
+  let unbindAdvisorScan: (() => void) | null = null;
+  let realtimeReady = false;
+
+  const isCapturing = computed(() => diagnostics.value?.isCapturing ?? false);
+  const activePresetSummary = computed(
+    () => presets.value.find((p) => p.name === activePresetName.value) ?? null,
+  );
+
+  function paragonStorageKey(): string {
+    const bid = context.value?.buildId || 'default';
+    const vname = context.value?.variantName || 'default';
+    return `d4c:paragon:${bid}:${vname}`;
+  }
+
+  function loadCheckedParagonFromStorage() {
+    if (typeof window === 'undefined') return;
+    try {
+      const raw = window.localStorage.getItem(paragonStorageKey());
+      checkedParagonNodes.value = raw ? (JSON.parse(raw) as Record<string, boolean>) : {};
+    } catch {
+      checkedParagonNodes.value = {};
+    }
+  }
+
+  function persistCheckedParagon() {
+    if (typeof window === 'undefined') return;
+    try {
+      window.localStorage.setItem(paragonStorageKey(), JSON.stringify(checkedParagonNodes.value));
+    } catch {
+      // Ignore quota errors
+    }
+  }
+
+  function paragonNodeKey(boardKey: string, row: number, col: number): string {
+    return `${boardKey}:${row}:${col}`;
+  }
+
+  function isParagonNodeChecked(boardKey: string, row: number, col: number): boolean {
+    return Boolean(checkedParagonNodes.value[paragonNodeKey(boardKey, row, col)]);
+  }
+
+  function toggleParagonNodeChecked(boardKey: string, row: number, col: number): void {
+    const key = paragonNodeKey(boardKey, row, col);
+    const next = { ...checkedParagonNodes.value };
+    if (next[key]) {
+      delete next[key];
+    } else {
+      next[key] = true;
+    }
+    checkedParagonNodes.value = next;
+    persistCheckedParagon();
+  }
+
+  async function refreshPresets() {
+    const res = await presetsApi.list();
+    presets.value = res.presets;
+    activePresetName.value = res.activePresetName;
+  }
+
+  async function loadContext(presetName?: string, variantName?: string) {
+    loading.value = true;
+    error.value = null;
+    try {
+      const ctx = await buildsApi.getStudioContext({ presetName, variantName });
+      context.value = ctx;
+      if (!focusedParagonBoardKey.value || !ctx.paragon.boards.some((b) => b.boardKey === focusedParagonBoardKey.value)) {
+        focusedParagonBoardKey.value = ctx.paragon.boards[0]?.boardKey ?? '';
+      }
+      if (!selectedSlotKey.value || !ctx.slots.some((s) => s.slotKey === selectedSlotKey.value)) {
+        selectedSlotKey.value = ctx.slots[0]?.slotKey ?? null;
+      }
+      loadCheckedParagonFromStorage();
+    } catch (err) {
+      error.value = err instanceof Error ? err.message : String(err);
+    } finally {
+      loading.value = false;
+    }
+  }
+
+  async function loadDiagnostics() {
+    try {
+      const targetPreset = context.value?.presetName || activePresetName.value || undefined;
+      diagnostics.value = await snapshotApi.getDiagnostics(targetPreset);
+    } catch (err) {
+      error.value = err instanceof Error ? err.message : String(err);
+    }
+  }
+
+  async function loadAdvisorState() {
+    try {
+      advisorState.value = await advisorApi.getState();
+    } catch {
+      // Non-fatal in diagnostics-only test contexts
+    }
+  }
+
+  async function saveManualSections(sections: {
+    charms?: string;
+    skills?: string;
+    paragon?: string;
+    warPlans?: string;
+  }) {
+    advisorState.value = await advisorApi.saveManualSections(sections);
+    await loadDiagnostics();
+  }
+
+  async function startPageScan() {
+    advisorState.value = await advisorApi.startPageScan();
+  }
+
+  async function stopPageScan() {
+    advisorState.value = await advisorApi.stopPageScan();
+  }
+
+  async function confirmPageDraft(pageIndex: number, text?: string) {
+    advisorState.value = await advisorApi.confirmPageDraft(pageIndex, text);
+    await loadDiagnostics();
+  }
+
+  async function initialize() {
+    loading.value = true;
+    error.value = null;
+    try {
+      await refreshPresets();
+      await loadContext(activePresetName.value || undefined);
+      await Promise.all([loadDiagnostics(), loadAdvisorState()]);
+    } finally {
+      loading.value = false;
+    }
+  }
+
+  async function activatePreset(name: string) {
+    switchingVariant.value = true;
+    try {
+      const res = await presetsApi.activate(name);
+      activePresetName.value = res.activePresetName;
+      await refreshPresets();
+      await loadContext(res.activePresetName);
+      await loadDiagnostics();
+    } finally {
+      switchingVariant.value = false;
+    }
+  }
+
+  async function switchVariant(variantName: string, syncFilter = true) {
+    switchingVariant.value = true;
+    try {
+      const ctx = await buildsApi.switchVariant({
+        buildId: context.value?.buildId,
+        presetName: context.value?.presetName,
+        variantName,
+        syncFilter,
+      });
+      context.value = ctx;
+      focusedParagonBoardKey.value = ctx.paragon.boards[0]?.boardKey ?? '';
+      loadCheckedParagonFromStorage();
+      await refreshPresets();
+      await loadDiagnostics();
+    } finally {
+      switchingVariant.value = false;
+    }
+  }
+
+  async function toggleCapture() {
+    const res = await snapshotApi.toggleCapture();
+    if (diagnostics.value) {
+      diagnostics.value = { ...diagnostics.value, isCapturing: res.isCapturing };
+    }
+  }
+
+  async function createProfile(name: string) {
+    diagnostics.value = await snapshotApi.createProfile(name, context.value?.presetName);
+    await loadContext(context.value?.presetName, context.value?.variantName);
+  }
+
+  async function switchProfile(name: string) {
+    diagnostics.value = await snapshotApi.switchProfile(name, context.value?.presetName);
+    await loadContext(context.value?.presetName, context.value?.variantName);
+  }
+
+  async function deleteProfile(name: string) {
+    const res = await snapshotApi.deleteProfile(name, context.value?.presetName);
+    diagnostics.value = res.diagnostics;
+    await loadContext(context.value?.presetName, context.value?.variantName);
+  }
+
+  async function toggleSlotLock(slotKey: string) {
+    diagnostics.value = await snapshotApi.toggleLock(slotKey, context.value?.presetName);
+    await loadContext(context.value?.presetName, context.value?.variantName);
+  }
+
+  async function updateAffixValue(slotKey: string, affixIndex: number, newValue: number) {
+    diagnostics.value = await snapshotApi.updateAffixValue(
+      slotKey,
+      affixIndex,
+      newValue,
+      context.value?.presetName,
+    );
+    await loadContext(context.value?.presetName, context.value?.variantName);
+  }
+
+  async function swapRings() {
+    diagnostics.value = await snapshotApi.swapRings(context.value?.presetName);
+    await loadContext(context.value?.presetName, context.value?.variantName);
+  }
+
+  async function removeSlot(slotKey: string) {
+    diagnostics.value = await snapshotApi.removeSlot(slotKey, context.value?.presetName);
+    await loadContext(context.value?.presetName, context.value?.variantName);
+  }
+
+  async function clearSnapshot() {
+    diagnostics.value = await snapshotApi.clear(context.value?.presetName);
+    await loadContext(context.value?.presetName, context.value?.variantName);
+  }
+
+  async function saveWarPlanProgress(treeKey: string, history: number[]) {
+    await buildsApi.saveWarPlanProgress(treeKey, history);
+    if (context.value) {
+      const trees = context.value.warPlan.trees.map((t) =>
+        t.key === treeKey ? { ...t, userHistory: [...history] } : t,
+      );
+      context.value = {
+        ...context.value,
+        warPlan: { ...context.value.warPlan, trees },
+      };
+    }
+  }
+
+  function jumpToParagonBoard(boardKey: string) {
+    focusedParagonBoardKey.value = boardKey;
+    activeTab.value = 'paragon';
+  }
+
+  function openSlotInDrawer(slotKey: string) {
+    selectedSlotKey.value = slotKey;
+    drawerOpen.value = true;
+  }
+
+  function initRealtimeListeners() {
+    if (realtimeReady) return;
+    realtimeReady = true;
+    unbindSlot = snapshotApi.onSlotUpdated(() => {
+      void loadDiagnostics();
+      void loadContext(context.value?.presetName, context.value?.variantName);
+    });
+    unbindCapture = snapshotApi.onCaptureStateChanged((ev) => {
+      if (diagnostics.value) {
+        diagnostics.value = { ...diagnostics.value, isCapturing: ev.isCapturing };
+      }
+    });
+    unbindBuildsLoaded = buildsApi.onBuildsLoaded(() => {
+      void loadContext(context.value?.presetName, context.value?.variantName);
+    });
+    unbindAdvisorScan = advisorApi.onScanUpdated((state) => {
+      advisorState.value = state;
+    });
+  }
+
+  function disposeRealtimeListeners() {
+    unbindSlot?.();
+    unbindCapture?.();
+    unbindBuildsLoaded?.();
+    unbindAdvisorScan?.();
+    unbindSlot = null;
+    unbindCapture = null;
+    unbindBuildsLoaded = null;
+    unbindAdvisorScan = null;
+    realtimeReady = false;
+  }
+
+  return {
+    presets,
+    activePresetName,
+    activePresetSummary,
+    context,
+    diagnostics,
+    advisorState,
+    activeTab,
+    drawerOpen,
+    selectedSlotKey,
+    focusedParagonBoardKey,
+    checkedParagonNodes,
+    isCapturing,
+    loading,
+    switchingVariant,
+    error,
+    paragonNodeKey,
+    isParagonNodeChecked,
+    toggleParagonNodeChecked,
+    initialize,
+    refreshPresets,
+    loadContext,
+    loadDiagnostics,
+    loadAdvisorState,
+    saveManualSections,
+    startPageScan,
+    stopPageScan,
+    confirmPageDraft,
+    activatePreset,
+    switchVariant,
+    toggleCapture,
+    createProfile,
+    switchProfile,
+    deleteProfile,
+    toggleSlotLock,
+    updateAffixValue,
+    swapRings,
+    removeSlot,
+    clearSnapshot,
+    saveWarPlanProgress,
+    jumpToParagonBoard,
+    openSlotInDrawer,
+    initRealtimeListeners,
+    disposeRealtimeListeners,
+  };
+});

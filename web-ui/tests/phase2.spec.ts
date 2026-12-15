@@ -1,0 +1,124 @@
+import { flushPromises, mount } from '@vue/test-utils';
+import { createPinia, setActivePinia } from 'pinia';
+import { TooltipProvider } from 'reka-ui';
+import { describe, expect, it } from 'vitest';
+import { createMemoryHistory, createRouter } from 'vue-router';
+import { useAffixesStore } from '@/stores/affixes';
+import { useHubStore } from '@/stores/hub';
+import AffixWorkbenchView from '@/views/AffixWorkbench/AffixWorkbenchView.vue';
+import BuildsHubView from '@/views/BuildsHub/BuildsHubView.vue';
+
+function createTestRouter() {
+  return createRouter({
+    history: createMemoryHistory(),
+    routes: [
+      { path: '/', component: { template: '<div />' } },
+      { path: '/hub', component: BuildsHubView },
+      { path: '/affixes', component: AffixWorkbenchView },
+    ],
+  });
+}
+
+describe('Phase 2: BuildsHub & AffixWorkbench', () => {
+  it('BuildsHub renders presets, curated builds, supports share code import and URL detection', async () => {
+    const pinia = createPinia();
+    setActivePinia(pinia);
+    const router = createTestRouter();
+    await router.push('/hub');
+    await router.isReady();
+
+    const wrapper = mount(
+      {
+        components: { TooltipProvider, BuildsHubView },
+        template: '<TooltipProvider><BuildsHubView /></TooltipProvider>',
+      },
+      {
+        global: {
+          plugins: [pinia, router],
+        },
+      },
+    );
+
+    await flushPromises();
+    const hub = useHubStore();
+    expect(hub.presets.length).toBeGreaterThan(0);
+    expect(wrapper.text()).toContain('BD 大厅');
+    expect(wrapper.text()).toContain('我的方案库');
+
+    // Search presets
+    hub.presetQuery = '暴风雪';
+    await flushPromises();
+    expect(hub.filteredPresets.length).toBeGreaterThan(0);
+    hub.presetQuery = '';
+
+    // Import D4C1 share code directly via store action & verify preset appears
+    const importedName = await hub.importShareCode('D4C1:eyJuIjoiU2hhcmVkIn0', '分享码单元测试BD');
+    await flushPromises();
+    expect(importedName).toBe('分享码单元测试BD');
+    expect(wrapper.text()).toContain('分享码单元测试BD');
+
+    // Switch to curated builds section & verify filter
+    hub.section = 'curated';
+    await flushPromises();
+    expect(wrapper.text()).toContain('闪电矛 · 极速清图');
+
+    // Switch to URL import section & detect D2Core link
+    hub.section = 'import';
+    await hub.detectUrl('https://www.d2core.com/d4/planner?bd=25I3');
+    await flushPromises();
+    expect(hub.detectedUrl?.detected).toBe(true);
+    expect(hub.detectedUrl?.source).toBe('D2Core');
+    expect(wrapper.text()).toContain('暗黑核 (D2Core) · ID 25I3');
+  });
+
+  it('AffixWorkbench uses virtual scrolling over 1,000+ affixes, toggles slot rules and queries enchant pool', async () => {
+    const pinia = createPinia();
+    setActivePinia(pinia);
+    const router = createTestRouter();
+    await router.push('/affixes');
+    await router.isReady();
+
+    const wrapper = mount(
+      {
+        components: { TooltipProvider, AffixWorkbenchView },
+        template: '<TooltipProvider><AffixWorkbenchView /></TooltipProvider>',
+      },
+      {
+        global: {
+          plugins: [pinia, router],
+        },
+      },
+    );
+
+    await flushPromises();
+    const store = useAffixesStore();
+    expect(store.catalog?.affixes.length).toBeGreaterThanOrEqual(1000);
+
+    // Virtualizer should render only a small visible slice (< 60 rows) even though 1,050 items exist
+    const renderedRows = wrapper.findAll('[data-index]');
+    expect(renderedRows.length).toBeGreaterThan(0);
+    expect(renderedRows.length).toBeLessThan(60);
+
+    // Search narrows items instantly
+    store.searchQuery = '冷却时间缩短';
+    await flushPromises();
+    expect(store.filteredAffixes.length).toBeGreaterThan(0);
+    expect(store.filteredAffixes.length).toBeLessThan(50);
+
+    // Toggle helm slot on Cooldown_Reduction via UI button click
+    const helmBtn = wrapper.find('[data-index="0"] button[data-slot="helm"]');
+    expect(helmBtn.exists()).toBe(true);
+    const hadHelmBefore = (store.affixRuleMap.get('Cooldown_Reduction') ?? []).some((r) => r.type === 'helm');
+    await helmBtn.trigger('click');
+    await flushPromises();
+    const hasHelmAfter = (store.affixRuleMap.get('Cooldown_Reduction') ?? []).some((r) => r.type === 'helm');
+    expect(hasHelmAfter).toBe(!hadHelmBefore);
+
+    // Open Enchant Pool drawer and verify probability + groups render
+    await store.openEnchantPool('ring');
+    await flushPromises();
+    expect(store.enchantPoolOpen).toBe(true);
+    expect(document.body.textContent).toContain('秘术师附魔 / 回火词缀池');
+    expect(document.body.textContent).toContain('单次洗出估值');
+  });
+});

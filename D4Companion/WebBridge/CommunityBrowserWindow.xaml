@@ -1,0 +1,88 @@
+<Window
+    x:Class="D4Companion.WebBridge.CommunityBrowserWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:wv2="clr-namespace:Microsoft.Web.WebView2.Wpf;assembly=Microsoft.Web.WebView2.Wpf"
+    Title="外站构筑抓取浏览器 · Diablo IV Companion"
+    Icon="pack://application:,,,/Images/app.ico"
+    Width="1180"
+    Height="760"
+    MinWidth="840"
+    MinHeight="560"
+    Background="#0B0B0E"
+    Foreground="#F2ECE1"
+    WindowStartupLocation="CenterOwner">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="44" />
+            <RowDefinition Height="42" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- Row 0: Portal quick buttons + address bar -->
+        <Border
+            Grid.Row="0"
+            Background="#121216"
+            BorderBrush="#27262E"
+            BorderThickness="0,0,0,1"
+            Padding="10,6">
+            <DockPanel LastChildFill="True">
+                <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Margin="0,0,8,0">
+                    <Button x:Name="BackBtn" Content="←" Width="28" Height="28" Margin="0,0,4,0" Background="#18181D" Foreground="#F2ECE1" BorderBrush="#27262E" Click="BackClick" />
+                    <Button x:Name="ForwardBtn" Content="→" Width="28" Height="28" Margin="0,0,4,0" Background="#18181D" Foreground="#F2ECE1" BorderBrush="#27262E" Click="ForwardClick" />
+                    <Button Content="↻" Width="28" Height="28" Margin="0,0,8,0" Background="#18181D" Foreground="#F2ECE1" BorderBrush="#27262E" Click="ReloadClick" />
+                    <Button Content="暗黑核" Height="28" Padding="8,0" Margin="0,0,4,0" Background="#18181D" Foreground="#FFCC4D" BorderBrush="#27262E" Tag="D2Core" Click="PortalClick" />
+                    <Button Content="D4Builds" Height="28" Padding="8,0" Margin="0,0,4,0" Background="#18181D" Foreground="#F2ECE1" BorderBrush="#27262E" Tag="D4Builds" Click="PortalClick" />
+                    <Button Content="Maxroll" Height="28" Padding="8,0" Margin="0,0,4,0" Background="#18181D" Foreground="#F2ECE1" BorderBrush="#27262E" Tag="Maxroll" Click="PortalClick" />
+                    <Button Content="Mobalytics" Height="28" Padding="8,0" Margin="0,0,4,0" Background="#18181D" Foreground="#F2ECE1" BorderBrush="#27262E" Tag="Mobalytics" Click="PortalClick" />
+                    <Button Content="Infinity" Height="28" Padding="8,0" Margin="0,0,8,0" Background="#18181D" Foreground="#F2ECE1" BorderBrush="#27262E" Tag="InfinityBuilds" Click="PortalClick" />
+                </StackPanel>
+
+                <TextBox
+                    x:Name="AddressBox"
+                    Height="28"
+                    Padding="8,4"
+                    VerticalContentAlignment="Center"
+                    Background="#18181D"
+                    Foreground="#F2ECE1"
+                    CaretBrush="#FFCC4D"
+                    BorderBrush="#34323D"
+                    BorderThickness="1"
+                    KeyDown="AddressBoxKeyDown" />
+            </DockPanel>
+        </Border>
+
+        <!-- Row 1: Detection & Import banner -->
+        <Border
+            Grid.Row="1"
+            x:Name="DetectBanner"
+            Background="#18181D"
+            BorderBrush="#27262E"
+            BorderThickness="0,0,0,1"
+            Padding="12,6">
+            <DockPanel LastChildFill="True">
+                <Button
+                    x:Name="ImportBtn"
+                    DockPanel.Dock="Right"
+                    Content="一键抓取到构筑库"
+                    Height="28"
+                    Padding="12,0"
+                    Background="#9E2A2B"
+                    Foreground="#F2ECE1"
+                    BorderBrush="#D9B166"
+                    IsEnabled="False"
+                    Click="ImportDetectedClick" />
+                <TextBlock
+                    x:Name="StatusText"
+                    VerticalAlignment="Center"
+                    Foreground="#B8B1A6"
+                    FontSize="12"
+                    TextTrimming="CharacterEllipsis"
+                    Text="打开任意具体配装详情页后，系统将自动识别 BD ID 并高亮「一键抓取到构筑库」。" />
+            </DockPanel>
+        </Border>
+
+        <!-- Row 2: WebView2 -->
+        <wv2:WebView2 x:Name="BrowserView" Grid.Row="2" DefaultBackgroundColor="#FF0B0B0E" />
+    </Grid>
+</Window>
