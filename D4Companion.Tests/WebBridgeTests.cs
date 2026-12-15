@@ -18,6 +18,15 @@ public class WebBridgeTests
     public void ItemRollBonusesAreAdditive(int quality, bool greater, int tier, double expected) =>
         Assert.That(D2CoreCatalogCache.AffixMultiplier(quality, greater, tier), Is.EqualTo(expected));
 
+    [TestCase(false, "8.3")]
+    [TestCase(true, "8.2")]
+    public void ModifiedRollNormalizesOnlyTheItemValue(bool range, string expected) =>
+        Assert.That(D2CoreCatalogCache.FormatRollNumber(0.03 * 2.75, true, range, false, true, true), Is.EqualTo(expected));
+
+    [Test]
+    public void IntegerRollFloorsBeforeUnitConversion() =>
+        Assert.That(D2CoreCatalogCache.FormatRollNumber(15.75, false, false, true, true, false), Is.EqualTo("1500"));
+
     [Test]
     public void MythicConversionOnlyChangesUniqueRandomRolls()
     {

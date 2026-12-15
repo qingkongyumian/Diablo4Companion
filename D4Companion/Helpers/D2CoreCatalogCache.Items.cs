@@ -50,6 +50,29 @@ public static partial class D2CoreCatalogCache
     internal static double AffixMultiplier(double quality, bool greater, int tier) =>
         1 + Math.Max(0, quality) / 100 + (greater ? 0.25 : 0) + Math.Clamp(tier, 0, 3) * 0.5;
 
+    private static string ToFixed(double value, int digits)
+    {
+        // JS rounds ties away from zero. A binary float is exactly halfway
+        // between decimal steps only when value * 2^(digits+1) is an odd integer.
+        if (double.IsOddInteger(Math.ScaleB(value, digits + 1)))
+            value = Math.Round(value, digits, MidpointRounding.AwayFromZero);
+        return value.ToString($"F{digits}", CultureInfo.InvariantCulture);
+    }
+
+    internal static string FormatRollNumber(double raw, bool modified, bool range, bool floor, bool percent, bool decimals)
+    {
+        // D2Core normalizes only the modified item value before applying display units.
+        if (modified && !range)
+            raw = double.Parse(ToFixed(raw, 5), CultureInfo.InvariantCulture);
+        if (floor) raw = Math.Floor(raw);
+        if (percent) raw *= 100;
+        if (!decimals)
+            return Math.Round(raw, MidpointRounding.AwayFromZero).ToString("0", CultureInfo.InvariantCulture);
+
+        string text = ToFixed(raw, 1);
+        return !range && text.EndsWith(".0", StringComparison.Ordinal) ? text[..^2] : text;
+    }
+
     internal static (string Value, string Range) FormatRoll(string key, int power, double value,
         double multiplier, bool percent, bool useMaximum, bool twoHanded)
     {
@@ -63,10 +86,7 @@ public static partial class D2CoreCatalogCache
             if (band?.ScaleFirst == true && multiplier != 1) raw = Math.Floor(raw * multiplier + 0.5);
             if (band?.IgnoreModifiers != true) raw *= multiplier;
             if (band?.Skill == true) raw = Math.Floor(raw + 0.5);
-            if (percent) raw *= 100;
-            if (band?.Floor == true) raw = Math.Floor(raw + 1e-8);
-            return Math.Round(raw, decimals ? 1 : 0, MidpointRounding.AwayFromZero)
-                .ToString(decimals ? (range ? "0.0" : "0.#") : "0", CultureInfo.InvariantCulture);
+            return FormatRollNumber(raw, multiplier != 1, range, band?.Floor == true, percent, decimals);
         }
         string number = Format(useMaximum && band != null ? band.Max * factor : value, false);
         if (band == null || band.Min >= band.Max) return (number, "");
