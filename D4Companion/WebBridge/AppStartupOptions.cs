@@ -40,10 +40,19 @@ namespace D4Companion.WebBridge
             }
 
             string? envWebUi = getEnv("D4C_WEB_UI");
-            bool envEnabled = string.Equals(envWebUi, "1", StringComparison.OrdinalIgnoreCase)
-                || string.Equals(envWebUi, "true", StringComparison.OrdinalIgnoreCase);
+            bool? envEnabled = null;
+            if (string.Equals(envWebUi, "1", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(envWebUi, "true", StringComparison.OrdinalIgnoreCase))
+            {
+                envEnabled = true;
+            }
+            else if (string.Equals(envWebUi, "0", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(envWebUi, "false", StringComparison.OrdinalIgnoreCase))
+            {
+                envEnabled = false;
+            }
 
-            bool useWebUi = cliUseWebUi ?? envEnabled;
+            bool useWebUi = cliUseWebUi ?? envEnabled ?? true;
 
             string rawRoute = cliRoute
                 ?? getEnv("D4C_WEB_START_ROUTE")

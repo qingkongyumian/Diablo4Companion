@@ -4,12 +4,16 @@ import { useRouter } from 'vue-router';
 import {
   Activity,
   BookOpen,
+  Camera,
   Coins,
   Compass,
+  Eye,
   Filter,
   GitCompare,
+  Layers,
   Palette,
   Settings,
+  SlidersHorizontal,
   Sparkles,
   Swords,
   Users,
@@ -25,11 +29,13 @@ import {
 import { AppBadge, AppSearchInput } from '@/components/ui';
 import { useToast } from '@/composables/useToast';
 import { useAffixesStore } from '@/stores/affixes';
+import { useAppStore } from '@/stores/app';
 import { useStudioStore } from '@/stores/studio';
 import { useToolsStore } from '@/stores/tools';
 
 const router = useRouter();
 const toast = useToast();
+const appStore = useAppStore();
 const tools = useToolsStore();
 const studio = useStudioStore();
 const affixes = useAffixesStore();
@@ -48,7 +54,7 @@ interface CommandEntry {
 
 const staticCommands: CommandEntry[] = [
   { id: 'nav-studio', group: '工作区跳转', label: '打开「我的构筑」(Build Studio)', hint: '装备 / 技能 / 巅峰 / 战争计划', icon: Swords, run: () => void router.push('/') },
-  { id: 'nav-hub', group: '工作区跳转', label: '打开「BD 大厅」', hint: '方案库 / 赛季精选 / 分享码', icon: Compass, run: () => void router.push('/hub') },
+  { id: 'nav-hub', group: '工作区跳转', label: '打开「BD 大厅」', hint: '社区网站 / 方案库 / 分享码', icon: Compass, run: () => void router.push('/hub') },
   { id: 'nav-affixes', group: '工作区跳转', label: '打开「词缀工作台」', hint: '千条词缀检索 / 部位矩阵', icon: Filter, run: () => void router.push('/affixes') },
   { id: 'nav-guide', group: '工作区跳转', label: '打开「S16 赛季指南」', hint: 'ROI 下一步 / 掉落清单', icon: BookOpen, run: () => void router.push('/guide') },
   { id: 'nav-telemetry', group: '工作区跳转', label: '打开「刷图监控」', hint: 'OCR 耗时折线 / 刷图秒表', icon: Activity, run: () => void router.push('/telemetry') },
@@ -67,6 +73,59 @@ const staticCommands: CommandEntry[] = [
     run: async () => {
       await router.push('/affixes');
       await affixes.openEnchantPool();
+    },
+  },
+  {
+    id: 'overlay-toggle',
+    group: '游戏内原生浮层',
+    label: '开启 / 暂停游戏内识别浮层',
+    hint: '对应全局热键 Ctrl+F12',
+    icon: Eye,
+    run: async () => {
+      const state = await appStore.toggleOverlay();
+      if (state) toast.success(state.isEnabled ? '游戏内识别浮层已开启' : '游戏内识别浮层已暂停');
+    },
+  },
+  {
+    id: 'overlay-quickhud',
+    group: '游戏内原生浮层',
+    label: '呼出游戏内快捷控制条 (Quick HUD)',
+    hint: '对应全局热键 Ctrl+Shift+F9',
+    icon: SlidersHorizontal,
+    run: async () => {
+      await appStore.openOverlayToolWindow('quickHud');
+    },
+  },
+  {
+    id: 'overlay-paragon',
+    group: '游戏内原生浮层',
+    label: '打开巅峰盘置顶半透明跟点窗',
+    hint: '原生穿透浮层，游戏内直接跟点',
+    icon: Layers,
+    run: async () => {
+      await appStore.openOverlayToolWindow('paragonOverlay');
+    },
+  },
+  {
+    id: 'overlay-lootguide',
+    group: '游戏内原生浮层',
+    label: '打开游戏内掉落攻略浮窗',
+    hint: '对应全局热键 Ctrl+Shift+L',
+    icon: BookOpen,
+    run: async () => {
+      await appStore.openOverlayToolWindow('lootGuide');
+    },
+  },
+  {
+    id: 'overlay-feedback',
+    group: '游戏内原生浮层',
+    label: '一键采集 OCR 误识反馈样本',
+    hint: '对应全局热键 Ctrl+Shift+F8',
+    icon: Camera,
+    run: async () => {
+      const res = await appStore.recordOverlayFeedback('CommandPalette');
+      if (res.success) toast.success(res.summary);
+      else toast.warning(res.summary || '当前无可用游戏截屏样本');
     },
   },
 ];

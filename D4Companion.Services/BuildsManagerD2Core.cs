@@ -572,6 +572,18 @@ namespace D4Companion.Services
             _affixManager.AddAffixPreset(affixPreset);
         }
 
+        public bool ImportPlannerResponse(string id, string json)
+        {
+            if (!TryReadPlannerResponse(json, id, out var payload)) return false;
+            var options = new JsonSerializerOptions { Converters = { new StringConverter() } };
+            var data = JsonSerializer.Deserialize<D2CoreBuildDataRootJson>(payload, options)?.Data;
+            if (data?.Variants?.Any(v => !string.IsNullOrWhiteSpace(v.Name) || !string.IsNullOrWhiteSpace(data.Title)) != true)
+                return false;
+            CommunityBuildFile.Save("D2Core", id, payload);
+            LoadAvailableD2CoreBuilds();
+            return D2CoreBuilds.Any(b => b.Id == id && b.Data.Variants.Count > 0);
+        }
+
         public void DownloadD2CoreBuild(string buildId)
         {
             if (Interlocked.CompareExchange(ref _downloadActive, 1, 0) != 0)

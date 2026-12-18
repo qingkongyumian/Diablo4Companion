@@ -75,6 +75,7 @@ namespace D4Companion.Services
             var affixPreset = new AffixPreset
             {
                 Name = name,
+                ImportedEquipment = new(),
                 SourceSite = "Maxroll",
                 SourceBuildId = maxrollBuild.Id,
                 SourceVariantName = profile,
@@ -154,6 +155,23 @@ namespace D4Companion.Services
                         continue;
                     }
 
+                    if (!maxrollBuild.Data.Items.TryGetValue(item.Value, out var equipment)) continue;
+                    var slot = item.Key switch
+                    {
+                        16 => "ring1", 17 => "ring2", 12 => "offhand", 8 => "weapon2", 9 => "ranged",
+                        _ => itemType
+                    };
+                    var imported = new ImportedGear();
+                    affixPreset.ImportedEquipment[slot] = imported;
+                    void AddModifier(int sno, bool greater = false, bool tempered = false)
+                    {
+                        var info = _affixManager.GetAffixInfoMaxrollByIdSno(sno.ToString());
+                        if (info != null) imported.Modifiers.Add(new(info.IdName, info.DescriptionClean, greater, tempered));
+                    }
+                    foreach (var mod in equipment.Implicits) AddModifier(mod.Nid);
+                    foreach (var mod in equipment.Explicits) AddModifier(mod.Nid, mod.Greater);
+                    foreach (var mod in equipment.Tempered) AddModifier(mod.Nid, tempered: true);
+
                     // Process runes
                     foreach (var socket in maxrollBuild.Data.Items[item.Value].Sockets)
                     {
@@ -168,10 +186,12 @@ namespace D4Companion.Services
 
                     // Process unique items
                     string uniqueId = maxrollBuild.Data.Items[item.Value].Id;
-                    var uniqueInfo = _affixManager.Uniques.FirstOrDefault(u => u.IdNameItem.Contains(uniqueId)) ??
+                    var uniqueInfo = _affixManager.Uniques.FirstOrDefault(u => u.IdNameItem.Equals(uniqueId) || u.IdNameItemList.Contains(uniqueId)) ??
                         _affixManager.Uniques.FirstOrDefault(u => u.IdNameItemActor.Equals(uniqueId));
                     if (uniqueInfo != null)
                     {
+                        imported.Unique = true;
+                        imported.Id = uniqueInfo.IdName;
                         // Add unique items
                         affixPreset.ItemUniques.Add(new ItemAffix
                         {
@@ -372,12 +392,15 @@ namespace D4Companion.Services
                     }
 
                     // Find all aspects / legendary powers
-                    foreach (var aspect in maxrollBuild.Data.Items[item.Value].Aspects)
+                    foreach (var aspect in equipment.LegendaryPower != null && equipment.Aspects.Count == 0
+                        ? new List<MaxrollBuildDataItemAspectJson> { equipment.LegendaryPower } : equipment.Aspects)
                     {
                         int aspectId = aspect.Nid;
                         if (aspectId != 0)
                         {
                             aspects.Add(aspectId);
+                            if (!imported.Unique)
+                                imported.Id = _affixManager.GetAspectInfoMaxrollByIdSno(aspectId.ToString())?.IdName ?? string.Empty;
                         }
                     }
                 }
@@ -476,33 +499,27 @@ namespace D4Companion.Services
             }
         }
 
+        public async Task ImportPlannerAsync(string id)
+        {
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+            string json = await _httpClientHandler.GetRequest($"https://planners.maxroll.gg/profiles/d4/{id}").WaitAsync(timeout.Token);
+            if (string.IsNullOrWhiteSpace(json))
+                throw new InvalidDataException("无法下载 Maxroll 配装，请检查网络和 Planner 链接。");
+            var plan = JsonSerializer.Deserialize<MaxrollBuildJson>(json);
+            if (plan?.Id != id || string.IsNullOrEmpty(plan.Data) ||
+                JsonSerializer.Deserialize<MaxrollBuildDataJson>(plan.Data)?.Profiles?.Any(p => !string.IsNullOrWhiteSpace(p.Name)) != true)
+                throw new InvalidDataException("Maxroll 未返回可用分支，请检查 Planner 是否公开。");
+            CommunityBuildFile.Save("Maxroll", id, json);
+            LoadAvailableMaxrollBuilds();
+            if (!MaxrollBuilds.Any(b => b.Id == id))
+                throw new InvalidDataException("Maxroll 配装未能载入本地库。");
+        }
+
         public async void DownloadMaxrollBuild(string build)
         {
             try
             {
-                string uri = $"https://planners.maxroll.gg/profiles/d4/{build}";
-
-                string json = await _httpClientHandler.GetRequest(uri);
-                if (!string.IsNullOrWhiteSpace(json))
-                {
-                    MaxrollBuildJson? maxrollBuildJson = JsonSerializer.Deserialize<MaxrollBuildJson>(json);
-                    if (maxrollBuildJson != null)
-                    {
-                        MaxrollBuildDataJson? maxrollBuildDataJson = null;
-                        maxrollBuildDataJson = JsonSerializer.Deserialize<MaxrollBuildDataJson>(maxrollBuildJson.Data);
-                        if (maxrollBuildJson != null)
-                        {
-                            // Valid json - Save and refresh available builds.
-                            Directory.CreateDirectory(@".\Builds\Maxroll");
-                            File.WriteAllText(@$".\Builds\Maxroll\{build}.json", json);
-                            LoadAvailableMaxrollBuilds();
-                        }
-                    }
-                }
-                else
-                {
-                    _logger.LogWarning($"Invalid response. uri: {uri}");
-                }
+                await ImportPlannerAsync(build);
             }
             catch (Exception exception)
             {

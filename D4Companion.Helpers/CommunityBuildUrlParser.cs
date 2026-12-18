@@ -70,7 +70,7 @@ namespace D4Companion.Helpers
                 "Maxroll",
                 "https://maxroll.gg/d4/build-guides",
                 "/Images/website_icon_maxroll.png",
-                "权威攻略站 · 点开攻略里的 Planner 模拟器链接即可秒速直连导入",
+                "打开攻略中的 Planner 配装链接导入",
                 "Guide hub · open a Maxroll D4 Planner link for instant direct JSON import"),
             new(
                 CommunityBuildSource.Mobalytics,
@@ -78,8 +78,8 @@ namespace D4Companion.Helpers
                 "Mobalytics",
                 "https://mobalytics.gg/diablo-4/builds",
                 "/Images/website_icon_mobalytics.png",
-                "高端流派与主播合集 · 打开配装页或作者主页即可识别导入",
-                "Creator builds & profiles · open a build or creator profile page to import"),
+                "打开作者分享的配装详情页导入",
+                "Open a build detail page to import"),
             new(
                 CommunityBuildSource.InfinityBuilds,
                 "InfinityBuilds",
@@ -140,7 +140,7 @@ namespace D4Companion.Helpers
                 if (buildsIdx >= 0 && buildsIdx + 1 < segments.Length)
                 {
                     string buildId = segments[buildsIdx + 1];
-                    if (buildId.Length == 36 || buildId.Contains('-'))
+                    if (buildId.Length is >= 4 and <= 180 && buildId.All(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_'))
                     {
                         return new DetectedCommunityBuild(CommunityBuildSource.D4Builds, buildId, buildId, trimmed);
                     }
@@ -170,7 +170,7 @@ namespace D4Companion.Helpers
                 if (plannerIdx >= 0 && plannerIdx + 1 < segments.Length)
                 {
                     string buildId = segments[plannerIdx + 1];
-                    if (buildId.Length == 8 && buildId.All(char.IsLetterOrDigit))
+                    if (buildId.Length is >= 8 and <= 32 && buildId.All(char.IsAsciiLetterOrDigit))
                     {
                         return new DetectedCommunityBuild(CommunityBuildSource.Maxroll, buildId, buildId, trimmed);
                     }
@@ -179,7 +179,7 @@ namespace D4Companion.Helpers
                 if (host.StartsWith("planners.", StringComparison.Ordinal) && profilesIdx >= 0 && profilesIdx + 1 < segments.Length)
                 {
                     string buildId = segments[profilesIdx + 1];
-                    if (buildId.Length == 8 && buildId.All(char.IsLetterOrDigit))
+                    if (buildId.Length is >= 8 and <= 32 && buildId.All(char.IsAsciiLetterOrDigit))
                     {
                         return new DetectedCommunityBuild(CommunityBuildSource.Maxroll, buildId, buildId, trimmed);
                     }
@@ -192,13 +192,11 @@ namespace D4Companion.Helpers
             {
                 var segments = path.Split('/', StringSplitOptions.RemoveEmptyEntries);
                 int buildsIdx = Array.FindIndex(segments, s => s.Equals("builds", StringComparison.OrdinalIgnoreCase));
-                int profileIdx = Array.FindIndex(segments, s => s.Equals("profile", StringComparison.OrdinalIgnoreCase));
                 bool isSpecificBuild = buildsIdx >= 0 && buildsIdx + 1 < segments.Length;
-                bool isSpecificProfile = profileIdx >= 0 && profileIdx + 1 < segments.Length;
-                if (isSpecificBuild || isSpecificProfile)
+                if (isSpecificBuild && segments.Any(s => s.Equals("diablo-4", StringComparison.OrdinalIgnoreCase)))
                 {
-                    string cleanUrl = trimmed.Split('?')[0].TrimEnd('/');
-                    string displayId = isSpecificBuild ? segments[buildsIdx + 1] : segments[profileIdx + 1];
+                    string cleanUrl = uri.GetLeftPart(UriPartial.Path).TrimEnd('/');
+                    string displayId = segments[^1];
                     return new DetectedCommunityBuild(CommunityBuildSource.Mobalytics, cleanUrl, displayId, trimmed);
                 }
                 return null;

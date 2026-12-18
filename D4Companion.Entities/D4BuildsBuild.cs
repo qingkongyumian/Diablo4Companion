@@ -41,6 +41,8 @@ namespace D4Companion.Entities
 
     public class D4buildsAffix
     {
+        [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+        public string? SlotKey { get; set; }
         public string AffixText { get; set; } = string.Empty;
         public bool IsGreater { get; set; } = false;
         public bool IsImplicit { get; set; } = false;

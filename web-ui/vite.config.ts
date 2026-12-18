@@ -25,6 +25,18 @@ export default defineConfig({
         // first equipment hover doesn't have to fetch two more scripts.
         manualChunks(id) {
           if (id.includes('/reka-ui/dist/Tooltip')) return 'tooltips';
+          if (id.includes('/node_modules/reka-ui/') || id.includes('/node_modules/@internationalized/')) {
+            return 'reka-ui';
+          }
+          if (id.includes('/node_modules/lucide-vue-next/')) return 'lucide';
+          if (
+            id.includes('/node_modules/vue/') ||
+            id.includes('/node_modules/@vue/') ||
+            id.includes('/node_modules/vue-router/') ||
+            id.includes('/node_modules/pinia/')
+          ) {
+            return 'vue-vendor';
+          }
         },
       },
     },

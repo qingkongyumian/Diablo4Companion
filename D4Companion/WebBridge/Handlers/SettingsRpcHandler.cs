@@ -2,6 +2,7 @@ using CommunityToolkit.Mvvm.Messaging;
 using D4Companion.Entities;
 using D4Companion.Interfaces;
 using D4Companion.Messages;
+using D4Companion.Services;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -16,6 +17,7 @@ namespace D4Companion.WebBridge.Handlers
         private readonly ISettingsManager _settingsManager;
         private readonly ISystemPresetManager _systemPresetManager;
         private readonly Action<bool>? _setTopMostCallback;
+        private readonly PerformanceMonitorService? _performanceMonitorService;
 
         private sealed record HotkeyBindingDef(
             string Id,
@@ -39,11 +41,13 @@ namespace D4Companion.WebBridge.Handlers
         public SettingsRpcHandler(
             ISettingsManager settingsManager,
             ISystemPresetManager systemPresetManager,
-            Action<bool>? setTopMostCallback = null)
+            Action<bool>? setTopMostCallback = null,
+            PerformanceMonitorService? performanceMonitorService = null)
         {
             _settingsManager = settingsManager ?? throw new ArgumentNullException(nameof(settingsManager));
             _systemPresetManager = systemPresetManager ?? throw new ArgumentNullException(nameof(systemPresetManager));
             _setTopMostCallback = setTopMostCallback;
+            _performanceMonitorService = performanceMonitorService;
         }
 
         public void RegisterAll(WebRpcDispatcher dispatcher)
@@ -180,6 +184,7 @@ namespace D4Companion.WebBridge.Handlers
             int prevThMax = s.ThresholdMax;
             bool prevShowCurrent = s.ShowCurrentItem;
             bool prevDungeonTiers = s.DungeonTiers;
+            bool prevPerfMonitor = s.IsPerformanceMonitorEnabled;
 
             ApplyString(patch, "selectedAppLanguage", v => s.SelectedAppLanguage = v);
             ApplyString(patch, "selectedAffixLanguage", v => s.SelectedAffixLanguage = v);
@@ -243,6 +248,11 @@ namespace D4Companion.WebBridge.Handlers
                 WeakReferenceMessenger.Default.Send(new ToggleCurrentItemMessage());
             if (prevDungeonTiers != s.DungeonTiers)
                 WeakReferenceMessenger.Default.Send(new DungeonTiersEnabledChangedMessage());
+            if (prevPerfMonitor != s.IsPerformanceMonitorEnabled && _performanceMonitorService != null)
+            {
+                if (s.IsPerformanceMonitorEnabled) _performanceMonitorService.Start();
+                else _performanceMonitorService.Stop();
+            }
 
             return GetAll();
         }

@@ -8,5 +8,7 @@ namespace D4Companion.Interfaces
 {
     public interface IScreenCaptureHandler
     {
+        bool IsEnabled { get; }
+        bool IsScreencaptureLocked { get; }
     }
 }

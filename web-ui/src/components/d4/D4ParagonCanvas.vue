@@ -60,7 +60,7 @@ function getGlyphImage(iconUrl?: string): HTMLImageElement | null {
   const img = new Image();
   img.onload = () => {
     glyphImageCache.set(iconUrl, img);
-    drawCanvas();
+    requestDraw();
   };
   img.onerror = () => {
     glyphImageCache.set(iconUrl, 'error');
@@ -194,7 +194,7 @@ function fitView(animate = false) {
     camX.value = targetX;
     camY.value = targetY;
     camScale.value = scale;
-    drawCanvas();
+    requestDraw();
   }
 }
 
@@ -229,7 +229,7 @@ function zoomAtScreenPoint(sx: number, sy: number, factor: number) {
   camScale.value = nextScale;
   camX.value = sx - worldX * nextScale;
   camY.value = sy - worldY * nextScale;
-  drawCanvas();
+  requestDraw();
 }
 
 function drawPolygon(
@@ -274,7 +274,42 @@ function gateArrowChar(row: number, col: number): string {
   return '门';
 }
 
+const globalActiveCells = computed(() => {
+  const globalCellLookup = new Set<string>();
+  if (props.mode === 'multi') {
+    for (const b of visibleBoards.value) {
+      const baseGX = b.worldX * 21;
+      const baseGY = b.worldY * 21;
+      for (const c of b.cells) {
+        if (c.isActive) {
+          globalCellLookup.add(`${baseGX + c.col}_${baseGY + c.row}`);
+        }
+      }
+    }
+  }
+
+  return globalCellLookup;
+});
+
+const boardIndexes = computed(() => new Map(visibleBoards.value.map(board => {
+  const activeLookup = new Map<string, ParagonCellDto>();
+  const area = new Set<string>();
+  for (const cell of board.cells) {
+    if (cell.isActive) activeLookup.set(`${cell.row}_${cell.col}`, cell);
+    if (cell.inGlyphRadius || cell.isSocket) area.add(`${cell.col},${cell.row}`);
+  }
+  return [board.boardKey, { activeLookup, area }] as const;
+})));
+
+let pendingDraw: number | null = null;
+function requestDraw() {
+  if (!canvasRef.value || pendingDraw !== null) return;
+  pendingDraw = requestAnimationFrame(drawCanvas);
+}
+
 function drawCanvas() {
+  if (pendingDraw !== null) cancelAnimationFrame(pendingDraw);
+  pendingDraw = null;
   const canvas = canvasRef.value;
   const container = containerRef.value;
   if (!canvas || !container) return;
@@ -317,20 +352,16 @@ function drawCanvas() {
   ctx.translate(camX.value, camY.value);
   ctx.scale(camScale.value, camScale.value);
 
-  const globalCellLookup = new Set<string>();
-  if (props.mode === 'multi') {
-    for (const b of visibleBoards.value) {
-      const baseGX = b.worldX * 21;
-      const baseGY = b.worldY * 21;
-      for (const c of b.cells) {
-        if (c.isActive) {
-          globalCellLookup.add(`${baseGX + c.col}_${baseGY + c.row}`);
-        }
-      }
-    }
-  }
-
+  const globalCellLookup = globalActiveCells.value;
+  const left = -camX.value / camScale.value;
+  const top = -camY.value / camScale.value;
+  const right = left + width / camScale.value;
+  const bottom = top + height / camScale.value;
   for (const board of visibleBoards.value) {
+    // Retain a cell of overscan for the seam bridges between boards.
+    const { ox, oy } = boardOrigin(board);
+    if (ox > right + CELL || oy > bottom + CELL ||
+        ox + BOARD_DIM < left - CELL || oy + BOARD_DIM < top - CELL) continue;
     drawBoard(ctx, board, globalCellLookup);
   }
 
@@ -441,8 +472,8 @@ function drawBoard(ctx: CanvasRenderingContext2D, board: ParagonBoardDto, global
     ctx.globalAlpha = 1;
   }
 
+  const { area, activeLookup } = boardIndexes.value.get(board.boardKey)!;
   if (board.glyph && camScale.value > 0.3) {
-    const area = new Set(board.cells.filter(c => c.inGlyphRadius || c.isSocket).map(c => `${c.col},${c.row}`));
     ctx.save();
     ctx.beginPath();
     for (const c of board.cells) {
@@ -462,14 +493,6 @@ function drawBoard(ctx: CanvasRenderingContext2D, board: ParagonBoardDto, global
     ctx.lineWidth = 1.2 * invScale;
     ctx.stroke();
     ctx.restore();
-  }
-
-  // Active map for edges & neighbor detection
-  const activeLookup = new Map<string, ParagonCellDto>();
-  for (const cell of board.cells) {
-    if (cell.isActive) {
-      activeLookup.set(`${cell.row}_${cell.col}`, cell);
-    }
   }
 
   // Subtle crimson conduit line pass for crisp visibility even when zoomed far out
@@ -734,7 +757,7 @@ function handlePointerMove(e: PointerEvent) {
     }
     camX.value = dragCamStartX + dx;
     camY.value = dragCamStartY + dy;
-    drawCanvas();
+    requestDraw();
     return;
   }
 
@@ -753,7 +776,7 @@ function handlePointerMove(e: PointerEvent) {
     hovered.value = null;
   }
   if (prevKey !== nextKey) {
-    drawCanvas();
+    requestDraw();
   }
 }
 
@@ -858,7 +881,7 @@ watch(
 watch(
   () => [props.selectedBoardKey, props.checkedNodes],
   () => {
-    drawCanvas();
+    requestDraw();
   },
   { deep: true },
 );
@@ -876,6 +899,7 @@ onMounted(() => {
 onBeforeUnmount(() => {
   clearTimeout(hoverTimer);
   resizeObserver?.disconnect();
+  if (pendingDraw !== null) cancelAnimationFrame(pendingDraw);
   if (animFrameId !== null) cancelAnimationFrame(animFrameId);
 });
 
@@ -892,8 +916,8 @@ defineExpose({
     @pointerdown="handlePointerDown"
     @pointermove="handlePointerMove"
     @pointerup="handlePointerUp"
-    @pointerleave="isDragging = false; hovered = null; drawCanvas()"
-    @pointercancel="isDragging = false; hovered = null; drawCanvas()"
+    @pointerleave="isDragging = false; hovered = null; requestDraw()"
+    @pointercancel="isDragging = false; hovered = null; requestDraw()"
     @contextmenu="handleContextMenu"
     @wheel="handleWheel"
   >

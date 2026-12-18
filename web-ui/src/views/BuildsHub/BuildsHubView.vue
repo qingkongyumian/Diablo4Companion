@@ -3,10 +3,8 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import {
   CheckCircle2,
-  Compass,
   Download,
   ExternalLink,
-  Filter,
   FolderPlus,
   Globe,
   KeyRound,
@@ -14,7 +12,6 @@ import {
   Pencil,
   RefreshCw,
   Share2,
-  Sparkles,
   Swords,
   Trash2,
 } from 'lucide-vue-next';
@@ -29,8 +26,7 @@ import {
   AppSkeleton,
 } from '@/components/ui';
 import { useToast } from '@/composables/useToast';
-import { CLASS_META } from '@/lib/ruleColors';
-import { getClassIconUrl, getStaticIconUrl, getWebsiteIconUrl } from '@/lib/staticAssets';
+import { getClassIconUrl, getWebsiteIconUrl } from '@/lib/staticAssets';
 import { useHubStore, type HubSection } from '@/stores/hub';
 import ShareCodeModal from './ShareCodeModal.vue';
 
@@ -39,7 +35,6 @@ const toast = useToast();
 const hub = useHubStore();
 
 const presetSearchRef = ref<InstanceType<typeof AppSearchInput> | null>(null);
-const curatedSearchRef = ref<InstanceType<typeof AppSearchInput> | null>(null);
 
 // Share Code modal
 const shareModalOpen = ref(false);
@@ -66,35 +61,21 @@ const deleteTargetName = ref('');
 let detectTimer: ReturnType<typeof setTimeout> | null = null;
 
 const sectionItems = computed<{ key: HubSection; label: string; count: number }[]>(() => [
+  { key: 'import', label: '社区网站', count: hub.hubData?.portals.length ?? 0 },
   { key: 'presets', label: '我的方案库', count: hub.presets.length },
-  { key: 'curated', label: '精选赛季推荐', count: hub.hubData?.curatedBuilds.length ?? 0 },
-  { key: 'import', label: '外站抓取与导入', count: hub.hubData?.localBuilds.length ?? 0 },
 ]);
-
-const playstyles = [
-  { value: '', label: '全部玩法' },
-  { value: '速刷', label: '速刷' },
-  { value: '冲层', label: '冲层' },
-  { value: '刷首领', label: '刷首领' },
-  { value: '开荒', label: '开荒' },
-];
 
 function handleGlobalKeyDown(e: KeyboardEvent) {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f') {
     if (hub.section === 'presets') {
       e.preventDefault();
       presetSearchRef.value?.focus();
-    } else if (hub.section === 'curated') {
-      e.preventDefault();
-      curatedSearchRef.value?.focus();
     }
   }
 }
 
 onMounted(() => {
-  hub.initEventListeners((source) => {
-    toast.success(`已完成 ${source} 构筑抓取并更新本地库`);
-  });
+  hub.initEventListeners();
   void hub.loadAll();
   window.addEventListener('keydown', handleGlobalKeyDown);
 });
@@ -220,18 +201,10 @@ async function confirmDeletePreset() {
   }
 }
 
-async function handleImportCurated(buildId: string) {
-  try {
-    const presetName = await hub.importCuratedBuild(buildId);
-    toast.success(`已导入精选构筑并激活「${presetName}」`);
-    hub.section = 'presets';
-  } catch (err) {
-    toast.warning(err instanceof Error ? err.message : String(err));
-  }
-}
-
 function handleUrlInputChange(val: string) {
   hub.importUrlInput = val;
+  hub.detectedUrl = null;
+  hub.importMessage = '';
   if (detectTimer) clearTimeout(detectTimer);
   detectTimer = setTimeout(() => {
     void hub.detectUrl(val);
@@ -241,7 +214,7 @@ function handleUrlInputChange(val: string) {
 async function handleDownloadByUrl() {
   try {
     const res = await hub.startDownload();
-    toast.info(`正在后台抓取 ${res.sourceName} (${res.displayId})...`);
+    toast.success(`${res.sourceName} · ${res.displayId} 已导入`);
   } catch (err) {
     toast.warning(err instanceof Error ? err.message : String(err));
   }
@@ -261,12 +234,6 @@ async function handleSyncRemote() {
   toast.info(msg);
 }
 
-function getTierTone(tier: string): 'gold' | 'warning' | 'info' {
-  const upper = tier.toUpperCase();
-  if (upper === 'S+') return 'gold';
-  if (upper === 'S') return 'warning';
-  return 'info';
-}
 
 function splitPresetTitle(name: string): { parentTitle: string; variantTitle: string } {
   const sep = name.lastIndexOf(' - ');
@@ -301,7 +268,7 @@ function splitPresetTitle(name: string): { parentTitle: string; variantTitle: st
               BD 大厅
             </h1>
             <p class="mt-0.5 text-[11px] leading-[15px] text-ink-muted">
-              方案管理 · 赛季精选 · 分享码
+              网站导入 · 方案管理
             </p>
           </div>
           <AppBadge tone="gold" size="sm">
@@ -408,9 +375,9 @@ function splitPresetTitle(name: string): { parentTitle: string; variantTitle: st
         <AppEmptyState
           v-if="hub.filteredPresets.length === 0"
           title="没有匹配的构筑方案"
-          description="你可以从赛季精选推荐一键导入，或者粘贴朋友发来的 D4C1 分享码。"
-          action-label="去精选推荐看看"
-          @action="hub.section = 'curated'"
+          description="从社区网站导入构筑，或粘贴 D4C1 分享码。"
+          action-label="从社区网站导入"
+          @action="hub.section = 'import'"
         />
 
         <div v-else class="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
@@ -528,260 +495,12 @@ function splitPresetTitle(name: string): { parentTitle: string; variantTitle: st
         </div>
       </div>
 
-      <!-- 2. 精选赛季推荐 -->
-      <div v-else-if="hub.section === 'curated'" class="space-y-3">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <AppSearchInput
-            ref="curatedSearchRef"
-            v-model="hub.curatedQuery"
-            placeholder="搜索流派、核心暗金、掉落首领或威能..."
-            class="w-full max-w-[360px]"
-          />
-          <AppBadge tone="neutral" size="sm">
-            筛选结果 {{ hub.filteredCuratedBuilds.length }} 套
-          </AppBadge>
-        </div>
-
-        <!-- 职业 & 玩法筛选条 -->
-        <div class="flex flex-wrap items-center gap-1.5">
-          <button
-            type="button"
-            :class="[
-              'rounded-sm border px-2 py-1 text-[12px] leading-[18px] transition-colors duration-120 cursor-pointer',
-              hub.curatedClassFilter === ''
-                ? 'border-edge-gold bg-brand-gold-soft text-ink-gold'
-                : 'border-edge-subtle bg-surface-2 text-ink-secondary hover:text-ink-primary',
-            ]"
-            @click="hub.curatedClassFilter = ''"
-          >
-            全职业
-          </button>
-          <button
-            v-for="cls in CLASS_META"
-            :key="cls.key"
-            type="button"
-            :class="[
-              'inline-flex items-center gap-1.5 rounded-sm border px-2 py-1 text-[12px] leading-[18px] transition-colors duration-120 cursor-pointer',
-              hub.curatedClassFilter === cls.key
-                ? cls.activeChipClass
-                : 'border-edge-subtle bg-surface-2 text-ink-secondary hover:text-ink-primary',
-            ]"
-            @click="hub.curatedClassFilter = hub.curatedClassFilter === cls.key ? '' : cls.key"
-          >
-            <img :src="getClassIconUrl(cls.key)" :alt="cls.name" class="h-4 w-4 shrink-0 object-contain" />
-            <span>{{ cls.name }}</span>
-          </button>
-        </div>
-
-        <div class="flex flex-wrap items-center gap-1.5">
-          <button
-            v-for="style in playstyles"
-            :key="style.value"
-            type="button"
-            :class="[
-              'rounded-sm border px-2 py-0.5 text-[11px] leading-[15px] transition-colors duration-120 cursor-pointer',
-              hub.curatedPlaystyleFilter === style.value
-                ? 'border-edge-gold bg-brand-gold-soft text-ink-gold'
-                : 'border-edge-subtle bg-surface-1 text-ink-muted hover:text-ink-primary',
-            ]"
-            @click="hub.curatedPlaystyleFilter = style.value"
-          >
-            {{ style.label }}
-          </button>
-        </div>
-
-        <AppEmptyState
-          v-if="hub.filteredCuratedBuilds.length === 0"
-          title="没有匹配的精选流派"
-          description="请尝试清空搜索词或切换其他职业与玩法标签。"
-          action-label="重置筛选"
-          @action="hub.curatedQuery = ''; hub.curatedClassFilter = ''; hub.curatedPlaystyleFilter = ''"
-        />
-
-        <div v-else class="grid grid-cols-1 gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] items-start">
-          <!-- 精选列表 -->
-          <div class="space-y-2">
-            <AppCard
-              v-for="build in hub.filteredCuratedBuilds"
-              :key="build.id"
-              variant="interactive"
-              padding="sm"
-              :class="[
-                'space-y-1.5',
-                hub.selectedCuratedBuild?.id === build.id && 'border-edge-gold bg-brand-gold-soft/20',
-              ]"
-              @click="hub.selectedCuratedId = build.id"
-            >
-              <div class="flex items-start justify-between gap-2">
-                <div class="flex min-w-0 items-center gap-2">
-                  <img
-                    :src="getClassIconUrl(build.classId)"
-                    :alt="build.className"
-                    class="h-5 w-5 shrink-0 object-contain"
-                  />
-                  <h3 class="truncate text-[14px] leading-[20px] font-semibold text-ink-primary">
-                    {{ build.title }}
-                  </h3>
-                </div>
-                <AppBadge :tone="getTierTone(build.tier)" size="sm">
-                  {{ build.tier }}
-                </AppBadge>
-              </div>
-              <p class="line-clamp-2 text-[12px] leading-[18px] text-ink-secondary">
-                {{ build.summary }}
-              </p>
-              <div class="flex flex-wrap items-center gap-1.5">
-                <AppBadge tone="neutral" size="sm">{{ build.className }}</AppBadge>
-                <AppBadge tone="info" size="sm">{{ build.sourceName }}</AppBadge>
-                <span
-                  v-for="tag in build.playstyleTags"
-                  :key="tag"
-                  class="rounded-sm bg-surface-3 px-1.5 py-0.5 text-[11px] leading-[15px] text-ink-muted"
-                >
-                  {{ tag }}
-                </span>
-              </div>
-            </AppCard>
-          </div>
-
-          <!-- 精选流派档案详情 -->
-          <AppCard
-            v-if="hub.selectedCuratedBuild"
-            variant="panel"
-            padding="md"
-            class="space-y-4 lg:sticky lg:top-0"
-          >
-            <div class="flex items-start justify-between gap-2 border-b border-edge-subtle pb-3">
-              <div class="min-w-0">
-                <div class="flex items-center gap-2">
-                  <AppBadge :tone="getTierTone(hub.selectedCuratedBuild.tier)" size="sm">
-                    {{ hub.selectedCuratedBuild.tier }} 梯度
-                  </AppBadge>
-                  <span class="text-[12px] leading-[18px] text-ink-secondary">
-                    {{ hub.selectedCuratedBuild.className }} · {{ hub.selectedCuratedBuild.sourceName }}
-                  </span>
-                </div>
-                <h2 class="mt-1.5 text-[16px] leading-[22px] font-bold text-ink-gold">
-                  {{ hub.selectedCuratedBuild.title }}
-                </h2>
-              </div>
-            </div>
-
-            <p class="text-[13px] leading-[20px] text-ink-secondary">
-              {{ hub.selectedCuratedBuild.summary }}
-            </p>
-
-            <div>
-              <h3 class="mb-2 text-[12px] leading-[18px] font-semibold text-ink-bronze">
-                核心暗金与定点首领出处 ({{ hub.selectedCuratedBuild.uniques.length }})
-              </h3>
-              <div class="space-y-1.5">
-                <div
-                  v-for="u in hub.selectedCuratedBuild.uniques"
-                  :key="u.id"
-                  class="flex items-center justify-between gap-2 border-b border-edge-subtle/60 pb-1.5 text-[13px] leading-[20px]"
-                >
-                  <span class="flex items-center gap-1.5 font-medium text-rarity-unique">
-                    <img :src="getStaticIconUrl('unique_icon.png')" alt="暗金" class="h-4 w-4 shrink-0 object-contain" />
-                    {{ u.name }}
-                  </span>
-                  <AppBadge tone="neutral" size="sm">{{ u.source }}</AppBadge>
-                </div>
-              </div>
-            </div>
-
-            <div>
-              <h3 class="mb-2 text-[12px] leading-[18px] font-semibold text-ink-bronze">
-                核心威能配置 ({{ hub.selectedCuratedBuild.aspects.length }})
-              </h3>
-              <div class="space-y-1.5">
-                <div
-                  v-for="a in hub.selectedCuratedBuild.aspects"
-                  :key="`${a.id}-${a.slot}`"
-                  class="flex items-center justify-between gap-2 border-b border-edge-subtle/60 pb-1.5 text-[13px] leading-[20px]"
-                >
-                  <span class="flex items-center gap-1.5 font-medium text-rarity-legendary">
-                    <img :src="getStaticIconUrl('aspect_icon.png')" alt="威能" class="h-4 w-4 shrink-0 object-contain" />
-                    {{ a.name }}
-                  </span>
-                  <AppBadge tone="info" size="sm">{{ a.slotName || '任意部位' }}</AppBadge>
-                </div>
-              </div>
-            </div>
-
-            <div class="flex flex-wrap items-center justify-between gap-2 border-t border-edge-subtle pt-3">
-              <AppButton variant="primary" size="md" @click="handleImportCurated(hub.selectedCuratedBuild.id)">
-                <Sparkles class="h-4 w-4" />
-                一键导入并同步过滤
-              </AppButton>
-              <AppButton variant="secondary" size="sm" @click="hub.openCommunityBrowser(hub.selectedCuratedBuild.browseUrl)">
-                <Compass class="h-3.5 w-3.5" />
-                内置浏览器打开
-              </AppButton>
-            </div>
-          </AppCard>
-        </div>
-      </div>
-
       <!-- 3. 外站抓取与导入 -->
       <div v-else class="space-y-4">
-        <AppCard variant="panel" padding="md" class="space-y-3">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h2 class="text-[14px] leading-[20px] font-semibold text-ink-primary">
-                智能识别社区 BD 链接 / 暗黑核 ID
-              </h2>
-              <p class="mt-0.5 text-[12px] leading-[18px] text-ink-secondary">
-                支持暗黑核 (D2Core)、D4Builds、Maxroll、Mobalytics、InfinityBuilds 链接，或直接输入暗黑核 BD ID（如 25I3）。
-              </p>
-            </div>
-            <AppButton variant="secondary" size="sm" @click="hub.openCommunityBrowser()">
-              <Globe class="h-3.5 w-3.5" />
-              打开内置抓取浏览器
-            </AppButton>
-          </div>
-
-          <div class="flex flex-col gap-2 sm:flex-row">
-            <AppInput
-              :model-value="hub.importUrlInput"
-              placeholder="粘贴配装链接（如 https://www.d2core.com/d4/planner?bd=25I3）或输入 25I3"
-              class="flex-1"
-              @update:model-value="handleUrlInputChange"
-            />
-            <AppButton
-              variant="primary"
-              size="md"
-              :disabled="!hub.detectedUrl?.detected"
-              :loading="hub.downloading"
-              @click="handleDownloadByUrl"
-            >
-              <Download class="h-4 w-4" />
-              立即后台抓取
-            </AppButton>
-          </div>
-
-          <div
-            v-if="hub.importUrlInput.trim()"
-            :class="[
-              'flex items-center justify-between gap-2 rounded-md border px-3 py-2 text-[12px] leading-[18px]',
-              hub.detectedUrl?.detected
-                ? 'border-edge-gold bg-brand-gold-soft/30 text-ink-gold'
-                : 'border-edge-subtle bg-surface-2 text-ink-muted',
-            ]"
-          >
-            <span v-if="hub.detectedUrl?.detected">
-              已识别来源：{{ hub.detectedUrl.sourceName }} · ID {{ hub.detectedUrl.displayId }}
-            </span>
-            <span v-else>
-              暂未识别为具体 BD 详情页链接，请确认包含完整 bd= 参数、build ID，或直接打开内置浏览器浏览后抓取。
-            </span>
-          </div>
-        </AppCard>
-
         <!-- 5 大支持站点入口 -->
         <div>
           <h2 class="mb-2 text-[13px] leading-[20px] font-semibold text-ink-secondary">
-            支持站点直达
+            社区网站
           </h2>
           <div class="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-5">
             <AppCard
@@ -827,11 +546,69 @@ function splitPresetTitle(name: string): { parentTitle: string; variantTitle: st
           </div>
         </div>
 
+        <AppCard variant="panel" padding="md" class="space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-[14px] leading-[20px] font-semibold text-ink-primary">
+                导入构筑
+              </h2>
+              <p class="mt-0.5 text-[12px] leading-[18px] text-ink-secondary">
+                粘贴配装详情页链接或暗黑核 ID。Maxroll 请使用 Planner 链接。
+              </p>
+            </div>
+          </div>
+
+          <div class="flex flex-col gap-2 sm:flex-row">
+            <AppInput
+              :model-value="hub.importUrlInput"
+              :disabled="hub.downloading"
+              placeholder="粘贴配装链接（如 https://www.d2core.com/d4/planner?bd=25I3）或输入 25I3"
+              class="flex-1"
+              @update:model-value="handleUrlInputChange"
+            />
+            <AppButton
+              variant="primary"
+              size="md"
+              :disabled="!hub.detectedUrl?.detected"
+              :loading="hub.downloading"
+              @click="handleDownloadByUrl"
+            >
+              <Download class="h-4 w-4" />
+              {{ hub.downloading ? '导入中…' : '导入构筑' }}
+            </AppButton>
+          </div>
+
+          <p
+            v-if="hub.importMessage"
+            role="status"
+            class="break-all text-[13px] leading-[20px]"
+            :class="hub.downloading ? 'text-ink-secondary' : hub.importFailed ? 'text-status-danger' : 'text-status-success'"
+          >
+            {{ hub.importMessage }}
+          </p>
+          <div
+            v-else-if="hub.importUrlInput.trim() && hub.detectedUrl"
+            :class="[
+              'flex items-center justify-between gap-2 rounded-md border px-3 py-2 text-[12px] leading-[18px]',
+              hub.detectedUrl?.detected
+                ? 'border-edge-gold bg-brand-gold-soft/30 text-ink-gold'
+                : 'border-edge-subtle bg-surface-2 text-ink-muted',
+            ]"
+          >
+            <span v-if="hub.detectedUrl?.detected">
+              已识别来源：{{ hub.detectedUrl.sourceName }} · ID {{ hub.detectedUrl.displayId }}
+            </span>
+            <span v-else>
+              请粘贴具体配装页链接。攻略目录和作者主页不能直接导入。
+            </span>
+          </div>
+        </AppCard>
+
         <!-- 已下载本地原稿列表 -->
         <div class="space-y-2">
           <div class="flex items-center justify-between">
             <h2 class="text-[14px] leading-[20px] font-semibold text-ink-primary">
-              已抓取本地构筑原稿 ({{ hub.hubData?.localBuilds.length ?? 0 }})
+              已导入构筑 ({{ hub.hubData?.localBuilds.length ?? 0 }})
             </h2>
             <span class="text-[12px] leading-[18px] text-ink-muted">
               点击任意分支可立即生成过滤方案并同步浮层
@@ -840,7 +617,7 @@ function splitPresetTitle(name: string): { parentTitle: string; variantTitle: st
 
           <AppEmptyState
             v-if="(hub.hubData?.localBuilds.length ?? 0) === 0"
-            title="暂无已抓取的外站原稿"
+            title="暂无已导入构筑"
             description="在上方粘贴配装链接抓取，或点击打开内置抓取浏览器直接一键抓取。"
           />
 

@@ -7,10 +7,11 @@ using System.IO;
 using System.IO.Compression;
 using System.Reflection;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 
 namespace D4Companion.Services
 {
-    public class ReleaseManager : IReleaseManager
+    public partial class ReleaseManager : IReleaseManager
     {
         private readonly IHttpClientHandler _httpClientHandler;
         private readonly ILogger _logger;
@@ -50,7 +51,7 @@ namespace D4Companion.Services
         #region Properties
 
         public List<Release> Releases { get => _releases; set => _releases = value; }
-        public string Repository { get; } = "https://api.github.com/repos/josdemmers/diablo4Companion/releases";
+        public string Repository { get; } = "https://api.github.com/repos/qingkongyumian/Diablo4Companion/releases";
         public bool UpdateAvailable { get => _updateAvailable; set => _updateAvailable = value; }
 
         #endregion
@@ -64,6 +65,63 @@ namespace D4Companion.Services
         // Start of Methods region
 
         #region Methods
+
+        [GeneratedRegex(@"^(?:zh-cn-)?v?(\d+)\.(\d+)\.(\d+)(?:[-.](\d+))?$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+        private static partial Regex ReleaseTagVersionRegex();
+
+        public static bool TryParseTagVersion(string? tag, out Version version)
+        {
+            version = new Version(0, 0, 0, 0);
+            if (string.IsNullOrWhiteSpace(tag))
+                return false;
+
+            var match = ReleaseTagVersionRegex().Match(tag.Trim());
+            if (!match.Success)
+                return false;
+
+            if (!int.TryParse(match.Groups[1].Value, out int major) ||
+                !int.TryParse(match.Groups[2].Value, out int minor) ||
+                !int.TryParse(match.Groups[3].Value, out int build))
+            {
+                return false;
+            }
+
+            int revision = 0;
+            if (match.Groups[4].Success && !int.TryParse(match.Groups[4].Value, out revision))
+                return false;
+
+            version = new Version(major, minor, build, revision);
+            return true;
+        }
+
+        public Release? GetLatestRelease(Version currentVersion)
+        {
+            var normalizedCurrent = new Version(
+                Math.Max(0, currentVersion.Major),
+                Math.Max(0, currentVersion.Minor),
+                Math.Max(0, currentVersion.Build),
+                Math.Max(0, currentVersion.Revision));
+
+            Release? bestRelease = null;
+            Version? bestVersion = null;
+
+            foreach (var release in Releases)
+            {
+                if (release.Draft || release.Prerelease)
+                    continue;
+
+                if (!TryParseTagVersion(release.Version, out var parsed))
+                    continue;
+
+                if (parsed > normalizedCurrent && (bestVersion == null || parsed > bestVersion))
+                {
+                    bestVersion = parsed;
+                    bestRelease = release;
+                }
+            }
+
+            return bestRelease;
+        }
 
         private async void UpdateAvailableReleases()
         {

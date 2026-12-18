@@ -7,6 +7,8 @@ import {
   Coins,
   Command,
   Compass,
+  Eye,
+  EyeOff,
   Filter,
   GitCompare,
   Minus,
@@ -26,7 +28,8 @@ import CommandPaletteModal from '@/components/tools/CommandPaletteModal.vue';
 import ItemCompareDrawer from '@/components/tools/ItemCompareDrawer.vue';
 import RuneCraftDrawer from '@/components/tools/RuneCraftDrawer.vue';
 import WorldEventRailStrip from '@/components/tools/WorldEventRailStrip.vue';
-import { AppBadge, AppButton } from '@/components/ui';
+import { appApi } from '@/api/endpoints';
+import { AppButton } from '@/components/ui';
 import { useAppStore } from '@/stores/app';
 import { useToolsStore } from '@/stores/tools';
 
@@ -132,57 +135,20 @@ onBeforeUnmount(() => {
           Diablo IV Companion
         </span>
 
-        <AppBadge
-          tone="gold"
+        <AppButton
+          v-if="appStore.bootstrap?.updateInfo?.available"
+          variant="secondary"
           size="sm"
-          class="max-w-[280px] truncate"
+          class="d4c-no-drag shrink-0 border-edge-gold bg-brand-gold-soft text-ink-gold"
+          :tooltip="`发现新版本 ${appStore.bootstrap.updateInfo.latestTag}，点击打开发布页`"
+          @click="appApi.openExternal(appStore.bootstrap.updateInfo.releaseUrl)"
         >
-          目标 BD · {{ appStore.bootstrap?.activePreset || '未选择目标方案' }}
-        </AppBadge>
+          发现更新
+          <span class="hidden xl:inline">{{ appStore.bootstrap.updateInfo.latestTag }}</span>
+        </AppButton>
       </div>
 
       <div class="d4c-no-drag flex shrink-0 items-center gap-1.5">
-        <AppButton
-          :variant="isNavActive('/') ? 'secondary' : 'ghost'"
-          size="sm"
-          class="hidden lg:inline-flex"
-          @click="router.push('/')"
-        >
-          目标构筑
-        </AppButton>
-        <AppButton
-          :variant="isNavActive('/my-build') ? 'secondary' : 'ghost'"
-          size="sm"
-          class="hidden lg:inline-flex"
-          @click="router.push('/my-build')"
-        >
-          我的构筑
-        </AppButton>
-        <AppButton
-          :variant="route.path === '/hub' ? 'secondary' : 'ghost'"
-          size="sm"
-          class="hidden lg:inline-flex"
-          @click="router.push('/hub')"
-        >
-          BD 大厅
-        </AppButton>
-        <AppButton
-          :variant="route.path === '/affixes' ? 'secondary' : 'ghost'"
-          size="sm"
-          class="hidden lg:inline-flex"
-          @click="router.push('/affixes')"
-        >
-          词缀工作台
-        </AppButton>
-        <AppButton
-          :variant="route.path === '/guide' ? 'secondary' : 'ghost'"
-          size="sm"
-          class="hidden xl:inline-flex"
-          @click="router.push('/guide')"
-        >
-          赛季指南
-        </AppButton>
-
         <AppButton
           variant="secondary"
           size="sm"
@@ -191,6 +157,19 @@ onBeforeUnmount(() => {
           <Command class="h-3.5 w-3.5 text-ink-gold" />
           <span class="hidden sm:inline">命令</span>
           <kbd class="rounded-sm bg-surface-3 px-1 text-[11px] leading-[15px] text-ink-muted">Ctrl+K</kbd>
+        </AppButton>
+
+        <AppButton
+          :variant="appStore.overlayState?.isEnabled ? 'secondary' : 'icon'"
+          size="sm"
+          :tooltip="appStore.overlayState?.isEnabled ? '游戏内识别浮层：运行中（点击暂停）' : '游戏内识别浮层：已暂停（点击开启）'"
+          @click="appStore.toggleOverlay()"
+        >
+          <Eye v-if="appStore.overlayState?.isEnabled" class="h-3.5 w-3.5 text-status-success" />
+          <EyeOff v-else class="h-3.5 w-3.5 text-ink-muted" />
+          <span v-if="appStore.overlayState?.isEnabled" class="hidden xl:inline text-[11px] leading-[15px] text-status-success">
+            识别中
+          </span>
         </AppButton>
 
         <AppButton

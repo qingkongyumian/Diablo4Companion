@@ -43,6 +43,8 @@ namespace D4Companion.Entities
 
     public class MobalyticsAffix
     {
+        [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+        public string? SlotKey { get; set; }
         public string AffixText { get; set; } = string.Empty;
         public List<string> AffixTextList { get; set; } = new();
         public bool IsGreater { get; set; } = false;

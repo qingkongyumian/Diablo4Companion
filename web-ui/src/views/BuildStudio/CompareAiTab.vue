@@ -38,6 +38,7 @@ import {
   AppSelect,
   type SelectOption,
 } from '@/components/ui';
+import { D4ItemFrame } from '@/components/d4';
 import { useToast } from '@/composables/useToast';
 import { cn } from '@/lib/cn';
 import { getSlotIconUrl, getStaticIconUrl, getWebsiteIconUrl } from '@/lib/staticAssets';
@@ -493,117 +494,96 @@ async function handleSyncOverlay() {
         <AppBadge size="sm">{{ visibleSlots.length }} / {{ comparisonSlots.length }}</AppBadge>
       </div>
       <div v-if="visibleSlots.length > 0" class="space-y-2.5">
-        <div
+        <article
           v-for="slot in visibleSlots"
           :key="slot.slotKey"
-          class="grid grid-cols-1 gap-3 rounded-md border border-edge-subtle bg-surface-2 p-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]"
+          class="space-y-3 rounded-md border border-edge-subtle bg-surface-2 p-3"
         >
-          <!-- 左：游戏提取实穿 -->
-          <div class="space-y-2 border-b border-edge-subtle pb-2.5 lg:border-r lg:border-b-0 lg:pr-3 lg:pb-0">
-            <div class="flex items-center justify-between gap-2">
-              <div class="flex items-center gap-2">
-                <img
-                  :src="getTargetSlot(slot.slotKey)?.iconUrl || getSlotIconUrl(slot.slotKey)"
-                  :alt="slot.slotDisplayName"
-                  class="h-7 w-7 shrink-0 rounded-sm border border-edge-subtle bg-surface-0 object-contain p-0.5"
-                />
-                <div>
-                  <div class="flex items-center gap-1.5">
-                    <span class="text-[13px] leading-[20px] font-semibold text-ink-primary">
-                      {{ slot.slotDisplayName }}
-                    </span>
-                    <AppBadge :tone="slotStatusBadgeTone(slot)" size="sm">
-                      {{ slot.statusLabel }} · {{ slot.matchFractionText }}
-                    </AppBadge>
-                  </div>
-                  <p class="text-[11px] leading-[15px] text-ink-muted">
-                    {{ slot.equippedItem ? `游戏实穿：${slot.equippedItem.aspectOrUniqueName || slot.equippedItem.itemRarity} · ${slot.powerBadgeText}` : '尚未在游戏中悬停录制此部位' }}
-                  </p>
+          <header class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+            <div class="flex min-w-0 items-center gap-3">
+              <D4ItemFrame
+                size="sm"
+                :rarity="getTargetSlot(slot.slotKey)?.rarity"
+                :image-src="getTargetSlot(slot.slotKey)?.iconUrl"
+                :fallback-icon-src="getTargetSlot(slot.slotKey)?.slotIconUrl || getSlotIconUrl(slot.slotKey)"
+                :slot-label="slot.slotDisplayName"
+                :live-state="slot.equippedItem ? (slot.status === 'Solid' ? 'matched' : 'partial') : 'missing'"
+              />
+              <div class="min-w-0">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span class="text-[14px] leading-[20px] font-semibold text-ink-primary">{{ slot.slotDisplayName }}</span>
+                  <AppBadge :tone="slotStatusBadgeTone(slot)" size="sm">
+                    {{ slot.statusLabel }} · {{ slot.matchFractionText }}
+                  </AppBadge>
                 </div>
-              </div>
-
-              <div class="flex shrink-0 items-center gap-1">
-                <AppButton v-if="studio.context?.isFilterSynced" size="sm" variant="ghost" @click="editRules(slot)">编辑词缀</AppButton>
-                <AppButton size="sm" variant="secondary" @click="studio.openSlotInDrawer(slot.slotKey)">
-                  {{ needsReview(slot) ? '核对 OCR' : '实机详情' }}
-                </AppButton>
-                <AppButton
-                  v-if="slot.equippedItem"
-                  variant="icon"
-                  size="sm"
-                  tooltip="锁定/解锁防覆盖"
-                  @click="studio.toggleSlotLock(slot.slotKey)"
-                >
-                  <Lock v-if="slot.equippedItem.isLocked" class="h-3.5 w-3.5 text-ink-gold" />
-                  <LockOpen v-else class="h-3.5 w-3.5" />
-                </AppButton>
+                <p class="text-[11px] leading-[15px] text-ink-muted">
+                  {{ slot.equippedItem ? `游戏实穿：${slot.equippedItem.aspectOrUniqueName || slot.equippedItem.itemRarity} · ${slot.powerBadgeText}` : '尚未在游戏中悬停录制此部位' }}
+                </p>
               </div>
             </div>
-
-            <div v-if="slot.matchedAffixNames.length > 0 || slot.disposableAffixNames.length > 0" class="flex flex-wrap gap-1.5">
-              <span
-                v-for="m in slot.matchedAffixNames"
-                :key="`ok-${m}`"
-                class="rounded-sm border border-status-success/45 bg-status-success/10 px-1.5 py-0.5 text-[11px] leading-[15px] text-status-success"
-              >
-                ✓ 已有：{{ m }}
-              </span>
-              <span
-                v-for="d in slot.disposableAffixNames"
-                :key="`disp-${d}`"
-                class="rounded-sm border border-status-warning/50 bg-status-warning/10 px-1.5 py-0.5 text-[11px] leading-[15px] text-status-warning"
-              >
-                ↻ 可洗废词：{{ d }}
-              </span>
+            <div class="flex shrink-0 flex-wrap items-center gap-1">
+              <AppButton v-if="studio.context?.isFilterSynced" size="sm" variant="ghost" @click="editRules(slot)">编辑词缀</AppButton>
+              <AppButton size="sm" variant="secondary" @click="studio.openSlotInDrawer(slot.slotKey)">
+                {{ needsReview(slot) ? '核对 OCR' : '实机详情' }}
+              </AppButton>
+              <AppButton v-if="slot.equippedItem" variant="icon" size="sm" tooltip="锁定/解锁防覆盖" @click="studio.toggleSlotLock(slot.slotKey)">
+                <Lock v-if="slot.equippedItem.isLocked" class="h-3.5 w-3.5 text-ink-gold" />
+                <LockOpen v-else class="h-3.5 w-3.5" />
+              </AppButton>
             </div>
-          </div>
+          </header>
 
-          <!-- 右：外站目标 & 要做什么 -->
-          <div class="flex flex-col justify-between gap-2">
-            <div class="space-y-1.5">
-              <div class="flex flex-wrap items-center justify-between gap-2">
-                <span class="flex items-center gap-1.5 text-[12px] leading-[18px] font-semibold text-ink-gold">
-                  <img
-                    :src="getTargetSlot(slot.slotKey)?.aspectIconUrl || getStaticIconUrl('aspect_icon.png')"
-                    alt="目标"
-                    class="h-4 w-4 shrink-0 object-contain"
-                  />
-                  目标核心：{{ slot.expectedAspectOrUniqueName || getTargetSlot(slot.slotKey)?.itemName || '核心词缀达标即可' }}
-                </span>
-                <span v-if="slot.enchantPerRollChancePercent" class="text-[11px] leading-[15px] tabular-nums text-status-info">
-                  附魔单次命中约 {{ slot.enchantPerRollChancePercent }}% (词缀池 {{ slot.enchantPoolSize }})
-                </span>
+          <div class="grid grid-cols-1 gap-2 xl:grid-cols-2">
+            <section class="space-y-1.5 rounded-sm border border-edge-subtle bg-surface-1 p-2.5">
+              <h3 class="text-[11px] leading-[15px] font-semibold text-ink-secondary">实穿词缀</h3>
+              <div v-if="slot.matchedAffixNames.length > 0 || slot.disposableAffixNames.length > 0" class="flex flex-wrap gap-1.5">
+                <span
+                  v-for="m in slot.matchedAffixNames"
+                  :key="`ok-${m}`"
+                  class="rounded-sm border border-status-success/45 bg-status-success/10 px-1.5 py-0.5 text-[11px] leading-[15px] text-status-success"
+                >✓ {{ m }}</span>
+                <span
+                  v-for="d in slot.disposableAffixNames"
+                  :key="`disp-${d}`"
+                  class="rounded-sm border border-status-warning/50 bg-status-warning/10 px-1.5 py-0.5 text-[11px] leading-[15px] text-status-warning"
+                >↻ 可洗：{{ d }}</span>
               </div>
+              <p v-else class="text-[11px] leading-[15px] text-ink-muted">暂无已识别词缀</p>
+            </section>
 
-              <div v-if="slot.equippedItem && slot.missingAffixNames.length > 0" class="flex flex-wrap gap-1">
+            <section class="space-y-1.5 rounded-sm border border-edge-gold/40 bg-surface-1 p-2.5">
+              <h3 class="flex flex-wrap items-center gap-1.5 text-[11px] leading-[15px] font-semibold text-ink-gold">
+                <img
+                  :src="getTargetSlot(slot.slotKey)?.aspectIconUrl || getStaticIconUrl('aspect_icon.png')"
+                  alt="目标"
+                  class="h-4 w-4 shrink-0 object-contain"
+                />
+                <span>目标：{{ slot.expectedAspectOrUniqueName || getTargetSlot(slot.slotKey)?.itemName || '核心词缀达标即可' }}</span>
+                <span v-if="slot.enchantPerRollChancePercent" class="font-normal tabular-nums text-status-info">
+                  附魔单次约 {{ slot.enchantPerRollChancePercent }}%（词缀池 {{ slot.enchantPoolSize }}）
+                </span>
+              </h3>
+              <div v-if="slot.equippedItem && slot.missingAffixNames.length > 0" class="flex flex-wrap gap-1.5">
                 <span
                   v-for="miss in slot.missingAffixNames"
                   :key="`miss-${miss}`"
                   class="rounded-sm border border-status-danger/45 bg-status-danger/10 px-1.5 py-0.5 text-[11px] leading-[15px] text-status-danger"
-                >
-                  ✕ 缺失：{{ miss }}
-                </span>
+                >✕ {{ miss }}</span>
               </div>
-
-              <div
-                v-if="getTargetSlot(slot.slotKey)?.horadricText"
-                class="flex items-center gap-1.5 text-[11px] leading-[15px] text-ink-gold"
-              >
+              <p v-if="getTargetSlot(slot.slotKey)?.horadricText" class="flex items-center gap-1.5 text-[11px] leading-[15px] text-ink-gold">
                 <img :src="getStaticIconUrl('seasonal_icon.png')" alt="S16" class="h-3.5 w-3.5 shrink-0 object-contain" />
                 <span>S16 护身符词条：{{ getTargetSlot(slot.slotKey)?.horadricText }}</span>
-              </div>
-            </div>
-
-            <div class="flex flex-wrap items-center justify-between gap-2 rounded-sm border border-edge-subtle bg-surface-1 px-2.5 py-1.5 text-[12px] leading-[18px]">
-              <span class="font-medium text-ink-primary">
-                下一步：{{ slot.recommendedAction }}
-              </span>
-              <span v-if="slot.targetBossName" class="shrink-0 text-[11px] leading-[15px] text-ink-bronze">
-                出处：{{ slot.targetBossName }} · {{ slot.targetBossMaterials }}
-              </span>
-            </div>
+              </p>
+            </section>
           </div>
-        </div>
+
+          <footer class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-sm border-l-2 border-edge-gold-bright bg-brand-gold-soft px-2.5 py-1.5 text-[12px] leading-[18px]">
+            <span class="font-medium text-ink-primary">下一步：{{ slot.recommendedAction }}</span>
+            <span v-if="slot.targetBossName" class="text-[11px] leading-[15px] text-ink-bronze">
+              出处：{{ slot.targetBossName }} · {{ slot.targetBossMaterials }}
+            </span>
+          </footer>
+        </article>
       </div>
 
       <AppEmptyState
@@ -708,8 +688,8 @@ async function handleSyncOverlay() {
     <!-- 区块 D：发给 AI 构筑顾问诊断中心 -->
     <AppCard variant="panel" padding="sm" class="space-y-3 border-edge-gold">
       <header class="flex flex-wrap items-center justify-between gap-2">
-        <div class="flex items-center gap-2">
-          <Bot class="h-5 w-5 text-ink-gold" />
+        <div class="flex min-w-0 flex-1 items-start gap-2">
+          <Bot class="mt-0.5 h-5 w-5 shrink-0 text-ink-gold" />
           <div>
             <h2 class="text-[14px] leading-[20px] font-semibold text-ink-gold">
               发给 AI 构筑对比与提升路线诊断
@@ -730,37 +710,58 @@ async function handleSyncOverlay() {
         </div>
       </header>
 
-      <div class="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-[200px_200px_1fr]">
-        <AppSelect v-model="detailMode" :options="detailOptions" />
-        <AppSelect v-model="focusMode" :options="focusOptions" />
-        <AppInput
-          v-model="userQuestion"
-          placeholder="补充提问：例如「目前只有 2 次精造，优先做哪件或先洗哪个词缀？」"
-          @keyup.enter="handleAskCodex"
-        />
+      <div class="grid grid-cols-1 gap-2 md:grid-cols-2">
+        <label class="space-y-1">
+          <span class="block text-[11px] leading-[15px] text-ink-muted">对比深度</span>
+          <AppSelect v-model="detailMode" :options="detailOptions" />
+        </label>
+        <label class="space-y-1">
+          <span class="block text-[11px] leading-[15px] text-ink-muted">聚焦范围</span>
+          <AppSelect v-model="focusMode" :options="focusOptions" />
+        </label>
       </div>
+      <label class="block space-y-1">
+        <span class="block text-[11px] leading-[15px] text-ink-muted">补充提问（可选）</span>
+        <textarea
+          v-model="userQuestion"
+          rows="2"
+          aria-label="补充提问"
+          placeholder="例如：目前只有 2 次精造，优先做哪件或先洗哪个词缀？"
+          class="w-full resize-y rounded-sm border border-edge-strong bg-surface-0 p-2 text-[12px] leading-[18px] text-ink-primary placeholder:text-ink-muted focus:border-edge-gold focus:outline-none"
+        />
+      </label>
 
-      <div class="flex flex-wrap items-center gap-2">
-        <AppButton variant="primary" size="sm" @click="handleCopyAiPrompt">
-          <ClipboardCopy class="h-3.5 w-3.5" />
-          <span>复制完整 AI 提问</span>
-        </AppButton>
-        <AppButton variant="secondary" size="sm" @click="handleOpenChatGpt">
-          <ExternalLink class="h-3.5 w-3.5" />
-          <span>复制并打开 ChatGPT</span>
-        </AppButton>
-        <AppButton variant="secondary" size="sm" :loading="aiBusy" @click="handleAskCodex">
-          <Send class="h-3.5 w-3.5 text-ink-gold" />
-          <span>Codex 联网诊断</span>
-        </AppButton>
-        <AppButton variant="secondary" size="sm" :loading="aiBusy" @click="handleAskOpenAi">
-          <Sparkles class="h-3.5 w-3.5 text-status-info" />
-          <span>OpenAI API 诊断</span>
-        </AppButton>
-        <AppButton variant="ghost" size="sm" @click="handleRefreshPromptPreview">
-          <FileText class="h-3.5 w-3.5" />
-          <span>{{ showPromptPreview ? '刷新提示词预览' : '预览发给 AI 的内容' }}</span>
-        </AppButton>
+      <div class="grid grid-cols-1 gap-2 lg:grid-cols-2">
+        <section class="space-y-2 rounded-sm border border-edge-subtle bg-surface-2 p-2.5">
+          <h3 class="text-[12px] leading-[18px] font-semibold text-ink-primary">复制到外部 AI</h3>
+          <div class="flex flex-wrap items-center gap-2">
+            <AppButton variant="primary" size="sm" @click="handleCopyAiPrompt">
+              <ClipboardCopy class="h-3.5 w-3.5" />
+              <span>复制完整提问</span>
+            </AppButton>
+            <AppButton variant="secondary" size="sm" @click="handleOpenChatGpt">
+              <ExternalLink class="h-3.5 w-3.5" />
+              <span>复制并打开 ChatGPT</span>
+            </AppButton>
+            <AppButton variant="ghost" size="sm" @click="handleRefreshPromptPreview">
+              <FileText class="h-3.5 w-3.5" />
+              <span>{{ showPromptPreview ? '刷新预览' : '预览内容' }}</span>
+            </AppButton>
+          </div>
+        </section>
+        <section class="space-y-2 rounded-sm border border-edge-subtle bg-surface-2 p-2.5">
+          <h3 class="text-[12px] leading-[18px] font-semibold text-ink-primary">直接联网诊断</h3>
+          <div class="flex flex-wrap items-center gap-2">
+            <AppButton variant="secondary" size="sm" :loading="aiBusy" @click="handleAskCodex">
+              <Send class="h-3.5 w-3.5 text-ink-gold" />
+              <span>Codex 诊断</span>
+            </AppButton>
+            <AppButton variant="secondary" size="sm" :loading="aiBusy" @click="handleAskOpenAi">
+              <Sparkles class="h-3.5 w-3.5 text-status-info" />
+              <span>OpenAI API 诊断</span>
+            </AppButton>
+          </div>
+        </section>
       </div>
 
       <div v-if="showPromptPreview && promptPreview" class="space-y-1">

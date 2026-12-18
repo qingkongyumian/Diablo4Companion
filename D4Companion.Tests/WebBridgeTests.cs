@@ -12,6 +12,13 @@ namespace D4Companion.Tests;
 [TestFixture]
 public class WebBridgeTests
 {
+    [Test]
+    public void MaxrollReadsLegacyBoardArray()
+    {
+        var step = JsonSerializer.Deserialize<MaxrollBuildDataParagonStep>("""{"data":[{"id":"A"}]}""");
+        Assert.That(step!.Data.Boards.Single().Id, Is.EqualTo("A"));
+    }
+
     [TestCase(25, true, 0, 1.5)]
     [TestCase(25, false, 1, 1.75)]
     [TestCase(25, true, 1, 2.0)]
@@ -68,9 +75,12 @@ public class WebBridgeTests
     public void StartupOptionsParseSupportsWebUiAndLegacyWpfPrecedence()
     {
         var def = AppStartupOptions.Parse([], _ => null);
-        Assert.That(def.UseWebUi, Is.False);
+        Assert.That(def.UseWebUi, Is.True);
         Assert.That(def.StartRoute, Is.EqualTo("/"));
         Assert.That(def.DevServerUrl, Is.Null);
+
+        var envDisabled = AppStartupOptions.Parse([], key => key == "D4C_WEB_UI" ? "0" : null);
+        Assert.That(envDisabled.UseWebUi, Is.False);
 
         var webUi = AppStartupOptions.Parse(["--web-ui", "--gallery"], _ => null);
         Assert.That(webUi.UseWebUi, Is.True);
@@ -246,6 +256,7 @@ public class WebBridgeTests
             CreatePresetCalled = true;
         }
 
+        public bool ImportPlannerResponse(string id, string json) => throw new NotSupportedException();
         public void DownloadD2CoreBuild(string buildIdD2Core) { }
         public void RemoveD2CoreBuild(string buildId) { }
     }
@@ -411,6 +422,35 @@ public class WebBridgeTests
                 Assert.That(res.GetProperty("guide").GetProperty("sections").GetArrayLength(), Is.EqualTo(1));
             }
 
+            settingsManager.Settings.SelectedAppLanguage = "zh-CN";
+            affixManager.AffixPresets.Add(new AffixPreset
+            {
+                Name = "foreign", SourceSite = "D4Builds", SourceBuildId = "other",
+                ImportedEquipment = new()
+                {
+                    ["helm"] = new ImportedGear
+                    {
+                        Id = "Helm_Unique_Generic_003", OriginalName = "Godslayer Crown", Unique = true,
+                        Modifiers =
+                        [
+                            new ImportedModifier("S04_Life", "Maximum Life", true, false),
+                            new ImportedModifier("CoreStat_Intelligence", "Intelligence", false, false),
+                            new ImportedModifier("", "Aspect Of Shredding Blades", false, false),
+                            new ImportedModifier("", "Unknown modifier", false, false)
+                        ]
+                    }
+                }
+            });
+            using (var foreign = JsonDocument.Parse(await dispatcher.DispatchJsonAsync(
+                """{"id":11,"method":"builds.getStudioContext","params":{"presetName":"foreign"}}""")))
+            {
+                var slot = foreign.RootElement.GetProperty("result").GetProperty("slots").EnumerateArray().Single();
+                Assert.That(slot.GetProperty("itemName").GetString(), Is.EqualTo("弑神者之冠"));
+                Assert.That(slot.GetProperty("iconUrl").GetString(), Does.Contain("/Helm_Unique_Generic_003").And.Not.Contain("Talisman"));
+                Assert.That(slot.GetProperty("affixes").EnumerateArray().Select(a => a.GetProperty("label").GetString()),
+                    Is.EqualTo(new[] { "生命上限", "智力", "碎切刀锋之威能", "Unknown modifier" }));
+            }
+
             // 3. builds.saveWarPlanProgress
             string saveWpRaw = await dispatcher.DispatchJsonAsync("""{"id":4,"method":"builds.saveWarPlanProgress","params":{"treeKey":"Warplans_Pit","history":[729,730]}}""");
             using (var doc = JsonDocument.Parse(saveWpRaw))
@@ -458,6 +498,7 @@ public class WebBridgeTests
     {
         public List<D4BuildsBuild> D4BuildsBuilds { get; set; } = [];
         public void CreatePresetFromD4BuildsBuild(D4BuildsBuildVariant d4BuildsBuild, string buildNameOriginal, string buildName) { }
+        public void ImportPageBuild(D4BuildsBuild build) => throw new NotSupportedException();
         public void DownloadD4BuildsBuild(string buildIdD4Builds) { }
         public void RemoveD4BuildsBuild(string buildId) => D4BuildsBuilds.RemoveAll(b => b.Id == buildId);
     }
@@ -466,6 +507,7 @@ public class WebBridgeTests
     {
         public List<InfinityBuildsBuild> InfinityBuildsBuilds { get; set; } = [];
         public void CreatePresetFromInfinityBuildsBuild(InfinityBuildsBuildVariant infinityBuildsBuild, string buildNameOriginal, string buildName) { }
+        public void ImportPageBuild(string url, string json) => throw new NotSupportedException();
         public void DownloadInfinityBuildsBuild(string buildUrlInfinityBuilds) { }
         public void RemoveInfinityBuildsBuild(string buildId) => InfinityBuildsBuilds.RemoveAll(b => b.Id == buildId);
     }
@@ -474,6 +516,7 @@ public class WebBridgeTests
     {
         public List<MaxrollBuild> MaxrollBuilds { get; set; } = [];
         public void CreatePresetFromMaxrollBuild(MaxrollBuild maxrollBuild, string profile, string name) { }
+        public Task ImportPlannerAsync(string id) => throw new NotSupportedException();
         public void DownloadMaxrollBuild(string name) { }
         public void RemoveMaxrollBuild(string buildId) => MaxrollBuilds.RemoveAll(b => b.Id == buildId);
     }
@@ -483,6 +526,7 @@ public class WebBridgeTests
         public List<MobalyticsBuild> MobalyticsBuilds { get; set; } = [];
         public List<MobalyticsProfile> MobalyticsProfiles { get; set; } = [];
         public void CreatePresetFromMobalyticsBuild(MobalyticsBuildVariant mobalyticsBuild, string buildNameOriginal, string buildName) { }
+        public void ImportPageBuild(string url, string json) => throw new NotSupportedException();
         public void DownloadMobalyticsBuild(string buildUrl) { }
         public void RemoveMobalyticsBuild(string buildId) => MobalyticsBuilds.RemoveAll(b => b.Id == buildId);
         public void RemoveMobalyticsProfile(string profileIdName) { }
@@ -595,6 +639,7 @@ public class WebBridgeTests
             string? openedBrowserUrl = null;
             var dispatcher = new WebRpcDispatcher(NullLogger<WebRpcDispatcher>.Instance);
             new PresetsRpcHandler(affixManager, settingsManager, snapshotService).RegisterAll(dispatcher);
+            var importCompletion = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             new BuildsHubRpcHandler(
                 affixManager,
                 settingsManager,
@@ -606,7 +651,14 @@ public class WebBridgeTests
                 new FakeBuildsManagerMobalytics(),
                 remoteDataSyncService: null,
                 openBrowserCallback: url => openedBrowserUrl = url,
-                dataDirectory: tempDir).RegisterAll(dispatcher);
+                dataDirectory: tempDir,
+                importPage: _ => importCompletion.Task).RegisterAll(dispatcher);
+
+            var download = dispatcher.DispatchJsonAsync("""{"id":12,"method":"builds.downloadByUrl","params":{"url":"25I3"}}""");
+            Assert.That(download.IsCompleted, Is.False);
+            importCompletion.SetResult();
+            using (var imported = JsonDocument.Parse(await download))
+                Assert.That(imported.RootElement.GetProperty("result").GetProperty("imported").GetBoolean(), Is.True);
 
             // 1. presets.create (with copyFrom)
             string createRaw = await dispatcher.DispatchJsonAsync("""{"id":1,"method":"presets.create","params":{"name":"Clone Preset","copyFrom":"Starter Preset"}}""");
@@ -658,7 +710,7 @@ public class WebBridgeTests
             using (var doc = JsonDocument.Parse(hubRaw))
             {
                 var res = doc.RootElement.GetProperty("result");
-                Assert.That(res.GetProperty("curatedBuilds").GetArrayLength(), Is.EqualTo(1));
+                Assert.That(res.GetProperty("curatedBuilds").GetArrayLength(), Is.Zero);
                 Assert.That(res.GetProperty("portals").GetArrayLength(), Is.EqualTo(5));
                 Assert.That(res.GetProperty("localBuilds").GetArrayLength(), Is.EqualTo(1));
             }
@@ -1210,5 +1262,121 @@ public class WebBridgeTests
             try { Directory.Delete(tempDir, true); } catch { }
             RestoreConfigFiles(backup);
         }
+    }
+
+    private sealed class FakeOverlayRuntimeBridge : IOverlayRuntimeBridge
+    {
+        public bool IsEnabled { get; set; }
+        public bool QuickHudOpen { get; set; }
+        public string? LastOpenedTarget { get; private set; }
+        public string? LastFeedbackNote { get; private set; }
+
+        public OverlayRuntimeStateDto GetState() => new(
+            IsEnabled,
+            false,
+            "Show All",
+            QuickHudOpen,
+            false,
+            false);
+
+        public OverlayRuntimeStateDto ToggleOverlay()
+        {
+            IsEnabled = !IsEnabled;
+            return GetState();
+        }
+
+        public void OpenToolWindow(string target)
+        {
+            LastOpenedTarget = target;
+            if (target == "quickhud")
+                QuickHudOpen = !QuickHudOpen;
+        }
+
+        public OcrFeedbackCaptureResult RecordFeedback(string note)
+        {
+            LastFeedbackNote = note;
+            return new OcrFeedbackCaptureResult(true, 1, "Logging/OcrFeedback/test", "Recorded");
+        }
+    }
+
+    private sealed class NoopHttpClientHandler : IHttpClientHandler
+    {
+        public Task<string> GetRequest(string uri) => Task.FromResult(string.Empty);
+        public Task DownloadZip(string uri) => Task.CompletedTask;
+        public Task DownloadZipSystemPreset(string uri) => Task.CompletedTask;
+    }
+
+    [Test]
+    public async Task OverlayRpcHandlerControlsRuntimeAndValidatesTargets()
+    {
+        var bridge = new FakeOverlayRuntimeBridge();
+        var dispatcher = new WebRpcDispatcher(NullLogger<WebRpcDispatcher>.Instance);
+        new OverlayRpcHandler(bridge).RegisterAll(dispatcher);
+
+        string initialRaw = await dispatcher.DispatchJsonAsync("""{"id":1,"method":"overlay.getState"}""");
+        using (var doc = JsonDocument.Parse(initialRaw))
+        {
+            Assert.That(doc.RootElement.GetProperty("result").GetProperty("isEnabled").GetBoolean(), Is.False);
+        }
+
+        string toggleRaw = await dispatcher.DispatchJsonAsync("""{"id":2,"method":"overlay.toggle"}""");
+        using (var doc = JsonDocument.Parse(toggleRaw))
+        {
+            Assert.That(doc.RootElement.GetProperty("result").GetProperty("isEnabled").GetBoolean(), Is.True);
+        }
+
+        string openRaw = await dispatcher.DispatchJsonAsync("""{"id":3,"method":"overlay.openToolWindow","params":{"target":"quickHud"}}""");
+        using (var doc = JsonDocument.Parse(openRaw))
+        {
+            Assert.That(bridge.LastOpenedTarget, Is.EqualTo("quickhud"));
+            Assert.That(doc.RootElement.GetProperty("result").GetProperty("opened").GetString(), Is.EqualTo("quickHud"));
+            Assert.That(doc.RootElement.GetProperty("result").GetProperty("state").GetProperty("isQuickHudOpen").GetBoolean(), Is.True);
+        }
+
+        string feedbackRaw = await dispatcher.DispatchJsonAsync("""{"id":4,"method":"overlay.recordFeedback","params":{"note":"CommandPalette"}}""");
+        using (var doc = JsonDocument.Parse(feedbackRaw))
+        {
+            Assert.That(bridge.LastFeedbackNote, Is.EqualTo("CommandPalette"));
+            Assert.That(doc.RootElement.GetProperty("result").GetProperty("success").GetBoolean(), Is.True);
+        }
+
+        string badRaw = await dispatcher.DispatchJsonAsync("""{"id":5,"method":"overlay.openToolWindow","params":{"target":"nope"}}""");
+        using (var doc = JsonDocument.Parse(badRaw))
+        {
+            Assert.That(doc.RootElement.GetProperty("error").GetProperty("code").GetString(), Is.EqualTo(WebRpcErrorCodes.InvalidParams));
+        }
+    }
+
+    [Test]
+    public void ReleaseManagerParsesForkAndUpstreamVersionTags()
+    {
+        Assert.That(ReleaseManager.TryParseTagVersion("zh-cn-v5.8.7", out var v1), Is.True);
+        Assert.That(v1, Is.EqualTo(new Version(5, 8, 7, 0)));
+
+        Assert.That(ReleaseManager.TryParseTagVersion("zh-cn-v5.6.2-1", out var v2), Is.True);
+        Assert.That(v2, Is.EqualTo(new Version(5, 6, 2, 1)));
+
+        Assert.That(ReleaseManager.TryParseTagVersion("v5.6.3.0", out var v3), Is.True);
+        Assert.That(v3, Is.EqualTo(new Version(5, 6, 3, 0)));
+
+        Assert.That(ReleaseManager.TryParseTagVersion("zh-cn-web-tooltip-perf-2026-12-15", out _), Is.False);
+        Assert.That(ReleaseManager.TryParseTagVersion(null, out _), Is.False);
+
+        var settingsManager = new SettingsManager { Settings = new SettingsD4 { CheckForUpdates = false } };
+        var rm = new ReleaseManager(NullLogger<ReleaseManager>.Instance, new NoopHttpClientHandler(), settingsManager);
+        Assert.That(rm.Repository, Is.EqualTo("https://api.github.com/repos/qingkongyumian/Diablo4Companion/releases"));
+
+        rm.Releases.AddRange(
+        [
+            new Release { Version = "zh-cn-web-tooltip-perf-2026-12-15" },
+            new Release { Version = "zh-cn-v5.8.6" },
+            new Release { Version = "zh-cn-v5.8.9", Draft = true },
+            new Release { Version = "zh-cn-v5.8.8", HtmlUrl = "https://github.com/qingkongyumian/Diablo4Companion/releases/tag/zh-cn-v5.8.8" }
+        ]);
+
+        var latest = rm.GetLatestRelease(new Version(5, 8, 7, 0));
+        Assert.That(latest, Is.Not.Null);
+        Assert.That(latest!.Version, Is.EqualTo("zh-cn-v5.8.8"));
+        Assert.That(rm.GetLatestRelease(new Version(5, 8, 8, 0)), Is.Null);
     }
 }

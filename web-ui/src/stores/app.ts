@@ -1,8 +1,14 @@
 import { defineStore } from 'pinia';
 import { ref } from 'vue';
-import { appApi } from '@/api/endpoints';
+import { appApi, overlayApi } from '@/api/endpoints';
 import { rpcBridge } from '@/api/transport';
-import type { BootstrapPayload, WindowControlAction, WindowStatePayload } from '@/api/types';
+import type {
+  BootstrapPayload,
+  OverlayRuntimeStateDto,
+  OverlayToolWindowTarget,
+  WindowControlAction,
+  WindowStatePayload,
+} from '@/api/types';
 
 export interface HostEventRecord {
   id: number;
@@ -18,10 +24,13 @@ export const useAppStore = defineStore('app', () => {
   const lastLatencyMs = ref<number | null>(null);
   const isMaximized = ref(false);
   const navCollapsed = ref(false);
+  const overlayState = ref<OverlayRuntimeStateDto | null>(null);
   const recentEvents = ref<HostEventRecord[]>([]);
 
   let listenersInitialized = false;
   let unbindWindowState: (() => void) | null = null;
+  let unbindOverlayState: (() => void) | null = null;
+  let unbindUpdateAvailable: (() => void) | null = null;
   let eventSeq = 1;
 
   function pushEvent(event: string, summary: string) {
@@ -50,6 +59,7 @@ export const useAppStore = defineStore('app', () => {
         'app.getBootstrap',
         `${result.isWebViewHost ? 'WebView2' : 'Mock'} · v${result.appVersion} · ${elapsed}ms`,
       );
+      void loadOverlayState();
       return result;
     } catch (err) {
       error.value = err instanceof Error ? err.message : String(err);
@@ -80,6 +90,38 @@ export const useAppStore = defineStore('app', () => {
     navCollapsed.value = collapsed;
   }
 
+  async function loadOverlayState(): Promise<OverlayRuntimeStateDto | null> {
+    try {
+      const state = await overlayApi.getState();
+      overlayState.value = state;
+      return state;
+    } catch {
+      return null;
+    }
+  }
+
+  async function toggleOverlay(): Promise<OverlayRuntimeStateDto | null> {
+    try {
+      const state = await overlayApi.toggle();
+      overlayState.value = state;
+      pushEvent('overlay.toggle', state.isEnabled ? '游戏内识别已开启' : '游戏内识别已暂停');
+      return state;
+    } catch (err) {
+      error.value = err instanceof Error ? err.message : String(err);
+      return null;
+    }
+  }
+
+  async function openOverlayToolWindow(target: OverlayToolWindowTarget) {
+    const res = await overlayApi.openToolWindow(target);
+    overlayState.value = res.state;
+    return res;
+  }
+
+  async function recordOverlayFeedback(note?: string) {
+    return overlayApi.recordFeedback(note);
+  }
+
   function initHostListeners() {
     if (listenersInitialized) return;
     listenersInitialized = true;
@@ -87,11 +129,26 @@ export const useAppStore = defineStore('app', () => {
       isMaximized.value = state.isMaximized;
       pushEvent('window.stateChanged', `max=${state.isMaximized}, ${state.width}×${state.height}`);
     });
+    unbindOverlayState = overlayApi.onStateChanged((state) => {
+      overlayState.value = state;
+    });
+    unbindUpdateAvailable = appApi.onUpdateAvailable((info) => {
+      if (bootstrap.value) {
+        bootstrap.value = { ...bootstrap.value, updateInfo: info };
+      }
+      if (info.available) {
+        pushEvent('app.updateAvailable', `发现新版本 ${info.latestTag}`);
+      }
+    });
   }
 
   function disposeHostListeners() {
     unbindWindowState?.();
     unbindWindowState = null;
+    unbindOverlayState?.();
+    unbindOverlayState = null;
+    unbindUpdateAvailable?.();
+    unbindUpdateAvailable = null;
     listenersInitialized = false;
   }
 
@@ -103,8 +160,13 @@ export const useAppStore = defineStore('app', () => {
     lastLatencyMs,
     isMaximized,
     navCollapsed,
+    overlayState,
     recentEvents,
     loadBootstrap,
+    loadOverlayState,
+    toggleOverlay,
+    openOverlayToolWindow,
+    recordOverlayFeedback,
     windowControl,
     toggleNavCollapsed,
     setNavCollapsed,

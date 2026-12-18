@@ -421,6 +421,21 @@ namespace D4Companion.Services
             _affixManager.AddAffixPreset(affixPreset);
         }
 
+        public void ImportPageBuild(string url, string json)
+        {
+            var options = new JsonSerializerOptions { Converters = { new BoolConverter(), new IntConverter() } };
+            var data = JsonSerializer.Deserialize<InfinityBuildsBuildJson>(json, options);
+            if (data?.Variants?.Any(v => !string.IsNullOrWhiteSpace(v.Name)) != true)
+                throw new InvalidDataException("InfinityBuilds 未返回可用分支。");
+            var build = new InfinityBuildsBuild { Id = data.ShareSlug, Url = url, Name = data.Title, Date = data.UpdatedAt };
+            ExportBuildVariants(build, data);
+            ConvertBuildVariants(build);
+            CommunityBuildFile.Save("InfinityBuilds", build.Id, JsonSerializer.Serialize(build));
+            LoadAvailableInfinityBuildsBuilds();
+            if (!InfinityBuildsBuilds.Any(b => b.Id == build.Id && b.Variants.Count > 0))
+                throw new InvalidDataException("InfinityBuilds 配装未能载入本地库。");
+        }
+
         public void DownloadInfinityBuildsBuild(string buildUrl)
         {
             try
@@ -513,7 +528,8 @@ namespace D4Companion.Services
 
                 var affixPreset = new AffixPreset
                 {
-                    Name = variant.Name
+                    Name = variant.Name,
+                    ImportedEquipment = variant.AffixPreset.ImportedEquipment
                 };
 
                 // Prepare affixes
@@ -560,15 +576,15 @@ namespace D4Companion.Services
                     affixesInfinityBuilds.Add(new Tuple<string, InfinityBuildsAffix>(Constants.ItemTypeConstants.Offhand, affixInfinityBuilds));
                 }
 
-                // Find matching affix ids
-                ConcurrentBag<ItemAffix> itemAffixBag = new ConcurrentBag<ItemAffix>();
-                Parallel.ForEach(affixesInfinityBuilds, affixInfinityBuilds =>
+                // Preserve the original slot and order before filter rules merge twin slots.
+                var rows = affixesInfinityBuilds.AsParallel().AsOrdered().Select(row =>
+                    (Source: row.Item2, Rule: ConvertItemAffix(row))).ToList();
+                foreach (var (source, rule) in rows)
                 {
-                    var itemAffixResult = ConvertItemAffix(affixInfinityBuilds);
-                    itemAffixBag.Add(itemAffixResult);
-                });
-                affixPreset.ItemAffixes.AddRange(itemAffixBag);
-                affixPreset.ItemAffixes.RemoveAll(a => string.IsNullOrWhiteSpace(a.Id));
+                    if (!string.IsNullOrEmpty(rule.Id)) affixPreset.ItemAffixes.Add(rule);
+                    if (source.SlotKey != null && affixPreset.ImportedEquipment?.TryGetValue(source.SlotKey, out var gear) == true)
+                        gear.Modifiers.Add(new(rule.Id, source.AffixText, rule.IsGreater, rule.IsTempered));
+                }
 
                 // Sort affixes
                 affixPreset.ItemAffixes.Sort((x, y) =>
@@ -809,6 +825,20 @@ namespace D4Companion.Services
                 Name = variantName
             };
 
+            var equipment = new Dictionary<string, ImportedGear>();
+            foreach (var entry in buildVariant.Gear)
+            {
+                bool unique = entry.Kind is "unique" or "mythic";
+                string key = unique ? entry.ItemId : entry.AspectId;
+                if (string.IsNullOrEmpty(key)) continue;
+                equipment[SlotKey(entry.Slot)] = new ImportedGear
+                {
+                    OriginalName = string.IsNullOrWhiteSpace(entry.ItemName) ? key : entry.ItemName,
+                    Unique = unique,
+                    Id = unique ? ConvertItemUnique(key).Id : ConvertItemAspect(key).Id
+                };
+            }
+            infinityBuildsBuildVariant.AffixPreset.ImportedEquipment = equipment;
             infinityBuildsBuildVariant.Aspect = GetAllAspects(buildVariant);
             infinityBuildsBuildVariant.Uniques = GetAllUniques(buildVariant);
 
@@ -872,6 +902,11 @@ namespace D4Companion.Services
             WeakReferenceMessenger.Default.Send(new InfinityBuildsCompletedMessage());
         }
 
+        private static string SlotKey(string slot) => slot switch
+        {
+            "mainhand" or "twoHander" => "weapon", "offhandWeapon" => "offhand", _ => slot
+        };
+
         private List<InfinityBuildsAffix> GetAllAffixes(InfinityBuildsBuildVariantJson buildVariant, string itemType)
         {
             try
@@ -906,6 +941,7 @@ namespace D4Companion.Services
                         infinityBuildsAffix.IsTempered = affix.Tempered;
                         infinityBuildsAffix.AffixText = affix.AffixId;
                         infinityBuildsAffix.AffixTextList = affix.AffixId.Split('-').ToList();
+                        infinityBuildsAffix.SlotKey = SlotKey(itemType);
                         affixes.Add(infinityBuildsAffix);
                     }
                 }

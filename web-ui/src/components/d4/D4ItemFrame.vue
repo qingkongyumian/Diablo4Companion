@@ -44,6 +44,7 @@ const props = withDefaults(defineProps<Props>(), {
 });
 
 const imageFailed = ref(false);
+const failedSockets = ref<string[]>([]);
 const fallbackFailed = ref(false);
 
 watch(
@@ -57,12 +58,11 @@ watch(
 
 <template>
   <div
-    :title="slotLabel"
     :class="
       cn(
-        'd4-slot-frame relative flex shrink-0 items-center justify-center overflow-hidden select-none transition-transform duration-120 ease-out',
+        'group/frame d4-slot-frame relative flex shrink-0 items-center justify-center overflow-hidden select-none transition-transform duration-120 ease-out',
         `d4-slot-frame--${rarity}`,
-        size === 'sm' ? 'h-[60px] w-[36px]' : 'h-[82px] w-[50px]',
+        size === 'sm' ? 'h-[60px] w-[36px]' : 'h-[80px] w-[48px]',
         selected && 'ring-2 ring-edge-gold-bright',
         $props.class,
       )
@@ -72,7 +72,7 @@ watch(
       v-if="imageSrc && !imageFailed"
       :src="imageSrc"
       :alt="slotLabel"
-      class="h-full w-full object-contain p-1"
+      class="h-full w-full object-contain"
       @error="imageFailed = true"
     />
 
@@ -103,28 +103,21 @@ watch(
       "
     />
 
-    <!-- 官方凹槽环居中垂直嵌合（1:1 暗黑4 C 面板 / 暗黑核） -->
     <div
       v-if="sockets > 0"
-      class="pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center gap-0.5"
+      class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center opacity-55 group-hover/frame:opacity-100 transition-opacity duration-120 group-hover/gear:opacity-100 group-focus-visible/gear:opacity-100"
     >
       <span
         v-for="idx in sockets"
         :key="idx"
-        :class="
-          cn(
-            'd4-socket-ring flex items-center justify-center p-[3px]',
-            size === 'sm'
-              ? (sockets > 1 ? 'h-[16px] w-[16px]' : 'h-[19px] w-[19px]')
-              : (sockets > 1 ? 'h-[23px] w-[23px]' : 'h-[27px] w-[27px]'),
-          )
-        "
+        class="d4-socket-ring flex aspect-square w-[62.5%] items-center justify-center"
       >
         <img
-          v-if="socketIcons[idx - 1]"
+          v-if="socketIcons[idx - 1] && !failedSockets.includes(socketIcons[idx - 1]!)"
           :src="socketIcons[idx - 1]"
-          alt="孔位"
+          alt=""
           class="h-full w-full object-contain"
+          @error="failedSockets.push(socketIcons[idx - 1]!)"
         />
         <span
           v-else-if="idx <= filledSockets"

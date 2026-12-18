@@ -20,7 +20,7 @@ function createTestRouter() {
 }
 
 describe('Phase 2: BuildsHub & AffixWorkbench', () => {
-  it('BuildsHub renders presets, curated builds, supports share code import and URL detection', async () => {
+  it('BuildsHub renders community portals, presets, supports share code import and URL detection', async () => {
     const pinia = createPinia();
     setActivePinia(pinia);
     const router = createTestRouter();
@@ -45,6 +45,10 @@ describe('Phase 2: BuildsHub & AffixWorkbench', () => {
     expect(wrapper.text()).toContain('BD 大厅');
     expect(wrapper.text()).toContain('我的方案库');
 
+    expect(hub.section).toBe('import');
+    expect(wrapper.text()).toContain('社区网站');
+    expect(wrapper.text()).not.toContain('精选');
+    hub.section = 'presets';
     // Search presets
     hub.presetQuery = '暴风雪';
     await flushPromises();
@@ -57,11 +61,6 @@ describe('Phase 2: BuildsHub & AffixWorkbench', () => {
     expect(importedName).toBe('分享码单元测试BD');
     expect(wrapper.text()).toContain('分享码单元测试BD');
 
-    // Switch to curated builds section & verify filter
-    hub.section = 'curated';
-    await flushPromises();
-    expect(wrapper.text()).toContain('闪电矛 · 极速清图');
-
     // Switch to URL import section & detect D2Core link
     hub.section = 'import';
     await hub.detectUrl('https://www.d2core.com/d4/planner?bd=25I3');
@@ -69,6 +68,11 @@ describe('Phase 2: BuildsHub & AffixWorkbench', () => {
     expect(hub.detectedUrl?.detected).toBe(true);
     expect(hub.detectedUrl?.source).toBe('D2Core');
     expect(wrapper.text()).toContain('暗黑核 (D2Core) · ID 25I3');
+    await hub.startDownload();
+    expect(hub.importMessage).toContain('已导入');
+    await expect(hub.startDownload('!')).rejects.toThrow();
+    expect(hub.downloading).toBe(false);
+    expect(hub.importMessage).toContain('导入失败');
   });
 
   it('AffixWorkbench uses virtual scrolling over 1,000+ affixes, toggles slot rules and queries enchant pool', async () => {

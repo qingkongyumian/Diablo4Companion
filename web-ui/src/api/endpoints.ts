@@ -16,6 +16,10 @@ import type {
   DownloadCommunityBuildResult,
   EnchantPoolResultDto,
   OpenPathResult,
+  OverlayFeedbackResult,
+  OverlayOpenToolResult,
+  OverlayRuntimeStateDto,
+  OverlayToolWindowTarget,
   PresetCreateResult,
   PresetDeleteResult,
   PresetExportCodeResult,
@@ -32,6 +36,7 @@ import type {
   StudioContextDto,
   TelemetrySnapshotDto,
   TradeListPayloadDto,
+  UpdateInfoDto,
   WindowControlAction,
   WindowStatePayload,
   WorkbenchCategory,
@@ -57,6 +62,10 @@ export const appApi = {
 
   onWindowStateChanged(handler: (state: WindowStatePayload) => void): () => void {
     return rpcBridge.on<WindowStatePayload>('window.stateChanged', handler);
+  },
+
+  onUpdateAvailable(handler: (info: UpdateInfoDto) => void): () => void {
+    return rpcBridge.on<UpdateInfoDto>('app.updateAvailable', handler);
   },
 };
 
@@ -552,5 +561,27 @@ export const advisorApi = {
 
   onScanUpdated(handler: (payload: AdvisorStateDto) => void): () => void {
     return rpcBridge.on<AdvisorStateDto>('advisor.scanUpdated', handler);
+  },
+};
+
+export const overlayApi = {
+  getState(): Promise<OverlayRuntimeStateDto> {
+    return rpcBridge.invoke<OverlayRuntimeStateDto>('overlay.getState');
+  },
+
+  toggle(): Promise<OverlayRuntimeStateDto> {
+    return rpcBridge.invoke<OverlayRuntimeStateDto>('overlay.toggle');
+  },
+
+  openToolWindow(target: OverlayToolWindowTarget): Promise<OverlayOpenToolResult> {
+    return rpcBridge.invoke<OverlayOpenToolResult>('overlay.openToolWindow', { target });
+  },
+
+  recordFeedback(note?: string): Promise<OverlayFeedbackResult> {
+    return rpcBridge.invoke<OverlayFeedbackResult>('overlay.recordFeedback', note ? { note } : {});
+  },
+
+  onStateChanged(handler: (payload: OverlayRuntimeStateDto) => void): () => void {
+    return rpcBridge.on<OverlayRuntimeStateDto>('overlay.stateChanged', handler);
   },
 };

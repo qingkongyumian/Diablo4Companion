@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Text.Json.Serialization;
+using System.Text.Json;
 using System.Threading.Tasks;
 
 namespace D4Companion.Entities
@@ -57,6 +58,9 @@ namespace D4Companion.Entities
         [JsonPropertyName("tempered")]
         public List<MaxrollBuildDataItemTemperedJson> Tempered { get; set; } = [];
 
+        [JsonPropertyName("legendaryPower")]
+        public MaxrollBuildDataItemAspectJson? LegendaryPower { get; set; }
+
         [JsonPropertyName("aspects")]
         public List<MaxrollBuildDataItemAspectJson> Aspects { get; set; } = [];
 
@@ -102,7 +106,20 @@ namespace D4Companion.Entities
         public string Name { get; set; } = string.Empty;
 
         [JsonPropertyName("data")]
+        [JsonConverter(typeof(ParagonStepConverter))]
         public MaxrollBuildDataParagonStepData Data { get; set; } = new();
+    }
+
+    // Older planners store the board list directly in step.data.
+    internal sealed class ParagonStepConverter : JsonConverter<MaxrollBuildDataParagonStepData>
+    {
+        public override MaxrollBuildDataParagonStepData Read(ref Utf8JsonReader reader, Type type, JsonSerializerOptions options) =>
+            reader.TokenType == JsonTokenType.StartArray
+                ? new() { Boards = JsonSerializer.Deserialize<List<MaxrollBuildDataParagonStepDataBoard>>(ref reader, options) ?? [] }
+                : JsonSerializer.Deserialize<MaxrollBuildDataParagonStepData>(ref reader, options) ?? new();
+
+        public override void Write(Utf8JsonWriter writer, MaxrollBuildDataParagonStepData value, JsonSerializerOptions options) =>
+            JsonSerializer.Serialize(writer, value, options);
     }
 
     public class MaxrollBuildDataParagonStepData

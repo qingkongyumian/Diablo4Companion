@@ -3,20 +3,21 @@ import { computed, ref } from 'vue';
 import { appApi, hubApi, presetsApi } from '@/api/endpoints';
 import type {
   BuildsHubDataDto,
-  CuratedBuildDto,
   DetectCommunityUrlDto,
   PresetSummary,
 } from '@/api/types';
 import { useAppStore } from './app';
 
-export type HubSection = 'presets' | 'curated' | 'import';
+export type HubSection = 'presets' | 'import';
 
 export const useHubStore = defineStore('hub', () => {
   const appStore = useAppStore();
 
-  const section = ref<HubSection>('presets');
+  const section = ref<HubSection>('import');
   const loading = ref(false);
   const syncing = ref(false);
+  const importMessage = ref('');
+  const importFailed = ref(false);
   const downloading = ref(false);
   const error = ref<string | null>(null);
 
@@ -25,10 +26,6 @@ export const useHubStore = defineStore('hub', () => {
   const hubData = ref<BuildsHubDataDto | null>(null);
 
   const presetQuery = ref('');
-  const curatedQuery = ref('');
-  const curatedClassFilter = ref<string>('');
-  const curatedPlaystyleFilter = ref<string>('');
-  const selectedCuratedId = ref<string>('');
 
   const importUrlInput = ref('');
   const detectedUrl = ref<DetectCommunityUrlDto | null>(null);
@@ -46,36 +43,6 @@ export const useHubStore = defineStore('hub', () => {
     );
   });
 
-  const filteredCuratedBuilds = computed<CuratedBuildDto[]>(() => {
-    const list = hubData.value?.curatedBuilds ?? [];
-    const q = curatedQuery.value.trim().toLowerCase();
-    const cls = curatedClassFilter.value;
-    const style = curatedPlaystyleFilter.value;
-
-    return list.filter((b) => {
-      if (cls && b.classId !== cls) return false;
-      if (style && !b.playstyleTags.includes(style)) return false;
-      if (!q) return true;
-      const haystack = [
-        b.title,
-        b.summary,
-        b.className,
-        b.sourceName,
-        ...b.uniques.map((u) => `${u.name} ${u.source}`),
-        ...b.aspects.map((a) => a.name),
-      ]
-        .join(' ')
-        .toLowerCase();
-      return haystack.includes(q);
-    });
-  });
-
-  const selectedCuratedBuild = computed<CuratedBuildDto | null>(() => {
-    const list = filteredCuratedBuilds.value;
-    if (list.length === 0) return null;
-    return list.find((b) => b.id === selectedCuratedId.value) ?? list[0];
-  });
-
   async function refreshPresets(): Promise<void> {
     const payload = await presetsApi.list();
     presets.value = payload.presets;
@@ -85,9 +52,6 @@ export const useHubStore = defineStore('hub', () => {
   async function refreshHubData(): Promise<void> {
     const data = await hubApi.getHubData();
     hubData.value = data;
-    if (!selectedCuratedId.value && data.curatedBuilds.length > 0) {
-      selectedCuratedId.value = data.curatedBuilds[0].id;
-    }
   }
 
   async function loadAll(): Promise<void> {
@@ -147,13 +111,6 @@ export const useHubStore = defineStore('hub', () => {
     return res.presetName;
   }
 
-  async function importCuratedBuild(buildId: string): Promise<string> {
-    const res = await hubApi.importCurated(buildId, true);
-    await refreshPresets();
-    await appStore.loadBootstrap();
-    return res.presetName;
-  }
-
   async function detectUrl(raw: string): Promise<void> {
     importUrlInput.value = raw;
     if (!raw.trim()) {
@@ -161,19 +118,40 @@ export const useHubStore = defineStore('hub', () => {
       return;
     }
     try {
-      detectedUrl.value = await hubApi.detectUrl(raw);
-    } catch {
+      const result = await hubApi.detectUrl(raw);
+      if (raw === importUrlInput.value) detectedUrl.value = result;
+    } catch (error) {
+      if (raw !== importUrlInput.value) return;
       detectedUrl.value = null;
+      importFailed.value = true;
+      importMessage.value = error instanceof Error ? error.message : String(error);
     }
   }
 
   async function startDownload(raw?: string): Promise<{ sourceName: string; displayId: string }> {
     const target = (raw ?? importUrlInput.value).trim();
+    if (downloading.value) throw new Error('当前构筑仍在导入中');
     downloading.value = true;
+    importFailed.value = false;
+    const label = detectedUrl.value?.sourceName || '社区网站';
+    const start = Date.now();
+    const progress = () => {
+      importMessage.value = `正在从 ${label} 读取配装 · 已等待 ${Math.floor((Date.now() - start) / 1000)} 秒`;
+    };
+    progress();
+    const timer = setInterval(progress, 1000);
     try {
       const res = await hubApi.downloadByUrl(target);
-      return { sourceName: res.sourceName, displayId: res.displayId };
+      if (!res.imported) throw new Error('未收到导入完成确认，请检查桌面端版本。');
+      await refreshHubData();
+      importMessage.value = `已导入 ${res.sourceName} · ${res.displayId}，请在下方选择分支生成方案。`;
+      return res;
+    } catch (error) {
+      importFailed.value = true;
+      importMessage.value = `导入失败 · ${error instanceof Error ? error.message : String(error)}`;
+      throw error;
     } finally {
+      clearInterval(timer);
       downloading.value = false;
     }
   }
@@ -211,12 +189,10 @@ export const useHubStore = defineStore('hub', () => {
     await appApi.openExternal(url);
   }
 
-  function initEventListeners(onDownloaded?: (source: string) => void): void {
+  function initEventListeners(): void {
     if (eventUnsubscribe) return;
-    eventUnsubscribe = hubApi.onHubBuildsLoaded(async (payload) => {
-      downloading.value = false;
-      await refreshHubData();
-      onDownloaded?.(payload.source);
+    eventUnsubscribe = hubApi.onHubBuildsLoaded(async () => {
+      if (!downloading.value) await refreshHubData();
     });
   }
 
@@ -230,20 +206,16 @@ export const useHubStore = defineStore('hub', () => {
     loading,
     syncing,
     downloading,
+    importMessage,
+    importFailed,
     error,
     presets,
     activePresetName,
     hubData,
     presetQuery,
-    curatedQuery,
-    curatedClassFilter,
-    curatedPlaystyleFilter,
-    selectedCuratedId,
     importUrlInput,
     detectedUrl,
     filteredPresets,
-    filteredCuratedBuilds,
-    selectedCuratedBuild,
     loadAll,
     refreshPresets,
     refreshHubData,
@@ -253,7 +225,6 @@ export const useHubStore = defineStore('hub', () => {
     deletePreset,
     exportShareCode,
     importShareCode,
-    importCuratedBuild,
     detectUrl,
     startDownload,
     createPresetFromLocalBuild,

@@ -2,8 +2,6 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import {
-  Bot,
-  CheckCircle2,
   PanelRightOpen,
   Radio,
   RefreshCw,
@@ -18,7 +16,7 @@ import {
 } from '@/components/ui';
 import { useToast } from '@/composables/useToast';
 import { cn } from '@/lib/cn';
-import { getClassIconUrl, getWebsiteIconUrl } from '@/lib/staticAssets';
+import { getClassIconUrl } from '@/lib/staticAssets';
 import { type StudioTabKey, useStudioStore } from '@/stores/studio';
 import AffixChecklistTab from './AffixChecklistTab.vue';
 import CompareAiTab from './CompareAiTab.vue';
@@ -43,15 +41,25 @@ const tabs: { value: StudioTabKey; label: string }[] = [
   { value: 'warplan', label: '4 战争计划' },
   { value: 'guide', label: '5 攻略说明' },
   { value: 'affixes', label: '6 词缀清单' },
-  { value: 'compare', label: '7 我的构筑对比 & AI' },
 ];
 
-const presetOptions = computed(() =>
-  studio.presets.map((p) => ({
-    value: p.name,
-    label: p.name,
-  })),
-);
+const presetOptions = computed(() => {
+  const options = new Map<string, { value: string; label: string }>();
+  for (const p of studio.presets) {
+    // D2Core stages already have their own selector. Other sources expose
+    // individually imported presets and must remain independently selectable.
+    const grouped = p.sourceSite === 'D2Core' && p.sourceBuildId && p.sourceVariantName
+      && p.name.endsWith(` - ${p.sourceVariantName}`);
+    const key = grouped ? `D2Core:${p.sourceBuildId}` : `preset:${p.name}`;
+    if (!options.has(key) || p.name === studio.activePresetName) {
+      options.set(key, {
+        value: p.name,
+        label: grouped ? p.name.slice(0, -p.sourceVariantName.length - 3) : p.name,
+      });
+    }
+  }
+  return [...options.values()];
+});
 
 const variantOptions = computed(() =>
   (studio.context?.variants ?? []).map((v) => ({
@@ -92,7 +100,11 @@ async function handleVariantChange(variantName: string) {
 }
 
 async function handleSyncFilter() {
-  if (!studio.context?.variantName) return;
+  if (!studio.context?.buildId) {
+    if (studio.context?.presetName) await handlePresetChange(studio.context.presetName);
+    return;
+  }
+  if (!studio.context.variantName) return;
   await studio.switchVariant(studio.context.variantName, true);
   toast.success('当前构筑词缀已同步到游戏内拾取过滤');
 }
@@ -102,6 +114,7 @@ function handleKeyDown(e: KeyboardEvent) {
   const tag = target?.tagName?.toLowerCase();
   const inInput = tag === 'input' || tag === 'textarea' || tag === 'select' || Boolean(target?.isContentEditable);
 
+  if (route.path === '/my-build') return;
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f') {
     e.preventDefault();
     if (studio.activeTab === 'skills') {
@@ -170,16 +183,7 @@ onBeforeUnmount(() => {
           </span>
         </div>
 
-        <div class="flex items-center gap-1.5 rounded-sm border border-edge-gold/70 bg-brand-gold-soft px-2 py-1">
-          <img
-            :src="getWebsiteIconUrl(studio.activePresetSummary?.sourceSite || 'D2Core')"
-            :alt="studio.activePresetSummary?.sourceSite || 'D2Core'"
-            class="h-4 w-4 shrink-0 object-contain"
-          />
-          <span class="text-[11px] leading-[15px] font-semibold text-ink-gold">目标 BD</span>
-        </div>
-
-        <div class="w-[240px] sm:w-[290px]">
+        <div class="w-[320px] xl:w-[370px]">
           <AppSelect
             :model-value="studio.activePresetName"
             :options="presetOptions"
@@ -188,22 +192,7 @@ onBeforeUnmount(() => {
           />
         </div>
 
-        <AppButton
-          :variant="studio.context?.isFilterSynced ? 'secondary' : 'primary'"
-          size="sm"
-          :loading="studio.switchingVariant"
-          @click="handleSyncFilter"
-        >
-          <CheckCircle2
-            v-if="studio.context?.isFilterSynced"
-            class="h-3.5 w-3.5 text-status-success"
-          />
-          <span>{{ studio.context?.isFilterSynced ? '过滤已同步' : '一键同步过滤' }}</span>
-        </AppButton>
-      </div>
-
-      <div class="flex flex-wrap items-center gap-2">
-        <div v-if="variantOptions.length > 0" class="w-[168px]">
+        <div v-if="variantOptions.length > 1" class="w-[168px]">
           <AppSelect
             :model-value="studio.context?.variantName"
             :options="variantOptions"
@@ -212,6 +201,18 @@ onBeforeUnmount(() => {
           />
         </div>
 
+        <AppButton
+          v-if="!studio.context?.isFilterSynced"
+          variant="primary"
+          size="sm"
+          :loading="studio.switchingVariant"
+          @click="handleSyncFilter"
+        >
+          一键同步过滤
+        </AppButton>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
         <AppButton
           :variant="studio.isCapturing ? 'primary' : 'secondary'"
           size="sm"
@@ -222,15 +223,6 @@ onBeforeUnmount(() => {
             {{ studio.isCapturing ? '录制中' : '录制我的装备' }}
             ({{ studio.context?.capturedSlotCount ?? 0 }}/{{ studio.context?.activeSlotCount ?? 0 }})
           </span>
-        </AppButton>
-
-        <AppButton
-          :variant="studio.activeTab === 'compare' ? 'primary' : 'secondary'"
-          size="sm"
-          @click="studio.activeTab = 'compare'"
-        >
-          <Bot class="h-3.5 w-3.5 text-ink-gold" />
-          <span>我的构筑 & AI</span>
         </AppButton>
 
         <AppButton
@@ -265,10 +257,12 @@ onBeforeUnmount(() => {
     <AppEmptyState
       v-else-if="!studio.context"
       title="暂未读取到构筑方案"
-      description="请在 BD 大厅导入暗黑核构筑，或检查 Config/AffixPresets-v2.json。"
+      description="请在 BD 大厅导入构筑并选择分支。"
       action-label="重新加载"
       @action="studio.initialize()"
     />
+
+    <CompareAiTab v-else-if="studio.activeTab === 'compare'" />
 
     <!-- 6 页签工作区 -->
     <AppTabs
@@ -281,14 +275,8 @@ onBeforeUnmount(() => {
         <OverviewTab
           :context="studio.context"
           :diagnostics="studio.diagnostics"
-          :is-capturing="studio.isCapturing"
-          :source-site="studio.activePresetSummary?.sourceSite || 'D2Core'"
-          :switching-variant="studio.switchingVariant"
           @select-slot="studio.openSlotInDrawer($event)"
           @jump-paragon="studio.jumpToParagonBoard($event)"
-          @switch-variant="handleVariantChange"
-          @toggle-capture="studio.toggleCapture()"
-          @open-compare="studio.activeTab = 'compare'"
         />
       </template>
 
@@ -330,10 +318,6 @@ onBeforeUnmount(() => {
           :slots="studio.context.affixChecklist"
           @open-slot="studio.openSlotInDrawer($event)"
         />
-      </template>
-
-      <template #compare>
-        <CompareAiTab />
       </template>
     </AppTabs>
 

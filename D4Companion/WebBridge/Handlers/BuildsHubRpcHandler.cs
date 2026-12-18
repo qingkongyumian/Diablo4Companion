@@ -1,5 +1,4 @@
 using CommunityToolkit.Mvvm.Messaging;
-using D4Companion.Constants;
 using D4Companion.Entities;
 using D4Companion.Helpers;
 using D4Companion.Interfaces;
@@ -25,6 +24,7 @@ namespace D4Companion.WebBridge.Handlers
         private readonly IBuildsManagerMaxroll _buildsManagerMaxroll;
         private readonly IBuildsManagerMobalytics _buildsManagerMobalytics;
         private readonly RemoteDataSyncService? _remoteDataSyncService;
+        private readonly Func<DetectedCommunityBuild, Task>? _importPage;
         private readonly Action<string?>? _openBrowserCallback;
         private readonly string _dataDirectory;
 
@@ -39,7 +39,8 @@ namespace D4Companion.WebBridge.Handlers
             IBuildsManagerMobalytics buildsManagerMobalytics,
             RemoteDataSyncService? remoteDataSyncService = null,
             Action<string?>? openBrowserCallback = null,
-            string? dataDirectory = null)
+            string? dataDirectory = null,
+            Func<DetectedCommunityBuild, Task>? importPage = null)
         {
             _affixManager = affixManager ?? throw new ArgumentNullException(nameof(affixManager));
             _settingsManager = settingsManager ?? throw new ArgumentNullException(nameof(settingsManager));
@@ -50,6 +51,7 @@ namespace D4Companion.WebBridge.Handlers
             _buildsManagerMaxroll = buildsManagerMaxroll ?? throw new ArgumentNullException(nameof(buildsManagerMaxroll));
             _buildsManagerMobalytics = buildsManagerMobalytics ?? throw new ArgumentNullException(nameof(buildsManagerMobalytics));
             _remoteDataSyncService = remoteDataSyncService;
+            _importPage = importPage;
             _openBrowserCallback = openBrowserCallback;
             _dataDirectory = string.IsNullOrWhiteSpace(dataDirectory)
                 ? Path.Combine(AppContext.BaseDirectory, "Data")
@@ -62,7 +64,7 @@ namespace D4Companion.WebBridge.Handlers
             dispatcher.RegisterSync("builds.getHubData", _ => GetHubData());
             dispatcher.RegisterSync("builds.importCurated", ImportCurated);
             dispatcher.RegisterSync("builds.detectUrl", DetectUrl);
-            dispatcher.RegisterSync("builds.downloadByUrl", DownloadByUrl);
+            dispatcher.Register("builds.downloadByUrl", async (parameters, _) => await DownloadByUrlAsync(parameters));
             dispatcher.RegisterSync("builds.createPresetFromLocalBuild", CreatePresetFromLocalBuild);
             dispatcher.RegisterSync("builds.removeLocalBuild", RemoveLocalBuild);
             dispatcher.Register("builds.syncRemoteData", async (_, _) => await SyncRemoteDataAsync().ConfigureAwait(false));
@@ -76,62 +78,6 @@ namespace D4Companion.WebBridge.Handlers
         private object GetHubData()
         {
             bool isChinese = IsChinese();
-            var entries = Directory.Exists(_dataDirectory)
-                ? CuratedBuildsCatalog.Load(_dataDirectory)
-                : Array.Empty<CuratedBuildEntry>();
-
-            Dictionary<string, LootGuideEntry> guideMap;
-            try
-            {
-                guideMap = Directory.Exists(_dataDirectory)
-                    ? LootGuideCatalog.Load(_dataDirectory, isChinese)
-                        .GroupBy(e => e.Id, StringComparer.OrdinalIgnoreCase)
-                        .ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase)
-                    : new Dictionary<string, LootGuideEntry>(StringComparer.OrdinalIgnoreCase);
-            }
-            catch
-            {
-                guideMap = new Dictionary<string, LootGuideEntry>(StringComparer.OrdinalIgnoreCase);
-            }
-
-            var curatedBuilds = entries.Select(entry =>
-            {
-                var uniques = entry.CoreUniques.Select(id =>
-                {
-                    guideMap.TryGetValue($"Uniques:{id}", out var guideEntry);
-                    string name = guideEntry?.DisplayName ?? _affixManager.GetUniqueName(id);
-                    if (string.IsNullOrWhiteSpace(name)) name = id;
-                    string source = guideEntry?.Boss?.GetName(isChinese) ?? (isChinese ? "世界 / 随机掉落" : "General drop");
-                    return new { id, name, source };
-                }).ToList();
-
-                var aspects = entry.CoreAspects.Select(a =>
-                {
-                    guideMap.TryGetValue($"Aspects:{a.Id}", out var guideEntry);
-                    string name = guideEntry?.DisplayName ?? _affixManager.GetAspectName(a.Id);
-                    if (string.IsNullOrWhiteSpace(name)) name = a.Id;
-                    string slotName = GetSlotDisplayName(a.Slot, isChinese);
-                    return new { id = a.Id, name, slot = a.Slot, slotName };
-                }).ToList();
-
-                var portal = CommunityBuildUrlParser.GetPortal(entry.Source);
-                return new
-                {
-                    id = entry.Id,
-                    classId = entry.ClassId,
-                    className = GetClassDisplayName(entry.ClassId, isChinese),
-                    tier = entry.Tier,
-                    title = entry.GetName(isChinese),
-                    summary = entry.GetSummary(isChinese),
-                    playstyleTags = entry.PlaystyleTags,
-                    sourceSite = entry.Source.ToString(),
-                    sourceName = portal.GetName(isChinese),
-                    browseUrl = entry.BrowseUrl,
-                    uniques,
-                    aspects
-                };
-            }).ToList();
-
             var portals = CommunityBuildUrlParser.Portals.Select(p => new
             {
                 source = p.Source.ToString(),
@@ -145,7 +91,7 @@ namespace D4Companion.WebBridge.Handlers
             return new
             {
                 dataVersion = _remoteDataSyncService?.GetLocalCuratedVersion() ?? "local",
-                curatedBuilds,
+                curatedBuilds = Array.Empty<object>(),
                 portals,
                 localBuilds
             };
@@ -274,37 +220,18 @@ namespace D4Companion.WebBridge.Handlers
             };
         }
 
-        private object DownloadByUrl(JsonElement? parameters)
+        private async Task<object> DownloadByUrlAsync(JsonElement? parameters)
         {
             string rawUrl = (ReadString(parameters, "url") ?? string.Empty).Trim();
             var detected = DetectWithShorthand(rawUrl)
                 ?? throw new WebRpcException(WebRpcErrorCodes.InvalidParams, "未能识别该链接，请粘贴暗黑核 / D4Builds / Maxroll / Mobalytics / InfinityBuilds 具体配装链接，或输入暗黑核 BD ID。");
 
-            _ = Task.Run(() =>
-            {
-                switch (detected.Source)
-                {
-                    case CommunityBuildSource.D2Core:
-                        _buildsManagerD2Core.DownloadD2CoreBuild(detected.ImportTarget);
-                        break;
-                    case CommunityBuildSource.D4Builds:
-                        _buildsManagerD4Builds.DownloadD4BuildsBuild(detected.ImportTarget);
-                        break;
-                    case CommunityBuildSource.InfinityBuilds:
-                        _buildsManagerInfinityBuilds.DownloadInfinityBuildsBuild(detected.ImportTarget);
-                        break;
-                    case CommunityBuildSource.Maxroll:
-                        _buildsManagerMaxroll.DownloadMaxrollBuild(detected.ImportTarget);
-                        break;
-                    case CommunityBuildSource.Mobalytics:
-                        _buildsManagerMobalytics.DownloadMobalyticsBuild(detected.ImportTarget);
-                        break;
-                }
-            });
-
+            if (_importPage == null)
+                throw new WebRpcException(WebRpcErrorCodes.InternalError, "当前窗口未启用网站导入。");
+            await _importPage(detected);
             return new
             {
-                started = true,
+                imported = true,
                 source = detected.Source.ToString(),
                 sourceName = detected.SourceDisplayName(IsChinese()),
                 importTarget = detected.ImportTarget,
@@ -498,33 +425,6 @@ namespace D4Companion.WebBridge.Handlers
 
             return null;
         }
-
-        private static string GetClassDisplayName(string classId, bool isChinese) => (classId ?? string.Empty).ToLowerInvariant() switch
-        {
-            "barb" => isChinese ? "野蛮人" : "Barbarian",
-            "druid" => isChinese ? "德鲁伊" : "Druid",
-            "necro" => isChinese ? "死灵法师" : "Necromancer",
-            "rogue" => isChinese ? "游侠" : "Rogue",
-            "spiritborn" => isChinese ? "魂灵师" : "Spiritborn",
-            "paladin" => isChinese ? "圣骑士" : "Paladin",
-            "warlock" => isChinese ? "术士" : "Warlock",
-            _ => isChinese ? "巫师" : "Sorcerer"
-        };
-
-        private static string GetSlotDisplayName(string slot, bool isChinese) => slot switch
-        {
-            ItemTypeConstants.Helm => isChinese ? "头盔" : "Helm",
-            ItemTypeConstants.Chest => isChinese ? "胸甲" : "Chest",
-            ItemTypeConstants.Gloves => isChinese ? "手套" : "Gloves",
-            ItemTypeConstants.Pants => isChinese ? "裤子" : "Pants",
-            ItemTypeConstants.Boots => isChinese ? "靴子" : "Boots",
-            ItemTypeConstants.Amulet => isChinese ? "项链" : "Amulet",
-            ItemTypeConstants.Ring => isChinese ? "戒指" : "Ring",
-            ItemTypeConstants.Weapon => isChinese ? "武器" : "Weapon",
-            ItemTypeConstants.Ranged => isChinese ? "远程" : "Ranged",
-            ItemTypeConstants.Offhand => isChinese ? "副手" : "Offhand",
-            _ => slot
-        };
 
         private static string? ReadString(JsonElement? parameters, string propName)
         {

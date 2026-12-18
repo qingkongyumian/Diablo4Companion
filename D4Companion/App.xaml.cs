@@ -7,6 +7,7 @@ using D4Companion.WebBridge;
 using MahApps.Metro.Controls.Dialogs;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Microsoft.Web.WebView2.Core;
 using NLog;
 using NLog.Extensions.Logging;
 using System;
@@ -102,18 +103,37 @@ namespace D4Companion
 
             SetupExceptionHandling();
 
-            _logger.Info("Starting D4Companion (UseWebUi={0}, StartRoute={1})", StartupOptions.UseWebUi, StartupOptions.StartRoute);
+            bool useWebUi = StartupOptions.UseWebUi;
+            if (useWebUi && !IsWebView2Available())
+            {
+                _logger.Warn("WebView2 Runtime is unavailable; falling back to legacy WPF MainWindow.");
+                useWebUi = false;
+            }
+
+            _logger.Info("Starting D4Companion (UseWebUi={0}, StartRoute={1})", useWebUi, StartupOptions.StartRoute);
 
             // Parse static catalogs while WebView2 starts. Readers share the initialization lock.
-            if (StartupOptions.UseWebUi)
+            if (useWebUi)
                 _ = Task.Run(D2CoreCatalogCache.EnsureInitialized);
 
-            Window mainWindow = StartupOptions.UseWebUi
+            Window mainWindow = useWebUi
                 ? new WebShellWindow(Services, StartupOptions)
                 : new MainWindow();
 
             MainWindow = mainWindow;
             mainWindow.Show();
+        }
+
+        private static bool IsWebView2Available()
+        {
+            try
+            {
+                return !string.IsNullOrWhiteSpace(CoreWebView2Environment.GetAvailableBrowserVersionString());
+            }
+            catch
+            {
+                return false;
+            }
         }
 
         protected override void OnExit(ExitEventArgs e)
@@ -173,6 +193,7 @@ namespace D4Companion
             services.AddSingleton<ParagonGuideService>();
             services.AddSingleton<PitPaceTrackerService>();
             services.AddSingleton<RunewordCraftAnalyzer>();
+            services.AddSingleton<AppRuntimeHost>();
             services.AddSingleton<WebRpcDispatcher>();
 
             // ViewModels

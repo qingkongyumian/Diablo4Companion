@@ -7,5 +7,6 @@ namespace D4Companion.Interfaces
         List<Release> Releases { get; }
         string Repository { get; }
         bool UpdateAvailable { get; set; }
+        Release? GetLatestRelease(Version currentVersion);
     }
 }

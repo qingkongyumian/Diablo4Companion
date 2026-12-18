@@ -167,7 +167,7 @@ namespace D4Companion.WebBridge.Handlers
                 string.Equals(effectivePresetName, selectedGlobalPreset, StringComparison.OrdinalIgnoreCase);
 
             var variants = BuildVariantSummaries(build, variant, preset);
-            var slots = BuildSlots(diagnosticReport, variant, classInfo.D2CoreKey, out int validCapturedCount);
+            var slots = BuildSlots(diagnosticReport, variant, preset?.ImportedEquipment, classInfo.D2CoreKey, out int validCapturedCount);
             var charms = BuildCharms(variant);
             var runes = BuildRunes(variant, preset);
             var skills = BuildSkills(variant, classInfo.D2CoreKey);
@@ -240,11 +240,14 @@ namespace D4Companion.WebBridge.Handlers
             {
                 var byExplicit = builds.FirstOrDefault(b =>
                     string.Equals(b.Id, explicitBuildId.Trim(), StringComparison.OrdinalIgnoreCase));
-                if (byExplicit != null) return byExplicit;
+                return byExplicit;
             }
 
             if (preset != null)
             {
+                if (!string.IsNullOrWhiteSpace(preset.SourceSite) &&
+                    CommunityBuildUrlParser.ParseSourceName(preset.SourceSite) != CommunityBuildSource.D2Core)
+                    return null;
                 if (!string.IsNullOrWhiteSpace(preset.SourceBuildId))
                 {
                     var bySourceId = builds.FirstOrDefault(b =>
@@ -255,7 +258,7 @@ namespace D4Companion.WebBridge.Handlers
                 var byNamePrefix = builds.FirstOrDefault(b =>
                     !string.IsNullOrWhiteSpace(b.Name) &&
                     preset.Name.StartsWith(b.Name, StringComparison.OrdinalIgnoreCase));
-                if (byNamePrefix != null) return byNamePrefix;
+                return byNamePrefix;
             }
 
             return builds.FirstOrDefault();
@@ -342,7 +345,7 @@ namespace D4Companion.WebBridge.Handlers
             return [];
         }
 
-        private List<object> BuildSlots(CharacterDiagnosticReport report, D2CoreBuildDataVariantJson? variant, string classKey, out int capturedSlotCount)
+        private List<object> BuildSlots(CharacterDiagnosticReport report, D2CoreBuildDataVariantJson? variant, Dictionary<string, ImportedGear>? equipment, string classKey, out int capturedSlotCount)
         {
             var d2GearMap = BuildD2CoreGearSlotMap(variant);
             var diagBySlot = report.Slots.ToDictionary(s => s.SlotKey, StringComparer.OrdinalIgnoreCase);
@@ -351,14 +354,16 @@ namespace D4Companion.WebBridge.Handlers
             var result = new List<object>();
             foreach (string slotKey in SlotOrder)
             {
-                if (!IsSlotAllowedForClass(slotKey, classKey))
+                var imported = equipment?.GetValueOrDefault(slotKey);
+                if (equipment?.Count > 0 && imported == null) continue;
+                if (imported == null && !IsSlotAllowedForClass(slotKey, classKey))
                     continue;
 
                 d2GearMap.TryGetValue(slotKey, out var d2Gear);
                 diagBySlot.TryGetValue(slotKey, out var diag);
                 if (d2GearMap.Count > 0 && d2Gear == null)
                     continue;
-                if (d2Gear == null && diag == null)
+                if (d2Gear == null && diag == null && imported == null)
                     continue;
                 if (diag?.EquippedItem != null)
                     capturedSlotCount++;
@@ -385,6 +390,18 @@ namespace D4Companion.WebBridge.Handlers
                 string aspectName = ResolveAspectTitle(d2Gear, diag);
                 var (effect, flavorText) = D2CoreCatalogCache.ItemEffect(d2Gear?.Key, rarity is "unique" or "mythic", rarity == "mythic");
                 string aspectDesc = effect.Length > 0 ? effect : ResolveAspectDescription(d2Gear);
+                if (imported != null)
+                {
+                    var item = DescribeGear(imported, slotDisplay, diag);
+                    itemName = item.Name;
+                    aspectName = item.Name;
+                    aspectDesc = item.Description;
+                    rarity = item.Rarity;
+                    if (item.Icon.Length > 0) iconUrl = item.Icon;
+                    affixes = item.Affixes;
+                    itemPower = 0;
+                    baseStatText = string.Empty;
+                }
                 string aspectIconUrl = rarity is "unique" or "mythic"
                     ? "https://static.d4c.local/unique_icon.png"
                     : "https://static.d4c.local/aspect_icon.png";

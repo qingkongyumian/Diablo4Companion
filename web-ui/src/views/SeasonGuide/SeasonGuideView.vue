@@ -423,7 +423,7 @@ async function confirmResetProgress() {
           <AppEmptyState
             v-if="season.overview.lootChecklist.length === 0"
             title="当前方案暂无预设暗金或威能"
-            description="前往 BD 大厅导入一套精选或暗黑核 BD，这里会自动整理对应的 Boss 刷取地点与门票要求。"
+            description="前往 BD 大厅导入一套社区构筑，这里会自动整理对应的 Boss 刷取地点与门票要求。"
             action-label="打开 BD 大厅"
             @action="router.push('/hub')"
           />

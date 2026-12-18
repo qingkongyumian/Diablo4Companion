@@ -27,6 +27,12 @@ export interface VirtualHostsInfo {
   static: string;
 }
 
+export interface UpdateInfoDto {
+  available: boolean;
+  latestTag: string;
+  releaseUrl: string;
+}
+
 export interface BootstrapPayload {
   appVersion: string;
   appLanguage: string;
@@ -41,6 +47,7 @@ export interface BootstrapPayload {
   virtualHosts: VirtualHostsInfo;
   startRoute: string;
   timestampUtc: string;
+  updateInfo?: UpdateInfoDto | null;
 }
 
 export type WindowControlAction =
@@ -625,7 +632,7 @@ export interface DetectCommunityUrlDto {
 }
 
 export interface DownloadCommunityBuildResult {
-  started: boolean;
+  imported: boolean;
   source: string;
   sourceName: string;
   importTarget: string;
@@ -1078,4 +1085,33 @@ export interface RunewordCraftReportDto {
   safeCraftableCopies: number;
   threeToOneBatches: number;
   entries: RuneCraftEntryDto[];
+}
+
+export type OverlayToolWindowTarget =
+  | 'quickHud'
+  | 'paragonOverlay'
+  | 'lootGuide'
+  | 'lootChecklist'
+  | 'bossParty'
+  | 'itemComparison'
+  | 'runewordCraft';
+
+export interface OverlayRuntimeStateDto {
+  isEnabled: boolean;
+  isScreencaptureLocked: boolean;
+  overlayMarkerMode: string;
+  isQuickHudOpen: boolean;
+  isParagonOverlayOpen: boolean;
+  isLootGuideOpen: boolean;
+}
+
+export interface OverlayOpenToolResult {
+  opened: string;
+  state: OverlayRuntimeStateDto;
+}
+
+export interface OverlayFeedbackResult {
+  success: boolean;
+  summary: string;
+  sampleFolder: string;
 }

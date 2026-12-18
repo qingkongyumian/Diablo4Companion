@@ -1,9 +1,11 @@
 using CommunityToolkit.Mvvm.Messaging;
 using D4Companion.Entities;
+using D4Companion.Helpers;
 using D4Companion.Interfaces;
 using D4Companion.Localization;
 using D4Companion.Messages;
 using D4Companion.Services;
+using Microsoft.Extensions.DependencyInjection;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -445,22 +447,22 @@ namespace D4Companion.Views
 
         private void OpenCompareClick(object sender, RoutedEventArgs e)
         {
-            if (Application.Current?.MainWindow is MainWindow main) main.OpenItemComparison();
+            App.Current.Services.GetRequiredService<AppRuntimeHost>().OpenItemComparison();
         }
 
         private void OpenPartyTrackerClick(object sender, RoutedEventArgs e)
         {
-            if (Application.Current?.MainWindow is MainWindow main) main.OpenBossPartyTracker();
+            App.Current.Services.GetRequiredService<AppRuntimeHost>().OpenBossPartyTracker();
         }
 
         private void OpenParagonOverlayClick(object sender, RoutedEventArgs e)
         {
-            if (Application.Current?.MainWindow is MainWindow main) main.OpenParagonOverlay();
+            App.Current.Services.GetRequiredService<AppRuntimeHost>().OpenParagonOverlay();
         }
 
         private void OpenRunewordClick(object sender, RoutedEventArgs e)
         {
-            if (Application.Current?.MainWindow is MainWindow main) main.OpenRunewordCraft();
+            App.Current.Services.GetRequiredService<AppRuntimeHost>().OpenRunewordCraft();
         }
 
         private void SetStatus(string text, bool highlight)

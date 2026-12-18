@@ -13,17 +13,20 @@ namespace D4Companion.WebBridge.Handlers
         private readonly IAffixManager _affixManager;
         private readonly IWebShellWindowController _windowController;
         private readonly Func<string, bool> _launchExternal;
+        private readonly IReleaseManager? _releaseManager;
 
         public AppRpcHandler(
             ISettingsManager settingsManager,
             IAffixManager affixManager,
             IWebShellWindowController windowController,
-            Func<string, bool>? launchExternal = null)
+            Func<string, bool>? launchExternal = null,
+            IReleaseManager? releaseManager = null)
         {
             _settingsManager = settingsManager ?? throw new ArgumentNullException(nameof(settingsManager));
             _affixManager = affixManager ?? throw new ArgumentNullException(nameof(affixManager));
             _windowController = windowController ?? throw new ArgumentNullException(nameof(windowController));
             _launchExternal = launchExternal ?? DefaultLaunch;
+            _releaseManager = releaseManager;
         }
 
         public void RegisterAll(WebRpcDispatcher dispatcher)
@@ -61,7 +64,31 @@ namespace D4Companion.WebBridge.Handlers
                     @static = "https://static.d4c.local"
                 },
                 startRoute = _windowController.StartRoute,
-                timestampUtc = DateTime.UtcNow.ToString("O")
+                timestampUtc = DateTime.UtcNow.ToString("O"),
+                updateInfo = BuildUpdateInfo(_releaseManager)
+            };
+        }
+
+        public static object? BuildUpdateInfo(IReleaseManager? releaseManager)
+        {
+            if (releaseManager == null)
+                return null;
+
+            var current = Assembly.GetExecutingAssembly().GetName().Version ?? new Version(0, 0, 0, 0);
+            var latest = releaseManager.GetLatestRelease(current);
+            if (latest == null)
+                return null;
+
+            releaseManager.UpdateAvailable = true;
+            string releaseUrl = !string.IsNullOrWhiteSpace(latest.HtmlUrl)
+                ? latest.HtmlUrl
+                : $"https://github.com/qingkongyumian/Diablo4Companion/releases/tag/{Uri.EscapeDataString(latest.Version)}";
+
+            return new
+            {
+                available = true,
+                latestTag = latest.Version,
+                releaseUrl
             };
         }
 

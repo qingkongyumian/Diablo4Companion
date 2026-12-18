@@ -435,6 +435,26 @@ namespace D4Companion.Services
             _affixManager.AddAffixPreset(affixPreset);
         }
 
+        public void ImportPageBuild(string url, string json)
+        {
+            var options = new JsonSerializerOptions { Converters = { new BoolConverter(), new IntConverter() } };
+            var document = JsonSerializer.Deserialize<MobalyticsBuildUserGeneratedDocumentByIdJson>(json, options);
+            var data = document?.Data;
+            if (data?.Data?.BuildVariants?.values?.Count is not > 0)
+                throw new InvalidDataException("Mobalytics 未返回可用分支。");
+            var plan = new MobalyticsBuildJson();
+            plan.Data.Game.Documents.UserGeneratedDocumentById = document!;
+            var build = new MobalyticsBuild { Id = data.Id, Url = url, Name = data.Data.Name, Date = data.UpdatedAt };
+            ExportBuildVariants(build, plan);
+            if (!build.Variants.Any(v => !string.IsNullOrWhiteSpace(v.Name)))
+                throw new InvalidDataException("Mobalytics 分支缺少名称。");
+            ConvertBuildVariants(build);
+            CommunityBuildFile.Save("Mobalytics", build.Id, JsonSerializer.Serialize(build));
+            LoadAvailableMobalyticsBuilds();
+            if (!MobalyticsBuilds.Any(b => b.Id == build.Id && b.Variants.Count > 0))
+                throw new InvalidDataException("Mobalytics 配装未能载入本地库。");
+        }
+
         public void DownloadMobalyticsBuild(string buildUrl)
         {
             try
@@ -535,7 +555,8 @@ namespace D4Companion.Services
 
                 var affixPreset = new AffixPreset
                 {
-                    Name = variant.Name
+                    Name = variant.Name,
+                    ImportedEquipment = variant.AffixPreset.ImportedEquipment
                 };
 
                 // Prepare affixes
@@ -582,14 +603,15 @@ namespace D4Companion.Services
                     affixesMobalytics.Add(new Tuple<string, MobalyticsAffix>(Constants.ItemTypeConstants.Offhand, affixMobalytics));
                 }
 
-                // Find matching affix ids
-                ConcurrentBag<ItemAffix> itemAffixBag = new ConcurrentBag<ItemAffix>();
-                Parallel.ForEach(affixesMobalytics, affixMobalytics =>
+                // Preserve the original slot and order before filter rules merge twin slots.
+                var rows = affixesMobalytics.AsParallel().AsOrdered().Select(row =>
+                    (Source: row.Item2, Rule: ConvertItemAffix(row))).ToList();
+                foreach (var (source, rule) in rows)
                 {
-                    var itemAffixResult = ConvertItemAffix(affixMobalytics);
-                    itemAffixBag.Add(itemAffixResult);
-                });
-                affixPreset.ItemAffixes.AddRange(itemAffixBag);
+                    if (!string.IsNullOrEmpty(rule.Id)) affixPreset.ItemAffixes.Add(rule);
+                    if (source.SlotKey != null && affixPreset.ImportedEquipment?.TryGetValue(source.SlotKey, out var gear) == true)
+                        gear.Modifiers.Add(new(rule.Id, source.AffixText, rule.IsGreater, rule.IsTempered));
+                }
 
                 // Sort affixes
                 affixPreset.ItemAffixes.Sort((x, y) =>
@@ -662,17 +684,17 @@ namespace D4Companion.Services
             }
         }
 
-        private ItemAffix ConvertItemAffix(Tuple<string, MobalyticsAffix> affixDescription)
-        {
-            string affixIdName = string.Empty;
-            string itemType = affixDescription.Item1;
-            MobalyticsAffix mobalyticsAffix = affixDescription.Item2;
+        private readonly ConcurrentDictionary<string, string> _matchedAffixes = new(StringComparer.OrdinalIgnoreCase);
 
+        private string ResolveAffixId(string text)
+        {
+            if (_affixMapDescriptionToId.TryGetValue(text, out var id)) return id;
+            var parts = text.Split('-').ToList();
             string affix = string.Empty;
             var results = new List<(string affix, string affixMatch, int score)>();
-            for (int i = 0; i < mobalyticsAffix.AffixTextList.Count; i++)
+            for (int i = 0; i < parts.Count; i++)
             {
-                affix = string.Join(" ", mobalyticsAffix.AffixTextList.Skip(mobalyticsAffix.AffixTextList.Count - (i + 1)).Take(i + 1));
+                affix = string.Join(" ", parts.Skip(parts.Count - (i + 1)).Take(i + 1));
                 var fuzzyMatch = Process.ExtractOne(affix, _affixDescriptions, scorer: ScorerCache.Get<DefaultRatioScorer>());
                 results.Add((affix, fuzzyMatch.Value, fuzzyMatch.Score));
             }
@@ -682,7 +704,15 @@ namespace D4Companion.Services
                 .ThenByDescending(r => r.affix.Length)
                 .First();
 
-            affixIdName = _affixMapDescriptionToId[result.affixMatch];
+            return _affixMapDescriptionToId[result.affixMatch];
+        }
+
+        private ItemAffix ConvertItemAffix(Tuple<string, MobalyticsAffix> affixDescription)
+        {
+            string itemType = affixDescription.Item1;
+            MobalyticsAffix mobalyticsAffix = affixDescription.Item2;
+
+            string affixIdName = _matchedAffixes.GetOrAdd(mobalyticsAffix.AffixText, ResolveAffixId);
 
             Color color = mobalyticsAffix.IsImplicit ? _settingsManager.Settings.DefaultColorImplicit :
                 mobalyticsAffix.IsGreater ? _settingsManager.Settings.DefaultColorGreater :
@@ -775,6 +805,21 @@ namespace D4Companion.Services
                 Name = variantName
             };
 
+            var equipment = new Dictionary<string, ImportedGear>();
+            foreach (var slot in buildVariant.GenericBuilder.Slots ?? [])
+            {
+                var entity = slot.GameEntity;
+                if (entity?.Type is not ("aspects" or "uniqueItems") || string.IsNullOrEmpty(entity.Slug)) continue;
+                bool unique = entity.Type == "uniqueItems";
+                string name = entity.Slug.Replace("-", " ");
+                equipment[SlotKey(slot.GameSlotSlug)] = new ImportedGear
+                {
+                    OriginalName = string.IsNullOrWhiteSpace(entity.Title) ? name : entity.Title,
+                    Unique = unique,
+                    Id = unique ? ConvertItemUnique(name).Id : ConvertItemAspect(name.Replace("aspect", "")).Id
+                };
+            }
+            mobalyticsBuildVariant.AffixPreset.ImportedEquipment = equipment;
             mobalyticsBuildVariant.Aspect = GetAllAspects(buildVariant);
             mobalyticsBuildVariant.Uniques = GetAllUniques(buildVariant);
 
@@ -839,6 +884,14 @@ namespace D4Companion.Services
             WeakReferenceMessenger.Default.Send(new MobalyticsCompletedMessage());
         }
 
+        private static string SlotKey(string slot) => slot switch
+        {
+            "chest-armor" => "chest", "ring-1" => "ring1", "ring-2" => "ring2",
+            "ranged-weapon" or "slashing-weapon" => "ranged", "bludgeoning-weapon" => "weapon2",
+            "dual-wield-weapon-1" => "weapon", "dual-wield-weapon-2" => "offhand",
+            _ => slot
+        };
+
         private List<MobalyticsAffix> GetAllAffixes(MobalyticsBuildDataBuildVariantJson buildVariant, string itemType)
         {
             try
@@ -862,6 +915,7 @@ namespace D4Companion.Services
                     mobalyticsAffix.IsTempered = false;
                     mobalyticsAffix.AffixText = affix.Id;
                     mobalyticsAffix.AffixTextList = affix.Id.Split('-').ToList();
+                    mobalyticsAffix.SlotKey = SlotKey(itemType);
                     affixes.Add(mobalyticsAffix);
                 }
 
@@ -876,6 +930,7 @@ namespace D4Companion.Services
                     mobalyticsAffix.IsTempered = false;
                     mobalyticsAffix.AffixText = affix.Id;
                     mobalyticsAffix.AffixTextList = affix.Id.Split('-').ToList();
+                    mobalyticsAffix.SlotKey = SlotKey(itemType);
                     affixes.Add(mobalyticsAffix);
                 }
 
@@ -890,6 +945,7 @@ namespace D4Companion.Services
                     mobalyticsAffix.IsTempered = true;
                     mobalyticsAffix.AffixText = affix.Id;
                     mobalyticsAffix.AffixTextList = affix.Id.Split('-').ToList();
+                    mobalyticsAffix.SlotKey = SlotKey(itemType);
                     affixes.Add(mobalyticsAffix);
                 }
                 return affixes;

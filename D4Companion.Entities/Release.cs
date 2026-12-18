@@ -12,6 +12,12 @@ namespace D4Companion.Entities
         public string Body { get; set; } = string.Empty;
         [JsonPropertyName("tag_name")]
         public string Version { get; set; } = string.Empty;
+        [JsonPropertyName("html_url")]
+        public string HtmlUrl { get; set; } = string.Empty;
+        [JsonPropertyName("draft")]
+        public bool Draft { get; set; }
+        [JsonPropertyName("prerelease")]
+        public bool Prerelease { get; set; }
         [JsonPropertyName("created_at")]
         public DateTime CreatedAt { get; set; } = DateTime.MinValue;
         [JsonPropertyName("published_at")]

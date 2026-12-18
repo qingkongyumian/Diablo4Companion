@@ -176,7 +176,7 @@ function handleArtError() {
         <p :class="cn('text-[15px] leading-[22px] font-medium', titleColorClass)">
           {{ rarityTierText }}
         </p>
-        <p class="text-[15px] leading-[22px] text-ink-secondary tabular-nums">
+        <p v-if="itemPower > 0" class="text-[15px] leading-[22px] text-ink-secondary tabular-nums">
           {{ itemPower }} 物品强度
         </p>
         <p

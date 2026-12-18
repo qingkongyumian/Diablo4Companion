@@ -20,6 +20,9 @@ import type {
   AdvisorAnswerDto,
   AdvisorStateDto,
   BootstrapPayload,
+  OverlayFeedbackResult,
+  OverlayOpenToolResult,
+  OverlayRuntimeStateDto,
   PresetRuleEntryDto,
   PresetRulesDto,
   RpcErrorPayload,
@@ -98,6 +101,14 @@ export function createWebViewTransport(
 
   let mockMaximized = false;
   let mockCapturing = false;
+  const mockOverlayState: OverlayRuntimeStateDto = {
+    isEnabled: false,
+    isScreencaptureLocked: false,
+    overlayMarkerMode: 'Show All',
+    isQuickHudOpen: false,
+    isParagonOverlayOpen: false,
+    isLootGuideOpen: false,
+  };
   const mockPresets = createMockPresets();
   let mockDiagnostics = createMockDiagnostics();
   const mockAdvisorState: AdvisorStateDto = {
@@ -490,7 +501,7 @@ export function createWebViewTransport(
         throw new RpcError({ code: 'INVALID_PARAMS', message: '未能识别该链接。' });
       }
       return {
-        started: true,
+        imported: true,
         source: detected.source,
         sourceName: detected.sourceName,
         importTarget: detected.importTarget,
@@ -1088,6 +1099,36 @@ export function createWebViewTransport(
       return cloneData(mockAdvisorState) as T;
     }
 
+    if (method === 'overlay.getState') {
+      return { ...mockOverlayState } as T;
+    }
+
+    if (method === 'overlay.toggle') {
+      mockOverlayState.isEnabled = !mockOverlayState.isEnabled;
+      emitLocalEvent('overlay.stateChanged', { ...mockOverlayState });
+      return { ...mockOverlayState } as T;
+    }
+
+    if (method === 'overlay.openToolWindow') {
+      const target = String(params?.target ?? '');
+      const normalized = target.toLowerCase();
+      if (normalized === 'quickhud') mockOverlayState.isQuickHudOpen = !mockOverlayState.isQuickHudOpen;
+      else if (normalized === 'paragonoverlay') mockOverlayState.isParagonOverlayOpen = true;
+      else if (normalized === 'lootguide' || normalized === 'lootchecklist') mockOverlayState.isLootGuideOpen = true;
+      emitLocalEvent('overlay.stateChanged', { ...mockOverlayState });
+      const res: OverlayOpenToolResult = { opened: target, state: { ...mockOverlayState } };
+      return res as T;
+    }
+
+    if (method === 'overlay.recordFeedback') {
+      const res: OverlayFeedbackResult = {
+        success: true,
+        summary: '已记录当前样本（模拟）',
+        sampleFolder: 'Logging/OcrFeedback/mock_sample',
+      };
+      return res as T;
+    }
+
     throw new RpcError({
       code: 'METHOD_NOT_FOUND',
       message: `Mock transport does not implement "${method}"`,
@@ -1106,15 +1147,16 @@ export function createWebViewTransport(
       const request: RpcRequest = params ? { id, method, params } : { id, method };
 
       return new Promise<T>((resolve, reject) => {
+        const requestTimeout = method === 'builds.downloadByUrl' ? 100000 : timeoutMs;
         const timer = setTimeout(() => {
           pending.delete(id);
           reject(
             new RpcError({
               code: 'RPC_TIMEOUT',
-              message: `RPC request "${method}" timed out after ${timeoutMs}ms`,
+              message: `RPC request "${method}" timed out after ${requestTimeout}ms`,
             }),
           );
-        }, timeoutMs);
+        }, requestTimeout);
 
         pending.set(id, {
           resolve: resolve as (value: unknown) => void,

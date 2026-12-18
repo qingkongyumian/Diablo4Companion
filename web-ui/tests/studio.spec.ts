@@ -34,10 +34,17 @@ describe('BuildStudioView (Phase 1)', () => {
     await flushPromises();
     const studio = useStudioStore();
     expect(studio.context).not.toBeNull();
-    expect(wrapper.text()).toContain('目标 BD 配装纸娃娃');
-    expect(wrapper.text()).toContain('我的实机配装');
+    expect(wrapper.text()).toContain('目标配装');
+    expect(wrapper.text()).toContain('我的装备');
     expect(wrapper.text()).toContain('S16 赫拉迪姆护身符星盘');
     expect(wrapper.text()).toContain('符文之语连携');
+
+    expect(wrapper.text()).not.toContain('目标 BD 阶段');
+    const mode = wrapper.get('[aria-label="装备来源"]');
+    await mode.findAll('button')[1].trigger('click');
+    expect(wrapper.get('[data-slot-key="gloves"]').text()).toContain('未录入');
+    expect(wrapper.get('[data-slot-key="gloves"]').find('.bg-status-danger').exists()).toBe(false);
+    await mode.findAll('button')[0].trigger('click');
 
     // Jump to Paragon board
     studio.jumpToParagonBoard('Paragon_Sorc_03');

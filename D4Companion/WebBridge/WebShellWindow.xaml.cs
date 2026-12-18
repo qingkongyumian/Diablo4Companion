@@ -42,6 +42,8 @@ namespace D4Companion.WebBridge
         private readonly PerformanceMonitorService _performanceService;
         private readonly ItemComparisonService _comparisonService;
         private readonly BossPartyTrackerService _bossPartyService;
+        private readonly IReleaseManager _releaseManager;
+        private readonly AppRuntimeHost _runtimeHost;
         private readonly TelemetryRpcHandler _telemetryHandler;
         private readonly ToolsRpcHandler _toolsHandler;
         private readonly AdvisorRpcHandler _advisorHandler;
@@ -77,6 +79,8 @@ namespace D4Companion.WebBridge
             _performanceService = services.GetRequiredService<PerformanceMonitorService>();
             _comparisonService = services.GetRequiredService<ItemComparisonService>();
             _bossPartyService = services.GetRequiredService<BossPartyTrackerService>();
+            _releaseManager = services.GetRequiredService<IReleaseManager>();
+            _runtimeHost = services.GetRequiredService<AppRuntimeHost>();
             _dispatcher = services.GetRequiredService<WebRpcDispatcher>();
 
             var seasonGuideService = services.GetRequiredService<SeasonGuideService>();
@@ -95,7 +99,7 @@ namespace D4Companion.WebBridge
             WindowIconHelper.Attach(this);
             Topmost = _settingsManager.Settings.IsTopMost;
 
-            new AppRpcHandler(_settingsManager, _affixManager, this).RegisterAll(_dispatcher);
+            new AppRpcHandler(_settingsManager, _affixManager, this, releaseManager: _releaseManager).RegisterAll(_dispatcher);
             new PresetsRpcHandler(_affixManager, _settingsManager, _snapshotService).RegisterAll(_dispatcher);
             new BuildsRpcHandler(_affixManager, _settingsManager, _buildsManagerD2Core, _snapshotService).RegisterAll(_dispatcher);
             new BuildsHubRpcHandler(
@@ -108,7 +112,9 @@ namespace D4Companion.WebBridge
                 _buildsManagerMaxroll,
                 _buildsManagerMobalytics,
                 _remoteDataSyncService,
-                OpenCommunityBrowserWindow).RegisterAll(_dispatcher);
+                OpenCommunityBrowserWindow,
+                importPage: target => Dispatcher.InvokeAsync(() => CommunityBrowser().ImportAsync(target)).Task.Unwrap()
+            ).RegisterAll(_dispatcher);
             new AffixesRpcHandler(_affixManager, _settingsManager).RegisterAll(_dispatcher);
             new SeasonGuideRpcHandler(seasonGuideService, _affixManager, _settingsManager, _snapshotService).RegisterAll(_dispatcher);
             new SettingsRpcHandler(
@@ -119,7 +125,9 @@ namespace D4Companion.WebBridge
                     if (_isClosing) return;
                     Topmost = isTopMost;
                     _eventPublisher?.Publish("window.stateChanged", GetState());
-                })).RegisterAll(_dispatcher);
+                }),
+                _performanceService).RegisterAll(_dispatcher);
+            new OverlayRpcHandler(_runtimeHost).RegisterAll(_dispatcher);
 
             _telemetryHandler = new TelemetryRpcHandler(_farmingService, _performanceService, feedbackRecorder, _settingsManager);
             _telemetryHandler.RegisterAll(_dispatcher);
@@ -144,6 +152,7 @@ namespace D4Companion.WebBridge
             _performanceService.Updated += OnPerformanceTelemetryUpdated;
             _comparisonService.ComparisonUpdated += OnComparisonUpdated;
             _bossPartyService.StateChanged += OnBossPartyStateChanged;
+            _runtimeHost.OverlayStateChanged += OnOverlayStateChanged;
             WeakReferenceMessenger.Default.Register<D2CoreBuildsLoadedMessage>(this, OnD2CoreBuildsLoaded);
             WeakReferenceMessenger.Default.Register<D4BuildsBuildsLoadedMessage>(this, (_, _) => PublishHubBuildsLoaded("D4Builds"));
             WeakReferenceMessenger.Default.Register<InfinityBuildsBuildsLoadedMessage>(this, (_, _) => PublishHubBuildsLoaded("InfinityBuilds"));
@@ -155,6 +164,12 @@ namespace D4Companion.WebBridge
                 Topmost = _settingsManager.Settings.IsTopMost;
                 _eventPublisher?.Publish("window.stateChanged", GetState());
             }));
+            WeakReferenceMessenger.Default.Register<ReleaseInfoUpdatedMessage>(this, (_, _) =>
+            {
+                var info = AppRpcHandler.BuildUpdateInfo(_releaseManager);
+                if (info != null)
+                    _eventPublisher?.Publish("app.updateAvailable", info);
+            });
 
             SourceInitialized += OnSourceInitialized;
             Loaded += OnLoaded;
@@ -229,7 +244,16 @@ namespace D4Companion.WebBridge
                 return;
             _initialized = true;
 
+            _runtimeHost.Start(registerHotkeyMessageFallbacks: true);
             await InitializeWebViewAsync();
+
+            if (!_isClosing &&
+                _settingsManager.Settings.LaunchMinimized &&
+                _devUri == null &&
+                string.Equals(StartRoute, "/", StringComparison.Ordinal))
+            {
+                WindowState = WindowState.Minimized;
+            }
         }
 
         private async Task InitializeWebViewAsync()
@@ -515,25 +539,29 @@ namespace D4Companion.WebBridge
             _eventPublisher?.PublishThrottled("tools.bossPartyUpdated", _toolsHandler.GetBossPartyState(), TimeSpan.FromMilliseconds(150));
         }
 
+        private void OnOverlayStateChanged(object? sender, OverlayRuntimeStateDto state)
+        {
+            _eventPublisher?.PublishThrottled(
+                "overlay.stateChanged",
+                OverlayRpcHandler.MapState(state),
+                TimeSpan.FromMilliseconds(100));
+        }
+
+        private CommunityBrowserWindow CommunityBrowser() =>
+            _communityBrowserWindow ??= new CommunityBrowserWindow(
+                _logger,
+                _settingsManager,
+                _buildsManagerD2Core,
+                _buildsManagerD4Builds,
+                _buildsManagerInfinityBuilds,
+                _buildsManagerMaxroll,
+                _buildsManagerMobalytics) { Owner = this };
+
         private void OpenCommunityBrowserWindow(string? url)
         {
             Dispatcher.InvokeAsync(() =>
             {
-                if (_isClosing) return;
-                if (_communityBrowserWindow == null)
-                {
-                    _communityBrowserWindow = new CommunityBrowserWindow(
-                        _logger,
-                        _buildsManagerD2Core,
-                        _buildsManagerD4Builds,
-                        _buildsManagerInfinityBuilds,
-                        _buildsManagerMaxroll,
-                        _buildsManagerMobalytics)
-                    {
-                        Owner = this
-                    };
-                }
-                _communityBrowserWindow.NavigateOrFocus(url);
+                if (!_isClosing) CommunityBrowser().NavigateOrFocus(url);
             });
         }
 
@@ -546,19 +574,13 @@ namespace D4Companion.WebBridge
             _performanceService.Updated -= OnPerformanceTelemetryUpdated;
             _comparisonService.ComparisonUpdated -= OnComparisonUpdated;
             _bossPartyService.StateChanged -= OnBossPartyStateChanged;
+            _runtimeHost.OverlayStateChanged -= OnOverlayStateChanged;
             WeakReferenceMessenger.Default.UnregisterAll(this);
             _communityBrowserWindow?.ForceClose();
             _communityBrowserWindow = null;
             _advisorHandler.Dispose();
 
-            try
-            {
-                _farmingService.FinishAndSaveSession();
-            }
-            catch
-            {
-                // Best-effort flush on exit
-            }
+            _runtimeHost.Shutdown();
 
             _eventPublisher?.Dispose();
             _eventPublisher = null;

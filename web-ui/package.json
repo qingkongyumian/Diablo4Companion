@@ -10,7 +10,8 @@
     "typecheck": "vue-tsc -p tsconfig.app.json --noEmit",
     "lint": "eslint .",
     "test": "vitest run",
-    "check": "npm run typecheck && npm run lint && npm test && npm run build"
+    "check": "npm run typecheck && npm run lint && npm test && npm run build",
+    "check:desktop": "npm run typecheck && npm run lint && npm test && npm run build:desktop"
   },
   "dependencies": {
     "@tanstack/vue-virtual": "^3.14.0",

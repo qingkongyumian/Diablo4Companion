@@ -285,6 +285,23 @@ namespace D4Companion.Services
             _affixManager.AddAffixPreset(affixPreset);
         }
 
+        public void ImportPageBuild(D4BuildsBuild build)
+        {
+            if (build.Variants.Count == 0 || build.Variants.Any(v => string.IsNullOrWhiteSpace(v.Name)
+                || (v.Uniques.Count == 0 && v.Aspect.Count == 0 && v.Helm.Count == 0 && v.Weapon.Count == 0)))
+                throw new InvalidDataException("D4Builds 没有返回完整配装，请等待装备加载后重试。");
+            foreach (var variant in build.Variants)
+            {
+                foreach (var gear in variant.AffixPreset.ImportedEquipment?.Values ?? Enumerable.Empty<ImportedGear>())
+                    gear.Id = gear.Unique ? ConvertItemUnique(gear.OriginalName).Id : ConvertItemAspect(gear.OriginalName).Id;
+            }
+            ConvertBuildVariants(build);
+            CommunityBuildFile.Save("D4Builds", build.Id, JsonSerializer.Serialize(build));
+            LoadAvailableD4BuildsBuilds();
+            if (!D4BuildsBuilds.Any(b => b.Id == build.Id))
+                throw new InvalidDataException("D4Builds 配装未能载入本地库。");
+        }
+
         public void DownloadD4BuildsBuild(string buildIdD4Builds)
         {
             bool isLegacyPage = false;
@@ -413,7 +430,8 @@ namespace D4Companion.Services
 
                 var affixPreset = new AffixPreset
                 {
-                    Name = variant.Name
+                    Name = variant.Name,
+                    ImportedEquipment = variant.AffixPreset.ImportedEquipment
                 };
 
                 // Prepare affixes
@@ -460,14 +478,15 @@ namespace D4Companion.Services
                     affixesD4Builds.Add(new Tuple<string, D4buildsAffix>(Constants.ItemTypeConstants.Offhand, affixD4Builds));
                 }
 
-                // Find matching affix ids
-                ConcurrentBag<ItemAffix> itemAffixBag = new ConcurrentBag<ItemAffix>();
-                Parallel.ForEach(affixesD4Builds, affixD4Builds =>
+                // Preserve the original slot and order before filter rules merge twin slots.
+                var rows = affixesD4Builds.AsParallel().AsOrdered().Select(row =>
+                    (Source: row.Item2, Rule: ConvertItemAffix(row))).ToList();
+                foreach (var (source, rule) in rows)
                 {
-                    var itemAffixResult = ConvertItemAffix(affixD4Builds);
-                    itemAffixBag.Add(itemAffixResult);
-                });
-                affixPreset.ItemAffixes.AddRange(itemAffixBag);
+                    if (!string.IsNullOrEmpty(rule.Id)) affixPreset.ItemAffixes.Add(rule);
+                    if (source.SlotKey != null && affixPreset.ImportedEquipment?.TryGetValue(source.SlotKey, out var gear) == true)
+                        gear.Modifiers.Add(new(rule.Id, source.AffixText, rule.IsGreater, rule.IsTempered));
+                }
 
                 // Sort affixes
                 affixPreset.ItemAffixes.Sort((x, y) =>
@@ -543,14 +562,24 @@ namespace D4Companion.Services
             }
         }
 
+        private readonly ConcurrentDictionary<string, string> _matchedAffixes = new(StringComparer.OrdinalIgnoreCase);
+
+        private string ResolveAffixId(string text)
+        {
+            if (_affixMapDescriptionToId.TryGetValue(text, out var id)) return id;
+            if (text.StartsWith("Set Count To ", StringComparison.OrdinalIgnoreCase) ||
+                text.StartsWith("Aspect ", StringComparison.OrdinalIgnoreCase) || text.Contains(':'))
+                return string.Empty;
+            var result = Process.ExtractOne(text, _affixDescriptions, scorer: ScorerCache.Get<DefaultRatioScorer>());
+            return result.Score >= 75 ? _affixMapDescriptionToId[result.Value] : string.Empty;
+        }
+
         private ItemAffix ConvertItemAffix(Tuple<string, D4buildsAffix> affixDescription)
         {
-            string affixIdName = string.Empty;
             string itemType = affixDescription.Item1;
             D4buildsAffix d4buildsAffix = affixDescription.Item2;
 
-            var result = Process.ExtractOne(d4buildsAffix.AffixText, _affixDescriptions, scorer: ScorerCache.Get<DefaultRatioScorer>());
-            affixIdName = _affixMapDescriptionToId[result.Value];
+            string affixIdName = _matchedAffixes.GetOrAdd(d4buildsAffix.AffixText, ResolveAffixId);
 
             Color color = d4buildsAffix.IsTempered ? _settingsManager.Settings.DefaultColorTempered :
                 d4buildsAffix.IsImplicit ? _settingsManager.Settings.DefaultColorImplicit : 
@@ -601,6 +630,9 @@ namespace D4Companion.Services
         {
             string uniqueId = string.Empty;
 
+            // Community pages still use these original names for the renamed items.
+            if (unique == "Raiment of the Infinite") return new ItemAffix { Id = "Chest_Unique_Sorc_002" };
+            if (unique == "Esu's Heirloom") return new ItemAffix { Id = "Boots_Unique_Sorc_100" };
             var result = Process.ExtractOne(unique, _uniqueNames, scorer: ScorerCache.Get<WeightedRatioScorer>());
 
             // Workaround to ignore empty item slots.

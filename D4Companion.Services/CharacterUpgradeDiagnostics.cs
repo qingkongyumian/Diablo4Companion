@@ -230,6 +230,8 @@ namespace D4Companion.Services
         private static List<string> BuildActiveSlotList(CharacterSnapshot snapshot, AffixPreset? preset)
         {
             var set = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            if (preset?.ImportedEquipment is { Count: > 0 } equipment)
+                return equipment.Keys.Union(snapshot.Slots.Keys, StringComparer.OrdinalIgnoreCase).ToList();
 
             // Standard 8 core armor/jewelry slots always visible for paperdoll clarity
             foreach (var core in new[] { "helm", "chest", "gloves", "pants", "boots", "amulet", "ring1", "ring2", "weapon" })
@@ -296,10 +298,12 @@ namespace D4Companion.Services
             bool isChinese)
         {
             // Target affixes for this slot from preset (excluding implicit/tempered for Occultist reroll comparison)
+            var imported = preset?.ImportedEquipment?.GetValueOrDefault(slotKey);
             var targetAffixes = preset?.ItemAffixes
                 .Where(a => !string.IsNullOrWhiteSpace(a.Id)
                     && (a.IsAnyType || string.Equals(a.Type, baseType, StringComparison.OrdinalIgnoreCase))
-                    && !a.IsImplicit)
+                    && !a.IsImplicit
+                    && (imported == null || imported.Modifiers.Any(m => m.Id == a.Id)))
                 .GroupBy(a => a.Id, StringComparer.OrdinalIgnoreCase)
                 .Select(g => g.First())
                 .ToList() ?? new List<ItemAffix>();
@@ -307,12 +311,14 @@ namespace D4Companion.Services
             // Target unique or aspect for this slot.
             // For twin slots (ring1/ring2), exclude uniques already worn on the sibling ring slot.
             var targetUniques = preset?.ItemUniques
-                .Where(u => !string.IsNullOrWhiteSpace(u.Id) && MatchesUniqueSlot(u.Id, baseType))
+                .Where(u => !string.IsNullOrWhiteSpace(u.Id) && (imported != null
+                    ? imported.Unique && imported.Id == u.Id : MatchesUniqueSlot(u.Id, baseType)))
                 .Where(u => !alreadyEquippedUniques.Contains(u.Id)
                     || string.Equals(equipped?.AspectOrUniqueId, u.Id, StringComparison.OrdinalIgnoreCase))
                 .ToList() ?? new List<ItemAffix>();
 
             var targetAspects = preset?.ItemAspects
+                .Where(a => imported == null || (!imported.Unique && imported.Id == a.Id))
                 .Where(a => !string.IsNullOrWhiteSpace(a.Id)
                     && (a.IsAnyType || string.Equals(a.Type, baseType, StringComparison.OrdinalIgnoreCase)))
                 .ToList() ?? new List<ItemAffix>();
@@ -569,6 +575,11 @@ namespace D4Companion.Services
             {
                 string desc = manager.GetAffixDescription(id);
                 if (!string.IsNullOrWhiteSpace(desc)) return desc;
+                foreach (var part in id.Split(';', StringSplitOptions.RemoveEmptyEntries))
+                {
+                    var info = manager.GetAffixInfoByIdName(part);
+                    if (!string.IsNullOrWhiteSpace(info?.Description)) return info.Description;
+                }
             }
             return id;
         }

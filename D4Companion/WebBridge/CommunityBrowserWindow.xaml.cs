@@ -13,6 +13,7 @@ namespace D4Companion.WebBridge
     public partial class CommunityBrowserWindow : Window
     {
         private readonly ILogger _logger;
+        private readonly ISettingsManager _settingsManager;
         private readonly IBuildsManagerD2Core _buildsManagerD2Core;
         private readonly IBuildsManagerD4Builds _buildsManagerD4Builds;
         private readonly IBuildsManagerInfinityBuilds _buildsManagerInfinityBuilds;
@@ -27,12 +28,14 @@ namespace D4Companion.WebBridge
 
         public CommunityBrowserWindow(
             ILogger logger,
+            ISettingsManager settingsManager,
             IBuildsManagerD2Core buildsManagerD2Core,
             IBuildsManagerD4Builds buildsManagerD4Builds,
             IBuildsManagerInfinityBuilds buildsManagerInfinityBuilds,
             IBuildsManagerMaxroll buildsManagerMaxroll,
             IBuildsManagerMobalytics buildsManagerMobalytics)
         {
+            _settingsManager = settingsManager;
             _logger = logger ?? throw new ArgumentNullException(nameof(logger));
             _buildsManagerD2Core = buildsManagerD2Core ?? throw new ArgumentNullException(nameof(buildsManagerD2Core));
             _buildsManagerD4Builds = buildsManagerD4Builds ?? throw new ArgumentNullException(nameof(buildsManagerD4Builds));
@@ -55,7 +58,11 @@ namespace D4Companion.WebBridge
                 WindowState = WindowState.Normal;
             Activate();
 
-            await EnsureBrowserAsync(target);
+            if (!_initialized)
+            {
+                await EnsureBrowserAsync(target);
+                return;
+            }
             if (_initialized && BrowserView.CoreWebView2 != null)
             {
                 try
@@ -81,8 +88,12 @@ namespace D4Companion.WebBridge
 
         private async Task EnsureBrowserAsync(string initialUrl)
         {
-            if (_initialized || _initializing)
+            if (_initialized) return;
+            if (_initializing)
+            {
+                _pendingUrl = initialUrl;
                 return;
+            }
 
             _initializing = true;
             _pendingUrl = initialUrl;
@@ -106,6 +117,7 @@ namespace D4Companion.WebBridge
                         core.Navigate(args.Uri);
                     }
                 };
+                core.WebResourceResponseReceived += CapturePlannerResponse;
                 core.SourceChanged += (_, _) => Dispatcher.Invoke(() => UpdateAddressAndDetection(core.Source));
                 core.NavigationCompleted += (_, _) => Dispatcher.Invoke(() => UpdateAddressAndDetection(core.Source));
 
@@ -135,6 +147,7 @@ namespace D4Companion.WebBridge
             ForwardBtn.IsEnabled = _initialized && BrowserView.CanGoForward;
 
             _detected = CommunityBuildUrlParser.TryDetect(url);
+            if (_importing) return;
             if (_detected != null)
             {
                 ImportBtn.IsEnabled = true;
@@ -147,36 +160,11 @@ namespace D4Companion.WebBridge
             }
         }
 
-        private void ImportDetectedClick(object sender, RoutedEventArgs e)
+        private async void ImportDetectedClick(object sender, RoutedEventArgs e)
         {
-            if (_detected == null)
-                return;
-
-            var target = _detected;
-            ImportBtn.IsEnabled = false;
-            StatusText.Text = $"正在后台抓取 {target.SourceDisplayName(true)} ({target.DisplayId})，完成后将自动同步到 BD 大厅...";
-
-            _ = Task.Run(() =>
-            {
-                switch (target.Source)
-                {
-                    case CommunityBuildSource.D2Core:
-                        _buildsManagerD2Core.DownloadD2CoreBuild(target.ImportTarget);
-                        break;
-                    case CommunityBuildSource.D4Builds:
-                        _buildsManagerD4Builds.DownloadD4BuildsBuild(target.ImportTarget);
-                        break;
-                    case CommunityBuildSource.InfinityBuilds:
-                        _buildsManagerInfinityBuilds.DownloadInfinityBuildsBuild(target.ImportTarget);
-                        break;
-                    case CommunityBuildSource.Maxroll:
-                        _buildsManagerMaxroll.DownloadMaxrollBuild(target.ImportTarget);
-                        break;
-                    case CommunityBuildSource.Mobalytics:
-                        _buildsManagerMobalytics.DownloadMobalyticsBuild(target.ImportTarget);
-                        break;
-                }
-            });
+            if (_detected == null || _importing) return;
+            try { await ImportAsync(_detected); }
+            catch (Exception ex) { StatusText.Text = $"导入失败 · {ex.Message}"; }
         }
 
         private void BackClick(object sender, RoutedEventArgs e)

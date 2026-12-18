@@ -74,7 +74,7 @@ Looking for help?
 
 后续功能、优先级和验收条件见[简体中文版开发计划](docs/roadmap.zh-CN.md)。
 
-每次推送到 `zh-cn-loot-guide`，GitHub Actions 都会运行测试并生成 `Diablo4Companion-zh-CN-win-x64.zip`。可以在对应运行记录的 **Artifacts** 下载。这个 ZIP 自带 .NET 运行时，解压后运行 `D4Companion.exe`。
+每次推送到 `zh-cn-loot-guide`，GitHub Actions 都会运行测试并生成 `Diablo4Companion-zh-CN-win-x64.zip`。在对应运行记录的 **Artifacts** 下载并解压 `windows-release-assets`，其中包含发布 ZIP 和 `SHA256SUMS.txt`。这个 ZIP 自带 .NET 运行时，解压后运行 `D4Companion.exe`。
 
 要在 Fork 的 **Releases** 发布一个版本，在要发布的提交上创建 `zh-cn-v` 开头的新标签并推送。
 
@@ -82,6 +82,10 @@ Looking for help?
 git tag -a zh-cn-v5.6.2-1 -m "中文增强版 5.6.2-1"
 git push origin refs/tags/zh-cn-v5.6.2-1
 ```
+
+也可以在 GitHub 发布已有标签的 Release，或在 **Actions → Build Windows release → Run workflow** 填写已有版本标签，例如 `zh-cn-v5.8.8`。留空只构建和归档。重跑会替换同名 ZIP 和校验文件，保留已有发布说明。旧标签如需补包，请从包含新版工作流的分支手动运行并填写旧标签。
+
+默认使用 WebView2 界面，缺少运行时时自动回退。需要旧界面时使用 `D4Companion.exe --legacy-wpf`。
 
 要合并上游更新，在中文分支上执行以下命令。`origin` 指向你的 Fork，`upstream` 指向原项目。如果还没有配置 `upstream`，先运行 `git remote add upstream https://github.com/josdemmers/Diablo4Companion.git`。
 

@@ -728,7 +728,10 @@ public static partial class D2CoreCatalogCache
                         bonuses.Add(new CatalogCharmBonusInfo(req, bDescs));
                     }
                 }
-                sets.TryAdd(prop.Name, new CatalogCharmSetInfo(prop.Name, setName, bonuses));
+                var set = new CatalogCharmSetInfo(prop.Name, setName, bonuses);
+                sets.TryAdd(prop.Name, set);
+                var english = ReadString(prop.Value, "engName");
+                if (english.Length > 0) sets.TryAdd(english, set);
             }
         }
 
