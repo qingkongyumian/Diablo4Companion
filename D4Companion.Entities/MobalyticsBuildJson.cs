@@ -37,8 +37,15 @@ namespace D4Companion.Entities
         public MobalyticsBuildUserGeneratedDocumentByIdDataJson Data { get; set; } = new();
     }
 
+    public record MobalyticsTags([property: JsonPropertyName("data")] List<MobalyticsTag>? Data);
+    public record MobalyticsTag([property: JsonPropertyName("groupSlug")] string Group,
+        [property: JsonPropertyName("slug")] string Slug);
+
     public class MobalyticsBuildUserGeneratedDocumentByIdDataJson
     {
+        [JsonPropertyName("tags")]
+        public MobalyticsTags? Tags { get; set; }
+
         [JsonPropertyName("id")]
         public string Id { get; set; } = string.Empty;
 
@@ -102,6 +109,9 @@ namespace D4Companion.Entities
 
     public class MobalyticsBuildSlotGameEntityJson
     {
+        [JsonPropertyName("iconUrl")]
+        public string? IconUrl { get; set; }
+
         [JsonPropertyName("slug")]
         public string Slug { get; set; } = string.Empty;
 
@@ -159,6 +169,9 @@ namespace D4Companion.Entities
 
     public class MobalyticsBuildModifiersTemperingStatJson
     {
+        [JsonPropertyName("isGreater")]
+        public bool IsGreater { get; set; }
+
         [JsonPropertyName("id")]
         public string Id { get; set; } = string.Empty;
     }

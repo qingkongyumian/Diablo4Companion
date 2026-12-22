@@ -26,6 +26,7 @@ namespace D4Companion.WebBridge.Handlers
         private readonly RemoteDataSyncService? _remoteDataSyncService;
         private readonly Func<DetectedCommunityBuild, Task>? _importPage;
         private readonly Action<string?>? _openBrowserCallback;
+        private readonly Action? _prepareBrowser;
         private readonly string _dataDirectory;
 
         public BuildsHubRpcHandler(
@@ -40,7 +41,8 @@ namespace D4Companion.WebBridge.Handlers
             RemoteDataSyncService? remoteDataSyncService = null,
             Action<string?>? openBrowserCallback = null,
             string? dataDirectory = null,
-            Func<DetectedCommunityBuild, Task>? importPage = null)
+            Func<DetectedCommunityBuild, Task>? importPage = null,
+            Action? prepareBrowser = null)
         {
             _affixManager = affixManager ?? throw new ArgumentNullException(nameof(affixManager));
             _settingsManager = settingsManager ?? throw new ArgumentNullException(nameof(settingsManager));
@@ -52,6 +54,7 @@ namespace D4Companion.WebBridge.Handlers
             _buildsManagerMobalytics = buildsManagerMobalytics ?? throw new ArgumentNullException(nameof(buildsManagerMobalytics));
             _remoteDataSyncService = remoteDataSyncService;
             _importPage = importPage;
+            _prepareBrowser = prepareBrowser;
             _openBrowserCallback = openBrowserCallback;
             _dataDirectory = string.IsNullOrWhiteSpace(dataDirectory)
                 ? Path.Combine(AppContext.BaseDirectory, "Data")
@@ -77,6 +80,7 @@ namespace D4Companion.WebBridge.Handlers
 
         private object GetHubData()
         {
+            _prepareBrowser?.Invoke();
             bool isChinese = IsChinese();
             var portals = CommunityBuildUrlParser.Portals.Select(p => new
             {
@@ -115,59 +119,89 @@ namespace D4Companion.WebBridge.Handlers
                 });
             }
 
-            foreach (var b in _buildsManagerD4Builds.D4BuildsBuilds)
+            results.AddRange(ImportedBuilds().Select(b => new
             {
-                results.Add(new
-                {
-                    source = "D4Builds",
-                    sourceName = "D4Builds",
-                    id = b.Id,
-                    name = string.IsNullOrWhiteSpace(b.Name) ? b.Id : b.Name,
-                    date = b.Date ?? string.Empty,
-                    variants = b.Variants.Select(v => v.Name).Where(v => !string.IsNullOrWhiteSpace(v)).ToList()
-                });
-            }
-
-            foreach (var b in _buildsManagerMaxroll.MaxrollBuilds)
-            {
-                results.Add(new
-                {
-                    source = "Maxroll",
-                    sourceName = "Maxroll",
-                    id = b.Id,
-                    name = string.IsNullOrWhiteSpace(b.Name) ? b.Id : b.Name,
-                    date = b.Date ?? string.Empty,
-                    variants = b.Data?.Profiles?.Select(p => p.Name).Where(v => !string.IsNullOrWhiteSpace(v)).ToList() ?? new List<string>()
-                });
-            }
-
-            foreach (var b in _buildsManagerInfinityBuilds.InfinityBuildsBuilds)
-            {
-                results.Add(new
-                {
-                    source = "InfinityBuilds",
-                    sourceName = "InfinityBuilds",
-                    id = string.IsNullOrWhiteSpace(b.Id) ? b.Url : b.Id,
-                    name = string.IsNullOrWhiteSpace(b.Name) ? b.Id : b.Name,
-                    date = b.Date ?? string.Empty,
-                    variants = b.Variants.Select(v => v.Name).Where(v => !string.IsNullOrWhiteSpace(v)).ToList()
-                });
-            }
-
-            foreach (var b in _buildsManagerMobalytics.MobalyticsBuilds)
-            {
-                results.Add(new
-                {
-                    source = "Mobalytics",
-                    sourceName = "Mobalytics",
-                    id = string.IsNullOrWhiteSpace(b.Id) ? b.Url : b.Id,
-                    name = string.IsNullOrWhiteSpace(b.Name) ? b.Id : b.Name,
-                    date = b.Date ?? string.Empty,
-                    variants = b.Variants.Select(v => v.Name).Where(v => !string.IsNullOrWhiteSpace(v)).ToList()
-                });
-            }
-
+                source = b.Source.ToString(), sourceName = b.Source.ToString(),
+                id = b.Id, name = b.Title, date = b.Date,
+                variants = b.Stages.Select(stage => stage.Name)
+            }));
             return results;
+        }
+
+        internal sealed record Stage(string Name, int GearCount, int ParagonCount, Func<string, AffixPreset> Create);
+        internal sealed record ImportedBuild(CommunityBuildSource Source, string Id, string? Url, string Title,
+            string Date, Stage[] Stages);
+
+        private IEnumerable<ImportedBuild> ImportedBuilds()
+        {
+            static Stage FromPreset(string name, AffixPreset preset) =>
+                new(name, preset.ImportedEquipment?.Count ?? 0, preset.ParagonBoardsList.Sum(g => g.Count),
+                    // Do not let the workbench or validation mutate the downloaded template.
+                    _ => JsonSerializer.Deserialize<AffixPreset>(JsonSerializer.SerializeToUtf8Bytes(preset))!);
+
+            static ImportedBuild Build(CommunityBuildSource source, string id, string title, string date,
+                IEnumerable<Stage> stages, string? url = null) =>
+                new(source, string.IsNullOrWhiteSpace(id) ? url ?? "" : id, url,
+                    string.IsNullOrWhiteSpace(title) ? id : title, date ?? "",
+                    stages.Where(v => !string.IsNullOrWhiteSpace(v.Name)).ToArray());
+
+            foreach (var b in _buildsManagerD4Builds.D4BuildsBuilds)
+                yield return Build(CommunityBuildSource.D4Builds, b.Id, b.Name, b.Date,
+                    b.Variants.Select(v => FromPreset(v.Name, v.AffixPreset)));
+            foreach (var b in _buildsManagerMaxroll.MaxrollBuilds)
+                yield return Build(CommunityBuildSource.Maxroll, b.Id, b.Name, b.Date,
+                    b.Data.Profiles.Select(v => new Stage(v.Name, v.Items.Count(i => i.Key is >= 4 and <= 18 && b.Data.Items.ContainsKey(i.Value)),
+                        v.Paragon?.Steps?.LastOrDefault()?.Data?.Boards?.Count ?? 0, name => _buildsManagerMaxroll.BuildProfilePreset(b, v.Name, name))));
+            foreach (var b in _buildsManagerInfinityBuilds.InfinityBuildsBuilds)
+                yield return Build(CommunityBuildSource.InfinityBuilds, b.Id, b.Name, b.Date,
+                    b.Variants.Select(v => FromPreset(v.Name, v.AffixPreset)), b.Url);
+            foreach (var b in _buildsManagerMobalytics.MobalyticsBuilds)
+                yield return Build(CommunityBuildSource.Mobalytics, b.Id, b.Name, b.Date,
+                    b.Variants.Select(v => FromPreset(v.Name, v.AffixPreset)), b.Url);
+        }
+
+        private ImportedBuild? FindBuild(CommunityBuildSource source, string? id) =>
+            string.IsNullOrWhiteSpace(id) ? null : ImportedBuilds().FirstOrDefault(b =>
+                b.Source == source && (b.Id == id || b.Url == id));
+
+        internal ImportedBuild? FindBuild(AffixPreset preset) =>
+            FindBuild(CommunityBuildUrlParser.ParseSourceName(preset.SourceSite), preset.LinkedBuildId ?? preset.SourceBuildId);
+
+        internal string ApplyStage(ImportedBuild build, string variantName, bool activate,
+            string? customName = null, AffixPreset? origin = null)
+        {
+            var stage = build.Stages.FirstOrDefault(v => v.Name == variantName)
+                ?? throw new WebRpcException(WebRpcErrorCodes.InvalidParams, $"未找到阶段「{variantName}」。");
+            bool linked = string.IsNullOrWhiteSpace(customName);
+            var previous = linked ? _affixManager.AffixPresets.FirstOrDefault(p =>
+                p.LinkedBuildId == build.Id && CommunityBuildUrlParser.ParseSourceName(p.SourceSite) == build.Source) : null;
+            string name = previous?.Name ?? EnsureUniquePresetName(linked ? build.Title : customName!);
+            var created = stage.Create(name);
+            created.Name = name;
+            created.SourceSite = build.Source.ToString();
+            created.SourceBuildId = string.IsNullOrWhiteSpace(build.Url) ? build.Id : build.Url;
+            created.SourceVariantName = stage.Name;
+            created.LastSyncedAt = DateTimeOffset.UtcNow;
+            created.LinkedBuildId = linked ? build.Id : null;
+            created.LootChecklistId = previous?.LootChecklistId ?? Guid.NewGuid();
+            created.PreserveProgressFrom(previous ?? origin);
+            if (previous != null) created.RestoreStageFilters(previous, refresh: origin == null);
+            created.BuildNotes ??= (previous ?? origin)?.BuildNotes;
+
+            var presets = _affixManager.AffixPresets;
+            if (previous != null) presets.Remove(previous);
+            try
+            {
+                _affixManager.AddAffixPreset(created);
+            }
+            catch
+            {
+                presets.Remove(created);
+                if (previous != null) presets.Add(previous);
+                throw;
+            }
+            if (activate) ActivateAndSync(name);
+            return name;
         }
 
         private object ImportCurated(JsonElement? parameters)
@@ -265,50 +299,13 @@ namespace D4Companion.WebBridge.Handlers
                     break;
                 }
                 case CommunityBuildSource.D4Builds:
-                {
-                    var build = _buildsManagerD4Builds.D4BuildsBuilds.FirstOrDefault(b => string.Equals(b.Id, buildId, StringComparison.OrdinalIgnoreCase))
-                        ?? throw new WebRpcException(WebRpcErrorCodes.InvalidParams, $"未找到 D4Builds 本地构筑「{buildId}」。");
-                    var variant = build.Variants.FirstOrDefault(v => string.Equals(v.Name, variantName, StringComparison.OrdinalIgnoreCase))
-                        ?? throw new WebRpcException(WebRpcErrorCodes.InvalidParams, $"未找到分支「{variantName}」。");
-                    string baseTitle = string.IsNullOrWhiteSpace(build.Name) ? build.Id : build.Name;
-                    resolvedPresetName = EnsureUniquePresetName(!string.IsNullOrWhiteSpace(customName) ? customName : $"{baseTitle} - {variant.Name}");
-                    _buildsManagerD4Builds.CreatePresetFromD4BuildsBuild(variant, variant.Name, resolvedPresetName);
-                    break;
-                }
                 case CommunityBuildSource.Maxroll:
-                {
-                    var build = _buildsManagerMaxroll.MaxrollBuilds.FirstOrDefault(b => string.Equals(b.Id, buildId, StringComparison.OrdinalIgnoreCase))
-                        ?? throw new WebRpcException(WebRpcErrorCodes.InvalidParams, $"未找到 Maxroll 本地构筑「{buildId}」。");
-                    string baseTitle = string.IsNullOrWhiteSpace(build.Name) ? build.Id : build.Name;
-                    resolvedPresetName = EnsureUniquePresetName(!string.IsNullOrWhiteSpace(customName) ? customName : $"{baseTitle} - {variantName}");
-                    _buildsManagerMaxroll.CreatePresetFromMaxrollBuild(build, variantName, resolvedPresetName);
-                    break;
-                }
                 case CommunityBuildSource.InfinityBuilds:
-                {
-                    var build = _buildsManagerInfinityBuilds.InfinityBuildsBuilds.FirstOrDefault(b =>
-                            string.Equals(b.Id, buildId, StringComparison.OrdinalIgnoreCase) ||
-                            string.Equals(b.Url, buildId, StringComparison.OrdinalIgnoreCase))
-                        ?? throw new WebRpcException(WebRpcErrorCodes.InvalidParams, $"未找到 InfinityBuilds 本地构筑「{buildId}」。");
-                    var variant = build.Variants.FirstOrDefault(v => string.Equals(v.Name, variantName, StringComparison.OrdinalIgnoreCase))
-                        ?? throw new WebRpcException(WebRpcErrorCodes.InvalidParams, $"未找到分支「{variantName}」。");
-                    string baseTitle = string.IsNullOrWhiteSpace(build.Name) ? build.Id : build.Name;
-                    resolvedPresetName = EnsureUniquePresetName(!string.IsNullOrWhiteSpace(customName) ? customName : $"{baseTitle} - {variant.Name}");
-                    _buildsManagerInfinityBuilds.CreatePresetFromInfinityBuildsBuild(variant, variant.Name, resolvedPresetName);
-                    break;
-                }
                 case CommunityBuildSource.Mobalytics:
                 {
-                    var build = _buildsManagerMobalytics.MobalyticsBuilds.FirstOrDefault(b =>
-                            string.Equals(b.Id, buildId, StringComparison.OrdinalIgnoreCase) ||
-                            string.Equals(b.Url, buildId, StringComparison.OrdinalIgnoreCase))
-                        ?? throw new WebRpcException(WebRpcErrorCodes.InvalidParams, $"未找到 Mobalytics 本地构筑「{buildId}」。");
-                    var variant = build.Variants.FirstOrDefault(v => string.Equals(v.Name, variantName, StringComparison.OrdinalIgnoreCase))
-                        ?? throw new WebRpcException(WebRpcErrorCodes.InvalidParams, $"未找到分支「{variantName}」。");
-                    string baseTitle = string.IsNullOrWhiteSpace(build.Name) ? build.Id : build.Name;
-                    resolvedPresetName = EnsureUniquePresetName(!string.IsNullOrWhiteSpace(customName) ? customName : $"{baseTitle} - {variant.Name}");
-                    _buildsManagerMobalytics.CreatePresetFromMobalyticsBuild(variant, variant.Name, resolvedPresetName);
-                    break;
+                    var build = FindBuild(source, buildId)
+                        ?? throw new WebRpcException(WebRpcErrorCodes.InvalidParams, $"未找到本地构筑「{buildId}」。");
+                    return new { presetName = ApplyStage(build, variantName, activate, customName) };
                 }
                 default:
                     throw new WebRpcException(WebRpcErrorCodes.InvalidParams, $"未知构筑来源「{sourceRaw}」。");

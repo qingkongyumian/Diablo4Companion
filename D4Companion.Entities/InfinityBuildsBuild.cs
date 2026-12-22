@@ -43,6 +43,7 @@ namespace D4Companion.Entities
 
     public class InfinityBuildsAffix
     {
+        public string? Value { get; set; }
         [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
         public string? SlotKey { get; set; }
         public string AffixText { get; set; } = string.Empty;

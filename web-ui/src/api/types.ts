@@ -73,6 +73,7 @@ export interface PresetSummary {
   classKey: string;
   classShortCode: string;
   className: string;
+  linkedBuildId?: string;
   sourceSite: string;
   sourceBuildId: string;
   sourceVariantName: string;

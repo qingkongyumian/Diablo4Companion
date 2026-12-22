@@ -1,5 +1,6 @@
 using D4Companion.Entities;
 using D4Companion.Helpers;
+using Microsoft.Extensions.Logging;
 using System;
 using System.Diagnostics;
 using System.IO;
@@ -18,12 +19,15 @@ public partial class CommunityBrowserWindow
 
     private async Task ReadD4BuildsAsync(DetectedCommunityBuild target, Stopwatch watch)
     {
+        var navigationId = _navigationId;
         async Task<string> Run(string script)
         {
-            if (_detected?.ImportTarget != target.ImportTarget || !IsVisible)
+            if (navigationId != _navigationId || !IsCurrentPage(target))
                 throw new InvalidDataException("配装页已切换。");
             if (watch.Elapsed > TimeSpan.FromSeconds(80)) throw new TimeoutException();
-            return await BrowserView.ExecuteScriptAsync(script);
+            var json = await BrowserView.ExecuteScriptAsync(script);
+            if (navigationId != _navigationId || !IsCurrentPage(target)) throw new InvalidDataException("配装页已切换。");
+            return json;
         }
 
         var title = await Run("document.querySelector('#renameBuild')?.value || document.querySelector('.builder__header__description')?.textContent.trim()");
@@ -38,34 +42,51 @@ public partial class CommunityBrowserWindow
         const string selected = "document.querySelector('.builder__variant__input')?.value";
         var original = JsonSerializer.Deserialize<string>(await Run(selected));
         await Run(open);
-        await Task.Delay(150);
+        // Wait for the menu only on pages that actually have a variant picker.
+        if (await Run("!!document.querySelector('.item__arrow__icon--variant')") == "true")
+            await WaitFor($"!!{options}.length", "分支列表未加载完成。");
+
+        async Task WaitFor(string script, string error)
+        {
+            var deadline = watch.Elapsed + TimeSpan.FromSeconds(6);
+            while (watch.Elapsed < deadline)
+            {
+                if (await Run(script) == "true") return;
+                await Task.Delay(50);
+            }
+            throw new InvalidDataException(error);
+        }
+
         var names = JsonSerializer.Deserialize<string[]>(await Run($"Array.from({options}, e => e.innerText.trim())")) ?? [];
         async Task Select(int i)
         {
             await Run(open);
             await Run($"{options}[{i}]?.click()");
-            for (int retry = 0; retry < 15; retry++)
+            for (int retry = 0; retry < 30; retry++)
             {
-                await Task.Delay(100);
                 if (JsonSerializer.Deserialize<string>(await Run(selected))?.Trim() == names[i]) return;
+                await Task.Delay(50);
             }
             throw new InvalidDataException($"无法切换到分支 {names[i]}，请重新加载页面。");
         }
         for (int i = 0; i < Math.Max(1, names.Length); i++)
         {
-            if (names.Length > 0) await Select(i);
+            if (names.Length > 0 && (i != 0 || original != names[0])) await Select(i);
+            else if (names.Length > 0) await Run("document.querySelector('.item__arrow__icon--variant')?.click()");
             await Run("document.querySelector('.builder__navigation__link')?.click()");
-            await Task.Delay(150);
+            await WaitFor(D4ReadyScript, "分支装备未加载完成。");
+            if (names.Length > 0 && JsonSerializer.Deserialize<string>(await Run(selected))?.Trim() != names[i])
+                throw new InvalidDataException("读取装备时分支已切换。");
             var variant = JsonSerializer.Deserialize<D4BuildsBuildVariant>(await Run(D4EquipmentScript))
                 ?? throw new InvalidDataException("未读到 D4Builds 装备。");
             variant.Name = names.Length > 0 ? names[i] : original ?? build.Name;
             if (_settingsManager.Settings.IsImportParagonD4BuildsEnabled)
             {
                 await Run("document.querySelectorAll('.builder__navigation__link')[2]?.click()");
-                for (int n = 0; n < 8; n++)
+                for (int n = 0; n < 20; n++)
                 {
-                    await Task.Delay(125);
                     if (await Run("!!document.querySelector('.paragon__board__tile.active')") == "true") break;
+                    await Task.Delay(50);
                 }
                 variant.ParagonBoards = JsonSerializer.Deserialize<System.Collections.Generic.List<ParagonBoard>>(await Run(D4ParagonScript)) ?? [];
                 await Run("document.querySelector('.builder__navigation__link')?.click()");
@@ -74,6 +95,7 @@ public partial class CommunityBrowserWindow
         }
         int index = Array.IndexOf(names, original);
         if (index >= 0 && index != names.Length - 1) await Select(index);
+        _logger.LogInformation("D4Builds {Count} variants read at {Elapsed}ms", build.Variants.Count, watch.ElapsedMilliseconds);
         await Task.Run(() => _buildsManagerD4Builds.ImportPageBuild(build));
     }
 

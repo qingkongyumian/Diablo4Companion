@@ -11,6 +11,7 @@ namespace D4Companion.Interfaces
     {
         List<MaxrollBuild> MaxrollBuilds { get; }
 
+        AffixPreset BuildProfilePreset(MaxrollBuild build, string profile, string name);
         void CreatePresetFromMaxrollBuild(MaxrollBuild maxrollBuild, string profile, string name);
         Task ImportPlannerAsync(string id);
         void DownloadMaxrollBuild(string name);

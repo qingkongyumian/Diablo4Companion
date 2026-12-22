@@ -16,6 +16,11 @@ public partial class CommunityBrowserWindow
     private bool _importing;
     private (string Id, string Json)? _planner;
 
+    private TaskCompletionSource? _plannerReady;
+
+    private bool IsCurrentPage(DetectedCommunityBuild target) =>
+        IsVisible && _initialized && !_awaitingDocument && _detected?.Source == target.Source && _detected.ImportTarget == target.ImportTarget;
+
     // Only keep a planner returned for the current page. D2Core uses the same
     // endpoint for several unrelated requests, including account information.
     private async void CapturePlannerResponse(object? sender, CoreWebView2WebResourceResponseReceivedEventArgs args)
@@ -25,6 +30,7 @@ public partial class CommunityBrowserWindow
             return;
         try
         {
+            var navigationId = _navigationId;
             using var stream = await args.Response.GetContentAsync();
             if (stream == null) return;
             using var reader = new StreamReader(stream);
@@ -36,7 +42,11 @@ public partial class CommunityBrowserWindow
                 doc.RootElement.TryGetProperty("data", out var data) && data.ValueKind == JsonValueKind.Object &&
                 data.TryGetProperty("_id", out var id) && id.GetString() == target.DisplayId &&
                 data.TryGetProperty("variants", out var variants) && variants.ValueKind == JsonValueKind.Array)
+            {
+                if (navigationId != _navigationId || !IsCurrentPage(target)) return;
                 _planner = (target.DisplayId, json);
+                _plannerReady?.TrySetResult();
+            }
         }
         catch (Exception ex) { _logger.LogDebug(ex, "Ignored non-planner response"); }
     }
@@ -45,6 +55,8 @@ public partial class CommunityBrowserWindow
     {
         if (_importing) throw new InvalidOperationException("已有构筑正在导入，请稍后重试。");
         _importing = true;
+        if (target.Source == CommunityBuildSource.D2Core)
+            _plannerReady = new(TaskCreationOptions.RunContinuationsAsynchronously);
         ImportBtn.IsEnabled = false;
         var watch = Stopwatch.StartNew();
         var label = target.SourceDisplayName(true);
@@ -56,8 +68,12 @@ public partial class CommunityBrowserWindow
                 await _buildsManagerMaxroll.ImportPlannerAsync(target.ImportTarget);
             else
             {
-                if (_detected?.ImportTarget != target.ImportTarget || _detected.Source != target.Source || !wasVisible)
+                if (!IsCurrentPage(target) || _navigationFailed)
                 {
+                    // Navigate returns before NavigationStarting. Until the new document
+                    // commits, even a matching URL may still expose the previous DOM.
+                    _awaitingDocument = true;
+                    _navigationFailed = false;
                     _planner = null;
                     NavigateOrFocus(target.OriginalUrl);
                 }
@@ -72,6 +88,8 @@ public partial class CommunityBrowserWindow
             var reason = ex switch
             {
                 InvalidDataException => ex.Message,
+                UnauthorizedAccessException or IOException => "无法保存或读取本地构筑，请检查目录权限、磁盘空间和文件占用后重试。",
+                System.Net.Http.HttpRequestException => "网站请求失败，请检查网络后重试。",
                 OperationCanceledException or TimeoutException => "读取超时，请检查网络后重试。",
                 _ => "未能解析配装，请确认页面已加载且构筑公开。"
             };
@@ -80,6 +98,7 @@ public partial class CommunityBrowserWindow
         }
         finally
         {
+            _plannerReady = null;
             _importing = false;
             ImportBtn.IsEnabled = _detected != null;
         }
@@ -90,14 +109,17 @@ public partial class CommunityBrowserWindow
         bool matched = false;
         while (watch.Elapsed < TimeSpan.FromSeconds(45))
         {
-            if (IsVisible && _initialized && _detected?.Source == target.Source &&
-                _detected.ImportTarget == target.ImportTarget)
+            if (_navigationFailed)
+                throw new InvalidDataException("配装页加载失败，请检查网络后重试。");
+            if (IsCurrentPage(target))
             {
+                if (!matched) _logger.LogInformation("{Site} URL matched at {Elapsed}ms", target.Source, watch.ElapsedMilliseconds);
                 matched = true;
                 if (target.Source == CommunityBuildSource.D2Core)
                 {
                     if (_planner is { } plan && plan.Id == target.DisplayId)
                     {
+                        _logger.LogInformation("D2Core planner ready at {Elapsed}ms", watch.ElapsedMilliseconds);
                         if (!await Task.Run(() => _buildsManagerD2Core.ImportPlannerResponse(plan.Id, plan.Json)))
                             throw new InvalidDataException("暗黑核配装没有可用分支。");
                         return;
@@ -111,9 +133,12 @@ public partial class CommunityBrowserWindow
                         CommunityBuildSource.InfinityBuilds => InfinityScript,
                         _ => D4ReadyScript
                     };
+                    var navigationId = _navigationId;
                     var json = await BrowserView.ExecuteScriptAsync(script);
+                    if (navigationId != _navigationId || !IsCurrentPage(target)) throw new InvalidDataException("配装页已关闭或切换，请重新导入。");
                     if (json != "null")
                     {
+                        _logger.LogInformation("{Site} data ready at {Elapsed}ms", target.Source, watch.ElapsedMilliseconds);
                         StatusText.Text = "正在转换装备和词缀…";
                         if (target.Source == CommunityBuildSource.Mobalytics)
                             await Task.Run(() => _buildsManagerMobalytics.ImportPageBuild(target.ImportTarget, json));
@@ -130,7 +155,11 @@ public partial class CommunityBrowserWindow
             }
             else if (matched || !IsVisible)
                 throw new InvalidDataException("配装页已关闭或切换，请重新导入。");
-            await Task.Delay(250);
+            var poll = Task.Delay(target.Source == CommunityBuildSource.D4Builds ? 100 : 250);
+            if (_plannerReady is { Task.IsCompleted: false } ready)
+                await Task.WhenAny(poll, ready.Task);
+            else
+                await poll;
         }
         throw new InvalidDataException("未读到配装，请完成网站验证或检查链接，页面加载后可再次导入。");
     }

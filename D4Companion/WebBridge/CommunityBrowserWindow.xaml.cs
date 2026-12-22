@@ -20,6 +20,9 @@ namespace D4Companion.WebBridge
         private readonly IBuildsManagerMaxroll _buildsManagerMaxroll;
         private readonly IBuildsManagerMobalytics _buildsManagerMobalytics;
 
+        private bool _awaitingDocument;
+        private bool _navigationFailed;
+        private ulong _navigationId;
         private bool _initialized;
         private bool _initializing;
         private bool _allowClose;
@@ -71,6 +74,7 @@ namespace D4Companion.WebBridge
                 }
                 catch (Exception ex)
                 {
+                    _navigationFailed = true;
                     _logger.LogWarning(ex, "[CommunityBrowser] Navigate failed: {Url}", target);
                 }
             }
@@ -86,7 +90,11 @@ namespace D4Companion.WebBridge
             Close();
         }
 
-        private async Task EnsureBrowserAsync(string initialUrl)
+        // Create only the shared WebView controller on entry to the hub. Do not
+        // show a window or contact any community site until explicitly requested.
+        internal Task PrepareAsync() => EnsureBrowserAsync(null);
+
+        private async Task EnsureBrowserAsync(string? initialUrl)
         {
             if (_initialized) return;
             if (_initializing)
@@ -99,11 +107,18 @@ namespace D4Companion.WebBridge
             _pendingUrl = initialUrl;
             try
             {
+                if (initialUrl == null)
+                {
+                    // EnsureHandle alone leaves the visual tree detached until Show().
+                    // WebView2 needs an HWND parent even when warming a blank page.
+                    var handle = new System.Windows.Interop.WindowInteropHelper(this).EnsureHandle();
+                    var source = System.Windows.Interop.HwndSource.FromHwnd(handle);
+                    source.RootVisual ??= this;
+                }
                 var env = await WebView2EnvironmentHelper.GetSharedEnvironmentAsync();
                 await BrowserView.EnsureCoreWebView2Async(env);
                 var core = BrowserView.CoreWebView2;
-                if (core == null)
-                    return;
+                if (core == null) throw new InvalidOperationException("WebView2 未就绪。");
 
                 core.Settings.AreDefaultContextMenusEnabled = true;
                 core.Settings.IsStatusBarEnabled = false;
@@ -119,9 +134,34 @@ namespace D4Companion.WebBridge
                 };
                 core.WebResourceResponseReceived += CapturePlannerResponse;
                 core.SourceChanged += (_, _) => Dispatcher.Invoke(() => UpdateAddressAndDetection(core.Source));
-                core.NavigationCompleted += (_, _) => Dispatcher.Invoke(() => UpdateAddressAndDetection(core.Source));
+                core.NavigationStarting += (_, args) =>
+                {
+                    _navigationId = args.NavigationId;
+                    _awaitingDocument = true;
+                    _planner = null;
+                    _navigationFailed = false;
+                };
+                core.ContentLoading += (_, args) =>
+                {
+                    if (args.NavigationId == _navigationId) _awaitingDocument = false;
+                };
+                core.NavigationCompleted += (_, args) =>
+                {
+                    if (args.NavigationId != _navigationId) return;
+                    _awaitingDocument = false;
+                    // D2Core serves its working planner shell with HTTP 404. The matching
+                    // planner response, not the shell status, determines import success.
+                    var plannerShell = args.HttpStatusCode == 404 &&
+                        CommunityBuildUrlParser.TryDetect(core.Source)?.Source == CommunityBuildSource.D2Core;
+                    _navigationFailed = !args.IsSuccess && !plannerShell;
+                    if (_navigationFailed)
+                        _logger.LogWarning("Community navigation failed: {Status}, HTTP {Code}", args.WebErrorStatus, args.HttpStatusCode);
+                    UpdateAddressAndDetection(core.Source);
+                };
 
                 _initialized = true;
+                if (initialUrl == null)
+                    _logger.LogInformation("Community WebView prepared, pending navigation: {Pending}", _pendingUrl != null);
                 if (!string.IsNullOrWhiteSpace(_pendingUrl))
                 {
                     string target = _pendingUrl;
@@ -131,6 +171,7 @@ namespace D4Companion.WebBridge
             }
             catch (Exception ex)
             {
+                _navigationFailed = true;
                 _logger.LogError(ex, "[CommunityBrowser] Failed to initialize WebView2.");
                 StatusText.Text = $"内置浏览器初始化失败：{ex.Message}";
             }
@@ -147,6 +188,8 @@ namespace D4Companion.WebBridge
             ForwardBtn.IsEnabled = _initialized && BrowserView.CanGoForward;
 
             _detected = CommunityBuildUrlParser.TryDetect(url);
+            if (_detected?.Source != CommunityBuildSource.D2Core || _detected.DisplayId != _planner?.Id)
+                _planner = null;
             if (_importing) return;
             if (_detected != null)
             {

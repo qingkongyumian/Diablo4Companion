@@ -27,6 +27,7 @@ namespace D4Companion.WebBridge.Handlers
         private readonly ISettingsManager _settingsManager;
         private readonly IBuildsManagerD2Core _buildsManagerD2Core;
         private readonly CharacterSnapshotService _snapshotService;
+        private readonly BuildsHubRpcHandler? _hub;
 
         [GeneratedRegex(@"\+?(\d+(?:\.\d+)?)\s*(智力|力量|敏捷|意力|全属性|Intelligence|Strength|Dexterity|Willpower)", RegexOptions.IgnoreCase)]
         private static partial Regex StatAmountRegex();
@@ -35,8 +36,10 @@ namespace D4Companion.WebBridge.Handlers
             IAffixManager affixManager,
             ISettingsManager settingsManager,
             IBuildsManagerD2Core buildsManagerD2Core,
-            CharacterSnapshotService snapshotService)
+            CharacterSnapshotService snapshotService,
+            BuildsHubRpcHandler? hub = null)
         {
+            _hub = hub;
             _affixManager = affixManager ?? throw new ArgumentNullException(nameof(affixManager));
             _settingsManager = settingsManager ?? throw new ArgumentNullException(nameof(settingsManager));
             _buildsManagerD2Core = buildsManagerD2Core ?? throw new ArgumentNullException(nameof(buildsManagerD2Core));
@@ -64,7 +67,23 @@ namespace D4Companion.WebBridge.Handlers
             string? presetName = ReadString(parameters, "presetName");
             bool syncFilter = ReadBool(parameters, "syncFilter") ?? true;
 
-            var build = ResolveD2CoreBuild(null, buildId);
+            var preset = ResolvePreset(presetName, _settingsManager.Settings.SelectedAffixPreset ?? "");
+            if (!string.IsNullOrWhiteSpace(presetName) && !string.Equals(preset?.Name, presetName, StringComparison.OrdinalIgnoreCase))
+                throw new WebRpcException(WebRpcErrorCodes.InvalidParams, "方案已移除，请重新选择。");
+
+            if (preset?.SourceSite is { Length: > 0 } site &&
+                CommunityBuildUrlParser.ParseSourceName(site) != CommunityBuildSource.D2Core)
+            {
+                var imported = _hub?.FindBuild(preset);
+                if (imported == null || (!string.IsNullOrEmpty(buildId) && buildId != imported.Id))
+                    throw new WebRpcException(WebRpcErrorCodes.InvalidParams, "本地构筑已变更，请重新选择。");
+                if (!syncFilter)
+                    throw new WebRpcException(WebRpcErrorCodes.InvalidParams, "切换外站阶段需要同步过滤方案。");
+                var name = _hub!.ApplyStage(imported, variantName, true, origin: preset);
+                return BuildStudioContext(name);
+            }
+
+            var build = ResolveD2CoreBuild(preset, buildId);
             if (build != null)
             {
                 string buildTitle = string.IsNullOrWhiteSpace(build.Name) ? build.Id : build.Name;
@@ -166,7 +185,14 @@ namespace D4Companion.WebBridge.Handlers
             bool isFilterSynced = !string.IsNullOrWhiteSpace(effectivePresetName) &&
                 string.Equals(effectivePresetName, selectedGlobalPreset, StringComparison.OrdinalIgnoreCase);
 
-            var variants = BuildVariantSummaries(build, variant, preset);
+            var imported = build == null && preset != null ? _hub?.FindBuild(preset) : null;
+            var variants = imported == null ? BuildVariantSummaries(build, variant, preset)
+                : imported.Stages.Select(stage => (object)new
+                {
+                    name = stage.Name, isSelected = stage.Name == activeVariantName,
+                    presetName = effectivePresetName, gearCount = stage.GearCount,
+                    paragonCount = stage.ParagonCount, warPlanCount = 0
+                }).ToList();
             var slots = BuildSlots(diagnosticReport, variant, preset?.ImportedEquipment, classInfo.D2CoreKey, out int validCapturedCount);
             var charms = BuildCharms(variant);
             var runes = BuildRunes(variant, preset);
@@ -178,16 +204,16 @@ namespace D4Companion.WebBridge.Handlers
             var expertise = BuildExpertise(variant, classInfo.D2CoreKey);
             var mercenary = BuildMercenary(variant);
 
-            int activeSlotCount = slots.Count > 0 ? slots.Count : diagnosticReport.ActiveSlotCount;
-            int capturedSlotCount = slots.Count > 0 ? validCapturedCount : diagnosticReport.CapturedSlotCount;
+            int activeSlotCount = slots.Count > 0 || preset?.ImportedEquipment != null ? slots.Count : diagnosticReport.ActiveSlotCount;
+            int capturedSlotCount = slots.Count > 0 || preset?.ImportedEquipment != null ? validCapturedCount : diagnosticReport.CapturedSlotCount;
 
             return new
             {
                 presetName = effectivePresetName,
                 activeGlobalPreset = selectedGlobalPreset,
                 isFilterSynced,
-                buildId = build?.Id ?? string.Empty,
-                buildTitle,
+                buildId = build?.Id ?? imported?.Id ?? string.Empty,
+                buildTitle = imported?.Title ?? buildTitle,
                 variantName = activeVariantName,
                 classKey = classInfo.D2CoreKey,
                 classShortCode = classInfo.ShortCode,
@@ -355,7 +381,7 @@ namespace D4Companion.WebBridge.Handlers
             foreach (string slotKey in SlotOrder)
             {
                 var imported = equipment?.GetValueOrDefault(slotKey);
-                if (equipment?.Count > 0 && imported == null) continue;
+                if (equipment != null && imported == null) continue;
                 if (imported == null && !IsSlotAllowedForClass(slotKey, classKey))
                     continue;
 
@@ -828,12 +854,12 @@ namespace D4Companion.WebBridge.Handlers
             return new
             {
                 ritualName = ResolveRuneTitle(cId, condKey),
-                ritualDescription = _affixManager.GetRuneDescription(cId),
+                ritualDescription = ResolveRuneEffect(cId),
                 ritualIconUrl = !string.IsNullOrWhiteSpace(condIconId)
                     ? D2CoreAssetCache.ResolveWebAssetUrl("rune", condIconId, D2CoreAssetCache.GetRuneUrl(condIconId))
                     : string.Empty,
                 invocationName = ResolveRuneTitle(eId, effKey),
-                invocationDescription = _affixManager.GetRuneDescription(eId),
+                invocationDescription = ResolveRuneEffect(eId),
                 invocationIconUrl = !string.IsNullOrWhiteSpace(effIconId)
                     ? D2CoreAssetCache.ResolveWebAssetUrl("rune", effIconId, D2CoreAssetCache.GetRuneUrl(effIconId))
                     : string.Empty
@@ -1189,10 +1215,13 @@ namespace D4Companion.WebBridge.Handlers
             }
             else if (preset != null && preset.ParagonBoardsList.Count > 0)
             {
+                bool chinese = _settingsManager.Settings.SelectedAppLanguage.StartsWith("zh", StringComparison.OrdinalIgnoreCase);
                 var boards = preset.ParagonBoardsList.SelectMany(g => g).ToList();
                 for (int i = 0; i < boards.Count; i++)
                 {
                     var b = boards[i];
+                    // Imported node coordinates already include the rotation.
+                    int turns = b.Rotation switch { "90°" => 1, "180°" => 2, "270°" => 3, _ => 0 };
                     var cells = new List<object>();
                     int activeCount = 0;
                     for (int idx = 0; idx < b.Nodes.Length && idx < gridSize * gridSize; idx++)
@@ -1223,17 +1252,18 @@ namespace D4Companion.WebBridge.Handlers
                     boardDtos.Add(new
                     {
                         boardKey = $"PresetBoard_{i}",
-                        boardName = b.Name,
+                        originalBoardName = b.Name,
+                        boardName = chinese ? ImportedParagonName(b.Name, d2CoreClassKey, false) : b.Name,
                         index = i,
-                        rotate = 0,
-                        rotateLabel = "不旋转",
+                        rotate = turns,
+                        rotateLabel = turns > 0 ? $"旋转 {turns} 次" : b.Rotation == "0°" ? "不旋转" : "旋转未知",
                         worldX = 0,
                         worldY = -i,
                         activeCount,
                         glyph = string.IsNullOrWhiteSpace(b.Glyph) ? null : new
                         {
                             key = b.Glyph,
-                            name = b.Glyph,
+                            name = chinese ? ImportedParagonName(b.Glyph, d2CoreClassKey, true) : b.Glyph,
                             iconUrl = string.Empty,
                             rank = 0,
                             maxRank = 150,
@@ -1712,20 +1742,32 @@ namespace D4Companion.WebBridge.Handlers
             return $"{slotDisplay}（目标词缀）";
         }
 
+        private static readonly Lazy<List<RuneInfo>> ChineseRunes = new(() => ReadCatalog<RuneInfo>("Runes", "zhCN"));
+
+        private RuneInfo? DisplayRune(string runeId)
+        {
+            if (_settingsManager.Settings.SelectedAppLanguage.StartsWith("zh", StringComparison.OrdinalIgnoreCase))
+            {
+                var chinese = ChineseRunes.Value.FirstOrDefault(r => r.IdName.Equals(runeId, StringComparison.OrdinalIgnoreCase));
+                if (chinese != null) return chinese;
+            }
+            return _affixManager.Runes.FirstOrDefault(r => r.IdName.Equals(runeId, StringComparison.OrdinalIgnoreCase));
+        }
+
         private string ResolveRuneTitle(string runeId, string fallbackKey)
         {
-            string name = _affixManager.GetRuneName(runeId);
+            string? name = DisplayRune(runeId)?.Name;
             return !string.IsNullOrWhiteSpace(name) ? name : fallbackKey.Replace("Item_Rune_", string.Empty, StringComparison.OrdinalIgnoreCase);
         }
 
         private string ResolveRuneEffect(string runeId)
         {
-            var rune = _affixManager.Runes.FirstOrDefault(r =>
-                r.IdName.Equals(runeId, StringComparison.OrdinalIgnoreCase));
+            var rune = DisplayRune(runeId);
             string raw = !string.IsNullOrWhiteSpace(rune?.Description) ? rune.Description : (rune?.DescriptionClean ?? string.Empty);
             if (string.IsNullOrWhiteSpace(raw))
                 return string.Empty;
-            return Regex.Replace(raw, @"\{/?[^}]+\}", string.Empty).Replace("\r\n", " ").Replace("\n", " ").Trim();
+            var text = Regex.Replace(raw, @"\{/?[^}]+\}", string.Empty).Replace("\r\n", " ").Replace("\n", " ").Trim();
+            return FormatImportedEffect(text, "", _settingsManager.Settings.SelectedAppLanguage.StartsWith("zh", StringComparison.OrdinalIgnoreCase));
         }
 
         private static bool IsSlotAllowedForClass(string slotKey, string classKey) => slotKey.ToLowerInvariant() switch

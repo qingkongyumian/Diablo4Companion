@@ -31,6 +31,9 @@ namespace D4Companion.Entities
         [JsonPropertyName("title")]
         public string Title { get; set; } = string.Empty;
 
+        [JsonPropertyName("classId")]
+        public string? ClassId { get; set; }
+
         [JsonPropertyName("shareSlug")]
         public string ShareSlug { get; set; } = string.Empty;
 
@@ -82,6 +85,9 @@ namespace D4Companion.Entities
 
     public class InfinityBuildsBuildVariantAffixJson
     {
+        [JsonPropertyName("value")]
+        public System.Text.Json.JsonElement Value { get; set; }
+
         [JsonPropertyName("affixId")]
         public string AffixId { get; set; } = string.Empty;
 

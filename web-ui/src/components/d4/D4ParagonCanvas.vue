@@ -970,7 +970,7 @@ defineExpose({
       </span>
       <span class="font-semibold text-ink-primary">{{ focusedBoard.boardName }}</span>
       <span v-if="focusedBoard.glyph" class="text-ink-bronze tabular-nums">
-        · {{ focusedBoard.glyph.name }} Lv.{{ focusedBoard.glyph.rank }}
+        · {{ focusedBoard.glyph.name }}<template v-if="focusedBoard.glyph.rank > 0"> Lv.{{ focusedBoard.glyph.rank }}</template>
       </span>
       <AppBadge v-if="focusedBoard.rotate % 4 !== 0" tone="warning" size="sm">
         旋转 {{ focusedBoard.rotate % 4 }} 次

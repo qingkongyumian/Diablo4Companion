@@ -80,7 +80,7 @@ function numberClass(): string {
     "
   >
     <div class="flex min-w-0 items-start gap-2">
-      <!-- 1. 优先识别回火词缀 -> 官方银白铁砧图标 -->
+      <!-- 回火与太古可以同时存在 -->
       <span
         v-if="tempered"
         class="d4-bullet d4-bullet--tempered mt-[2px] text-[14px]"
@@ -88,7 +88,7 @@ function numberClass(): string {
       />
       <!-- 2. 太古 + 精造暴击 -->
       <span
-        v-else-if="greater && masterworkTier > 0"
+        v-if="greater && masterworkTier > 0"
         class="d4-bullet d4-bullet--greater-mw mt-[2px] text-[14px]"
         aria-label="太古精造词缀"
       />
@@ -100,18 +100,18 @@ function numberClass(): string {
       />
       <!-- 4. 精造紫钻 -->
       <span
-        v-else-if="masterworkTier > 0"
+        v-else-if="!tempered && masterworkTier > 0"
         class="d4-bullet d4-bullet--masterwork mt-[2px] text-[14px]"
         aria-label="精造词缀"
       />
       <!-- 5. 悬浮卡菱形前缀 / 工作台圆点 -->
       <span
-        v-else-if="variant === 'tooltip'"
+        v-else-if="!tempered && variant === 'tooltip'"
         class="d4-bullet d4-bullet--diamond mt-[2px] text-[14px]"
         aria-hidden="true"
       />
       <span
-        v-else
+        v-else-if="!tempered"
         class="mt-[7px] inline-block h-1.5 w-1.5 shrink-0 rounded-full bg-ink-bronze"
       />
 

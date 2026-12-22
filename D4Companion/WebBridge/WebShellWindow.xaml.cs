@@ -101,8 +101,7 @@ namespace D4Companion.WebBridge
 
             new AppRpcHandler(_settingsManager, _affixManager, this, releaseManager: _releaseManager).RegisterAll(_dispatcher);
             new PresetsRpcHandler(_affixManager, _settingsManager, _snapshotService).RegisterAll(_dispatcher);
-            new BuildsRpcHandler(_affixManager, _settingsManager, _buildsManagerD2Core, _snapshotService).RegisterAll(_dispatcher);
-            new BuildsHubRpcHandler(
+            var buildsHub = new BuildsHubRpcHandler(
                 _affixManager,
                 _settingsManager,
                 _snapshotService,
@@ -113,8 +112,15 @@ namespace D4Companion.WebBridge
                 _buildsManagerMobalytics,
                 _remoteDataSyncService,
                 OpenCommunityBrowserWindow,
+                prepareBrowser: () => Dispatcher.InvokeAsync(() =>
+                {
+                    if (!_isClosing && _communityBrowserWindow == null)
+                        _ = CommunityBrowser().PrepareAsync();
+                }, System.Windows.Threading.DispatcherPriority.Background),
                 importPage: target => Dispatcher.InvokeAsync(() => CommunityBrowser().ImportAsync(target)).Task.Unwrap()
-            ).RegisterAll(_dispatcher);
+            );
+            buildsHub.RegisterAll(_dispatcher);
+            new BuildsRpcHandler(_affixManager, _settingsManager, _buildsManagerD2Core, _snapshotService, buildsHub).RegisterAll(_dispatcher);
             new AffixesRpcHandler(_affixManager, _settingsManager).RegisterAll(_dispatcher);
             new SeasonGuideRpcHandler(seasonGuideService, _affixManager, _settingsManager, _snapshotService).RegisterAll(_dispatcher);
             new SettingsRpcHandler(

@@ -46,11 +46,31 @@ describe('BuildStudioView (Phase 1)', () => {
     expect(wrapper.get('[data-slot-key="gloves"]').find('.bg-status-danger').exists()).toBe(false);
     await mode.findAll('button')[0].trigger('click');
 
+    const slots = studio.context!.slots;
+    studio.context!.slots = [];
+    await flushPromises();
+    expect(wrapper.text()).toContain('当前阶段暂无装备');
+    expect(wrapper.find('[data-slot-key]').exists()).toBe(false);
+    studio.context!.slots = slots;
+    await flushPromises();
+    expect(wrapper.text()).not.toContain('当前阶段暂无装备');
+
+    const glyph = studio.context!.paragon.boards.find(board => board.glyph)?.glyph;
+    expect(glyph).toBeTruthy();
+    glyph!.rank = 0;
+    await flushPromises();
+    expect(wrapper.text()).not.toContain('Lv.0');
+
     // Jump to Paragon board
     studio.jumpToParagonBoard('Paragon_Sorc_03');
     await flushPromises();
     expect(studio.activeTab).toBe('paragon');
     expect(wrapper.text()).toContain('旋转 3 次');
+
+    expect(wrapper.text()).not.toContain('Lv.0');
+    glyph!.rank = 42;
+    await flushPromises();
+    expect(wrapper.text()).toContain('Lv.42');
 
     // Toggle node check
     studio.toggleParagonNodeChecked('Paragon_Sorc_03', 10, 10);

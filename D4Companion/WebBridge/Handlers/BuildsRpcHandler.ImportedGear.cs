@@ -28,14 +28,31 @@ public sealed partial class BuildsRpcHandler
 
     private static readonly Lazy<List<AspectInfo>> EnglishAspects = new(() => ReadCatalog<AspectInfo>("Aspects", "enUS"));
 
+    // Historical SNOs in the pre-3.0 catalogs (390835f6^). Their _x2
+    // replacements have different powers. Do not substitute current rolls or rules.
+    internal static string? LegacyAspectName(string sno, bool chinese) => sno switch
+    {
+        "578784" => chinese ? "惩戒之威能（旧版）" : "Aspect of Retribution (legacy)",
+        "578858" => chinese ? "寒冰炼金师的威能（旧版）" : "Icy Alchemist's Aspect (legacy)",
+        _ => null
+    };
+
     private static string ChineseAffixLabel(AffixInfo entry)
     {
         // Without a roll, omit the unit or multiplier left by the numeric placeholder.
         var label = entry.DescriptionClean;
-        if (entry.Description.StartsWith("# 点") && label.StartsWith("点")) return label[1..];
+        if ((entry.Description.StartsWith("# 点") || entry.Description.StartsWith("+# 点")) && label.StartsWith("点")) return label[1..];
         if (entry.Description.StartsWith("+# 至") && label.StartsWith("至")) return label[1..] + "等级";
         if (entry.Description.StartsWith("x#") && label.StartsWith("x ")) return label[2..];
         return label;
+    }
+
+    internal static string? FormatImportedValue(string? value, string? template)
+    {
+        // Only a single unambiguous numeric placeholder can supply the unit.
+        if (string.IsNullOrWhiteSpace(value) || string.IsNullOrEmpty(template) ||
+            value.EndsWith('%') || template.Count(c => c == '#') != 1) return value;
+        return template.Contains("#%") ? value + "%" : value;
     }
 
     private static string TranslateExtra(string text)
@@ -62,6 +79,28 @@ public sealed partial class BuildsRpcHandler
         };
     }
 
+    internal static string ResolveImportedIcon(ImportedGear gear, string icon)
+    {
+        // Retain the offline cache. Only accept the item's own CDN path from imported JSON.
+        if (!gear.Unique || icon.StartsWith("https://assets.d4c.local/", StringComparison.Ordinal) ||
+            string.IsNullOrEmpty(gear.SourceIconUrl) || !Regex.IsMatch(gear.SourceItemId, @"\A[a-z0-9-]+\z"))
+            return icon;
+
+        var expected = $"https://cdn.mobalytics.gg/assets/diablo-4/icons/uniqueitems/{gear.SourceItemId}.webp";
+        return gear.SourceIconUrl == expected || gear.SourceIconUrl == expected + "?v1" ? gear.SourceIconUrl : icon;
+    }
+
+    internal static string FormatImportedEffect(string template, string catalogEffect, bool chinese)
+    {
+        // A catalog range describes the item, never an actual roll on the author's gear.
+        var effect = chinese && !string.IsNullOrWhiteSpace(catalogEffect) &&
+            (template.Length == 0 || template.Contains('#')) ? catalogEffect : template;
+        // The catalog's dynamic "current bonus" needs live character stats.
+        if (chinese)
+            effect = Regex.Replace(effect, @"(当前加成[：:])\s*-\[[\d.]+ - [\d.]+\]%", "$1 数值未提供");
+        return effect.Replace("#", chinese ? "（数值未提供）" : "(value unavailable)");
+    }
+
     private (string Name, string Description, string Icon, string Rarity, List<object> Affixes)
         DescribeGear(ImportedGear gear, string slotDisplay, SlotDiagnosticReport? diag)
     {
@@ -74,6 +113,8 @@ public sealed partial class BuildsRpcHandler
         string name = unique?.Name ?? aspect?.Name ?? string.Empty;
         if (string.IsNullOrWhiteSpace(name)) name = string.IsNullOrWhiteSpace(gear.OriginalName) ? slotDisplay : gear.OriginalName;
         else if (chinese && aspect != null && !name.EndsWith("威能")) name += "威能";
+        if (!gear.Unique && aspect == null)
+            name = LegacyAspectName(gear.SourceAspectId, chinese) ?? name;
         var originalUnique = chinese ? gear.OriginalName switch
         {
             "Raiment of the Infinite" => "无限法衣",
@@ -82,13 +123,22 @@ public sealed partial class BuildsRpcHandler
         } : null;
         if (originalUnique != null) name = originalUnique;
         var itemIds = unique?.IdNameItem?.Split(';', StringSplitOptions.RemoveEmptyEntries) ?? [];
-        var iconId = itemIds.FirstOrDefault(id => id == gear.Id) ??
+        var sourceIds = gear.Id.Split(';', StringSplitOptions.RemoveEmptyEntries);
+        var iconId = sourceIds.FirstOrDefault(id => itemIds.Contains(id) &&
+            !id.StartsWith("Talisman_", StringComparison.OrdinalIgnoreCase)) ??
             itemIds.FirstOrDefault(id => !id.StartsWith("Talisman_", StringComparison.OrdinalIgnoreCase));
         string icon = iconId == null ? string.Empty :
             D2CoreAssetCache.ResolveWebAssetUrl("uniqueItem", iconId, D2CoreAssetCache.GetUniqueItemUrl(iconId));
+        icon = ResolveImportedIcon(gear, icon);
         var rows = gear.Modifiers.Select(mod =>
         {
-            var entry = affixes.FirstOrDefault(a => a.IdName == mod.Id);
+            // InfinityBuilds preserves the exact affix in the slug. A combined English
+            // ID can cover both a flat value and a percentage in the Chinese catalog.
+            var sourceId = mod.OriginalText.StartsWith("affix-", StringComparison.OrdinalIgnoreCase)
+                ? mod.OriginalText[6..].Replace('-', '_') : null;
+            var entry = sourceId == null ? null :
+                affixes.FirstOrDefault(a => a.IdNameList.Contains(sourceId, StringComparer.OrdinalIgnoreCase));
+            entry ??= affixes.FirstOrDefault(a => a.IdName == mod.Id);
             // Catalogs group equivalent IDs differently in different locales.
             foreach (var id in mod.Id.Split(';', StringSplitOptions.RemoveEmptyEntries))
             {
@@ -98,16 +148,29 @@ public sealed partial class BuildsRpcHandler
             var label = string.IsNullOrWhiteSpace(entry?.DescriptionClean) ? mod.OriginalText : entry.DescriptionClean;
             if (chinese) label = string.IsNullOrWhiteSpace(entry?.DescriptionClean)
                 ? TranslateExtra(mod.OriginalText) : ChineseAffixLabel(entry);
+            // Older Maxroll profiles include the unique power in explicits.
+            if (unique != null && mod.Id.Length == 0 && unique.IdSnoList.Contains(mod.OriginalText) &&
+                unique.IdNameItemList.Contains(gear.SourceItemId))
+                label = chinese ? $"暗金效果 · {unique.Name}" : $"Unique power · {unique.Name}";
             bool matched = mod.Id.Length > 0 && diag?.EquippedItem?.Affixes.Any(a => a.Id == mod.Id) == true;
             return (object)new
             {
-                label, value = (string?)null, greater = mod.Greater, tempered = mod.Tempered,
+                label, value = FormatImportedValue(mod.Value, entry?.Description), greater = mod.Greater, tempered = mod.Tempered,
                 masterworkTier = 0, matched, missing = diag?.EquippedItem != null && !matched
             };
         }).ToList();
-        var description = originalUnique != null
-            ? D2CoreCatalogCache.ItemEffect(gear.Id, true, false).Effect
-            : unique?.Description ?? aspect?.Description ?? string.Empty;
+        var template = originalUnique != null ? string.Empty : unique?.Description ?? aspect?.Description ?? string.Empty;
+        var catalogEffect = string.Empty;
+        if (chinese && (template.Length == 0 || template.Contains('#')))
+        {
+            foreach (var id in sourceIds)
+            {
+                var key = gear.Unique || id.StartsWith("Affix_", StringComparison.OrdinalIgnoreCase) ? id : "Affix_" + id;
+                catalogEffect = D2CoreCatalogCache.ItemEffect(key, gear.Unique, false).Effect;
+                if (catalogEffect.Length > 0) break;
+            }
+        }
+        var description = FormatImportedEffect(template, catalogEffect, chinese);
         return (name, description, icon,
             unique?.MagicType == 4 ? "mythic" : gear.Unique ? "unique" : "legendary", rows);
 

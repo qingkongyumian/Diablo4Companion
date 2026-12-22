@@ -46,8 +46,7 @@ const tabs: { value: StudioTabKey; label: string }[] = [
 const presetOptions = computed(() => {
   const options = new Map<string, { value: string; label: string }>();
   for (const p of studio.presets) {
-    // D2Core stages already have their own selector. Other sources expose
-    // individually imported presets and must remain independently selectable.
+    // Only D2Core stores each stage under a separate generated name.
     const grouped = p.sourceSite === 'D2Core' && p.sourceBuildId && p.sourceVariantName
       && p.name.endsWith(` - ${p.sourceVariantName}`);
     const key = grouped ? `D2Core:${p.sourceBuildId}` : `preset:${p.name}`;
@@ -95,8 +94,13 @@ async function handlePresetChange(name: string) {
 }
 
 async function handleVariantChange(variantName: string) {
-  await studio.switchVariant(variantName, true);
-  toast.success(`已切换阶段：${variantName}`);
+  if (studio.switchingVariant || variantName === studio.context?.variantName) return;
+  try {
+    await studio.switchVariant(variantName, true);
+    toast.success(`已切换到「${variantName}」`);
+  } catch (err) {
+    toast.warning(err instanceof Error ? err.message : String(err));
+  }
 }
 
 async function handleSyncFilter() {
@@ -187,15 +191,17 @@ onBeforeUnmount(() => {
           <AppSelect
             :model-value="studio.activePresetName"
             :options="presetOptions"
+            :disabled="studio.switchingVariant"
             placeholder="选择目标构筑预设"
             @update:model-value="handlePresetChange"
           />
         </div>
 
-        <div v-if="variantOptions.length > 1" class="w-[168px]">
+        <div v-if="variantOptions.length > 1" class="w-[224px]">
           <AppSelect
             :model-value="studio.context?.variantName"
             :options="variantOptions"
+            :disabled="studio.switchingVariant"
             placeholder="切换变体阶段"
             @update:model-value="handleVariantChange"
           />

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, type Component } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch, type Component } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import {
   Activity,
@@ -35,6 +35,10 @@ import { useToolsStore } from '@/stores/tools';
 
 const router = useRouter();
 const route = useRoute();
+const content = ref<HTMLElement | null>(null);
+watch(() => route.path, () => {
+  if (content.value) content.value.scrollTop = 0;
+});
 const appStore = useAppStore();
 const toolsStore = useToolsStore();
 
@@ -321,7 +325,7 @@ onBeforeUnmount(() => {
       </aside>
 
       <!-- 右侧内容区 -->
-      <main class="h-full min-w-0 flex-1 overflow-x-hidden overflow-y-auto bg-surface-0">
+      <main ref="content" class="h-full min-w-0 flex-1 overflow-x-hidden overflow-y-auto bg-surface-0">
         <slot />
       </main>
     </div>

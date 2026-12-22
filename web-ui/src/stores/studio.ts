@@ -196,6 +196,10 @@ export const useStudioStore = defineStore('studio', () => {
         syncFilter,
       });
       context.value = ctx;
+      if (!ctx.slots.some((slot) => slot.slotKey === selectedSlotKey.value)) {
+        selectedSlotKey.value = ctx.slots[0]?.slotKey ?? null;
+        drawerOpen.value = false;
+      }
       focusedParagonBoardKey.value = ctx.paragon.boards[0]?.boardKey ?? '';
       loadCheckedParagonFromStorage();
       await refreshPresets();

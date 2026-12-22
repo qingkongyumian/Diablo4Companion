@@ -449,6 +449,9 @@ namespace D4Companion.Services
             if (!build.Variants.Any(v => !string.IsNullOrWhiteSpace(v.Name)))
                 throw new InvalidDataException("Mobalytics 分支缺少名称。");
             ConvertBuildVariants(build);
+            var sourceClass = data.Tags?.Data?.FirstOrDefault(tag => tag.Group == "class")?.Slug;
+            foreach (var variant in build.Variants)
+                variant.AffixPreset.SourceClass = sourceClass;
             CommunityBuildFile.Save("Mobalytics", build.Id, JsonSerializer.Serialize(build));
             LoadAvailableMobalyticsBuilds();
             if (!MobalyticsBuilds.Any(b => b.Id == build.Id && b.Variants.Count > 0))
@@ -777,18 +780,26 @@ namespace D4Companion.Services
 
         private void ExportBuildVariants(MobalyticsBuild mobalyticsBuild, MobalyticsBuildJson mobalyticsBuildJson)
         {
-            foreach (var buildVariant in mobalyticsBuildJson.Data.Game.Documents.UserGeneratedDocumentById.Data.Data.BuildVariants.values)
+            var document = mobalyticsBuildJson.Data.Game.Documents.UserGeneratedDocumentById.Data;
+            foreach (var (name, variant) in SelectVariants(document))
+                ExportBuildVariant(name, mobalyticsBuild, variant);
+        }
+
+        internal static IEnumerable<(string Name, MobalyticsBuildDataBuildVariantJson Variant)> SelectVariants(
+            MobalyticsBuildUserGeneratedDocumentByIdDataJson document)
+        {
+            var choices = document.Content.Where(widget => widget.Typename == "NgfDocumentCmWidgetContentVariantsV1")
+                .SelectMany(widget => widget.Data.ChildrenVariants).ToList();
+            foreach (var variant in document.Data.BuildVariants.values)
             {
-                var variantNames = mobalyticsBuildJson.Data.Game.Documents.UserGeneratedDocumentById.Data.Content
-                    .FirstOrDefault(v => v.Typename.Equals("NgfDocumentCmWidgetContentVariantsV1")) ?? new MobalyticsBuildUserGeneratedDocumentByIdDataContentJson();
-                var variantName = variantNames.Data.ChildrenVariants.FirstOrDefault(v => v.Id.Equals(buildVariant.Id))?.Title ?? string.Empty;
+                var choice = choices.FirstOrDefault(option => option.Id == variant.Id);
+                // A shared war plan can appear alongside real stages. Single-stage builds
+                // may use the same sentinel for their actual equipment.
+                if (variant.Id == "no-variant-id" && choice == null && choices.Count > 0 &&
+                    variant.GenericBuilder?.Slots?.Count is not > 0 && variant.Paragon?.Boards?.Count is not > 0)
+                    continue;
 
-                if (string.IsNullOrWhiteSpace(variantName))
-                {
-                    variantName = mobalyticsBuildJson.Data.Game.Documents.UserGeneratedDocumentById.Data.Data.Name;
-                }
-
-                ExportBuildVariant(variantName, mobalyticsBuild, buildVariant);
+                yield return (string.IsNullOrWhiteSpace(choice?.Title) ? document.Data.Name : choice.Title, variant);
             }
         }
 
@@ -814,6 +825,10 @@ namespace D4Companion.Services
                 string name = entity.Slug.Replace("-", " ");
                 equipment[SlotKey(slot.GameSlotSlug)] = new ImportedGear
                 {
+                    SourceIconUrl = unique ? entity.IconUrl : null,
+                    SourceItemId = unique ? entity.Slug : string.Empty,
+                    SourceAspectId = unique ? string.Empty : entity.Slug,
+                    SourceSlot = slot.GameSlotSlug,
                     OriginalName = string.IsNullOrWhiteSpace(entity.Title) ? name : entity.Title,
                     Unique = unique,
                     Id = unique ? ConvertItemUnique(name).Id : ConvertItemAspect(name.Replace("aspect", "")).Id
@@ -892,7 +907,7 @@ namespace D4Companion.Services
             _ => slot
         };
 
-        private List<MobalyticsAffix> GetAllAffixes(MobalyticsBuildDataBuildVariantJson buildVariant, string itemType)
+        internal static List<MobalyticsAffix> GetAllAffixes(MobalyticsBuildDataBuildVariantJson buildVariant, string itemType)
         {
             try
             {
@@ -940,7 +955,7 @@ namespace D4Companion.Services
                     if (affix == null) continue;
 
                     MobalyticsAffix mobalyticsAffix = new MobalyticsAffix();
-                    mobalyticsAffix.IsGreater = false;
+                    mobalyticsAffix.IsGreater = affix.IsGreater;
                     mobalyticsAffix.IsImplicit = false;
                     mobalyticsAffix.IsTempered = true;
                     mobalyticsAffix.AffixText = affix.Id;

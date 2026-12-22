@@ -287,6 +287,7 @@ namespace D4Companion.Services
 
         public void ImportPageBuild(D4BuildsBuild build)
         {
+            var timer = System.Diagnostics.Stopwatch.StartNew();
             if (build.Variants.Count == 0 || build.Variants.Any(v => string.IsNullOrWhiteSpace(v.Name)
                 || (v.Uniques.Count == 0 && v.Aspect.Count == 0 && v.Helm.Count == 0 && v.Weapon.Count == 0)))
                 throw new InvalidDataException("D4Builds 没有返回完整配装，请等待装备加载后重试。");
@@ -296,8 +297,12 @@ namespace D4Companion.Services
                     gear.Id = gear.Unique ? ConvertItemUnique(gear.OriginalName).Id : ConvertItemAspect(gear.OriginalName).Id;
             }
             ConvertBuildVariants(build);
+            var parsed = timer.ElapsedMilliseconds;
             CommunityBuildFile.Save("D4Builds", build.Id, JsonSerializer.Serialize(build));
+            var saved = timer.ElapsedMilliseconds;
             LoadAvailableD4BuildsBuilds();
+            _logger.LogInformation("D4Builds parse={Parse}ms save={Save}ms reload={Reload}ms",
+                parsed, saved - parsed, timer.ElapsedMilliseconds - saved);
             if (!D4BuildsBuilds.Any(b => b.Id == build.Id))
                 throw new InvalidDataException("D4Builds 配装未能载入本地库。");
         }
@@ -505,15 +510,10 @@ namespace D4Companion.Services
                 // Remove duplicates
                 affixPreset.ItemAffixes = affixPreset.ItemAffixes.DistinctBy(a => new { a.Id, a.Type, a.IsImplicit, a.IsTempered }).ToList();
 
-                // Find matching aspect ids
-                ConcurrentBag<ItemAffix> itemAspectBag = new ConcurrentBag<ItemAffix>();
-                Parallel.ForEach(variant.Aspect, aspect =>
+                // Preserve source order, especially the ritual/invocation pairs.
+                foreach (var aspect in variant.Aspect.Select(ConvertItemAspect))
                 {
-                    var itemAspectResult = ConvertItemAspect(aspect);
-                    itemAspectBag.Add(itemAspectResult);
-                });
-                foreach (var aspect in itemAspectBag)
-                {
+                    if (aspect.Id.Length == 0) continue;
                     affixPreset.ItemAspects.Add(new ItemAffix { Id = aspect.Id, Type = Constants.ItemTypeConstants.Helm });
                     affixPreset.ItemAspects.Add(new ItemAffix { Id = aspect.Id, Type = Constants.ItemTypeConstants.Chest });
                     affixPreset.ItemAspects.Add(new ItemAffix { Id = aspect.Id, Type = Constants.ItemTypeConstants.Gloves });
@@ -526,29 +526,11 @@ namespace D4Companion.Services
                     affixPreset.ItemAspects.Add(new ItemAffix { Id = aspect.Id, Type = Constants.ItemTypeConstants.Offhand });
                 }
 
-                // Find matching rune ids
-                ConcurrentBag<ItemAffix> itemRuneBag = new ConcurrentBag<ItemAffix>();
-                Parallel.ForEach(variant.Runes, rune =>
-                {
-                    var itemRuneResult = ConvertItemRune(rune);
-                    itemRuneBag.Add(itemRuneResult);
-                });
-                foreach (var rune in itemRuneBag)
-                {
+                foreach (var rune in variant.Runes.Select(ConvertItemRune))
                     affixPreset.ItemRunes.Add(new ItemAffix { Id = rune.Id, Type = Constants.ItemTypeConstants.Rune });
-                }
 
-                // Find matching unique ids
-                ConcurrentBag<ItemAffix> itemUniqueBag = new ConcurrentBag<ItemAffix>();
-                Parallel.ForEach(variant.Uniques, unique =>
-                {
-                    var itemUniqueResult = ConvertItemUnique(unique);
-                    if (!string.IsNullOrWhiteSpace(itemUniqueResult.Id))
-                    {
-                        itemUniqueBag.Add(itemUniqueResult);
-                    }
-                });
-                affixPreset.ItemUniques.AddRange(itemUniqueBag);
+                affixPreset.ItemUniques.AddRange(variant.Uniques.Select(ConvertItemUnique)
+                    .Where(unique => !string.IsNullOrWhiteSpace(unique.Id)));
 
                 // Add paragon board
                 affixPreset.ParagonBoardsList.Add(variant.ParagonBoards);
@@ -598,10 +580,12 @@ namespace D4Companion.Services
 
         private ItemAffix ConvertItemAspect(string aspect)
         {
-            string aspectId = string.Empty;
-
-            var result = Process.ExtractOne(aspect.Replace("Aspect", string.Empty, StringComparison.OrdinalIgnoreCase), _aspectNames, scorer: ScorerCache.Get<WeightedRatioScorer>());
-            aspectId = _aspectMapNameToId[result.Value];
+            var name = aspect.Replace("Aspect", string.Empty, StringComparison.OrdinalIgnoreCase).Trim();
+            if (!_aspectMapNameToId.TryGetValue(name, out var aspectId))
+            {
+                var result = Process.ExtractOne(name, _aspectNames, scorer: ScorerCache.Get<DefaultRatioScorer>());
+                aspectId = result.Score >= 90 ? _aspectMapNameToId[result.Value] : string.Empty;
+            }
 
             return new ItemAffix
             {

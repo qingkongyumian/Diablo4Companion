@@ -55,6 +55,14 @@ describe('Phase 2: BuildsHub & AffixWorkbench', () => {
     expect(hub.filteredPresets.length).toBeGreaterThan(0);
     hub.presetQuery = '';
 
+    hub.presets.unshift({
+      ...hub.presets[0], name: 'Dread Claws - AUTO BOMBER', linkedBuildId: 'warlock',
+      sourceSite: 'Mobalytics', sourceVariantName: 'Speed Mogger HC',
+    });
+    await flushPromises();
+    expect(wrapper.text()).toContain('Dread Claws - AUTO BOMBER');
+    expect(wrapper.text()).toContain('Speed Mogger HC');
+
     // Import D4C1 share code directly via store action & verify preset appears
     const importedName = await hub.importShareCode('D4C1:eyJuIjoiU2hhcmVkIn0', '分享码单元测试BD');
     await flushPromises();

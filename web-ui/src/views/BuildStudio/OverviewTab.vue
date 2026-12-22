@@ -175,7 +175,13 @@ function slotRarityTitleClass(rarity: string): string {
           </div>
         </header>
 
-        <div class="relative isolate overflow-hidden border-t border-edge-gold/50 bg-surface-0">
+        <AppEmptyState
+          v-if="!displaySlots.length"
+          title="当前阶段暂无装备"
+          description="可切换到其他阶段查看配装。"
+          :icon="Compass"
+        />
+        <div v-else class="relative isolate overflow-hidden border-t border-edge-gold/50 bg-surface-0">
           <img
             v-if="context.paperdollUrl && !portraitFailed"
             :src="context.paperdollUrl"
@@ -366,7 +372,7 @@ function slotRarityTitleClass(rarity: string): string {
                 </p>
                 <p class="truncate text-[11px] leading-[15px] text-ink-muted tabular-nums">
                   {{ board.activeCount }} 节点
-                  <span v-if="board.glyph"> · {{ board.glyph.name }} (Lv.{{ board.glyph.rank }})</span>
+                  <span v-if="board.glyph"> · {{ board.glyph.name }}<template v-if="board.glyph.rank > 0"> (Lv.{{ board.glyph.rank }})</template></span>
                 </p>
               </div>
             </div>

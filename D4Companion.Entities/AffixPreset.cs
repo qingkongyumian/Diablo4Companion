@@ -2,10 +2,37 @@
 
 namespace D4Companion.Entities
 {
+    public sealed record StageFilters(List<ItemAffix> Affixes, List<ItemAffix> Aspects,
+        List<ItemAffix> Uniques, List<ItemAffix> Sigils, List<ItemAffix> Runes);
+
     public class AffixPreset
     {
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public Dictionary<string, ImportedGear>? ImportedEquipment { get; set; }
+
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public Dictionary<string, StageFilters>? InactiveStageFilters { get; set; }
+
+        public void RestoreStageFilters(AffixPreset previous, bool refresh)
+        {
+            var filters = previous.InactiveStageFilters == null
+                ? new Dictionary<string, StageFilters>()
+                : new Dictionary<string, StageFilters>(previous.InactiveStageFilters);
+            if (!string.IsNullOrEmpty(previous.SourceVariantName))
+                filters[previous.SourceVariantName] = new(previous.ItemAffixes, previous.ItemAspects,
+                    previous.ItemUniques, previous.ItemSigils, previous.ItemRunes);
+
+            // A hub reimport refreshes only the chosen stage. Switching in Studio keeps edits.
+            if (SourceVariantName != null && filters.Remove(SourceVariantName, out var saved) && !refresh)
+            {
+                ItemAffixes = saved.Affixes;
+                ItemAspects = saved.Aspects;
+                ItemUniques = saved.Uniques;
+                ItemSigils = saved.Sigils;
+                ItemRunes = saved.Runes;
+            }
+            InactiveStageFilters = filters.Count == 0 ? null : filters;
+        }
 
         public string Name { get; set; } = string.Empty;
         public List<ItemAffix> ItemAffixes { get; set; } = new List<ItemAffix>();
@@ -23,6 +50,12 @@ namespace D4Companion.Entities
 
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public Guid? LootChecklistId { get; set; }
+
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? SourceClass { get; set; }
+        // Only the default hub import follows future stage selections. Legacy and named copies stay independent.
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? LinkedBuildId { get; set; }
 
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public string? SourceSite { get; set; }

@@ -51,6 +51,7 @@ namespace D4Companion.WebBridge.Handlers
                     classKey = cls.D2CoreKey,
                     classShortCode = cls.ShortCode,
                     className = cls.ChineseName,
+                    linkedBuildId = p.LinkedBuildId,
                     sourceSite = p.SourceSite ?? string.Empty,
                     sourceBuildId = p.SourceBuildId ?? string.Empty,
                     sourceVariantName = p.SourceVariantName ?? string.Empty,

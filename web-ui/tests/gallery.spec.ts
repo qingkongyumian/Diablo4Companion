@@ -33,6 +33,7 @@ describe('GalleryView (/__gallery)', () => {
       },
     );
 
+    expect(wrapper.find('.d4-bullet--tempered + .d4-bullet--greater').exists()).toBe(true);
     expect(wrapper.text()).toContain('/__gallery');
     expect(wrapper.text()).toContain('Design Tokens 色板锁死校验');
     expect(wrapper.text()).toContain('路西昂之冠');

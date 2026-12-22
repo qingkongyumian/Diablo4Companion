@@ -574,13 +574,18 @@ namespace D4Companion.Services
 
         public bool ImportPlannerResponse(string id, string json)
         {
+            var timer = System.Diagnostics.Stopwatch.StartNew();
             if (!TryReadPlannerResponse(json, id, out var payload)) return false;
             var options = new JsonSerializerOptions { Converters = { new StringConverter() } };
             var data = JsonSerializer.Deserialize<D2CoreBuildDataRootJson>(payload, options)?.Data;
             if (data?.Variants?.Any(v => !string.IsNullOrWhiteSpace(v.Name) || !string.IsNullOrWhiteSpace(data.Title)) != true)
                 return false;
+            var parsed = timer.ElapsedMilliseconds;
             CommunityBuildFile.Save("D2Core", id, payload);
+            var saved = timer.ElapsedMilliseconds;
             LoadAvailableD2CoreBuilds();
+            _logger.LogInformation("D2Core parse={Parse}ms save={Save}ms reload={Reload}ms",
+                parsed, saved - parsed, timer.ElapsedMilliseconds - saved);
             return D2CoreBuilds.Any(b => b.Id == id && b.Data.Variants.Count > 0);
         }
 

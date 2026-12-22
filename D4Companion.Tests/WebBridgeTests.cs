@@ -12,6 +12,96 @@ namespace D4Companion.Tests;
 [TestFixture]
 public class WebBridgeTests
 {
+    [TestCase("Starting Board ", "Sorcerer", false, "开始")]
+    [TestCase("Static Surge ", "Sorcerer", false, "静电奔涌")]
+    [TestCase("warlock-greater-hex", "Warlock", false, "强力妖术")]
+    [TestCase("warlock-death-aura", "Warlock", true, "死亡光环")]
+    [TestCase("Rare_010_Dexterity_Main", "Sorcerer", true, "战术家")]
+    [TestCase("warlock-unknown ", "Warlock", true, "warlock-unknown ")]
+    [TestCase("warlock-dominion", "Rogue", false, "warlock-dominion")]
+    public void ImportedParagonUsesExactCatalogNames(string raw, string classKey, bool glyph, string expected) =>
+        Assert.That(BuildsRpcHandler.ImportedParagonName(raw, classKey, glyph), Is.EqualTo(expected));
+
+    [Test]
+    public void AmbiguousParagonNamesRequireId()
+    {
+        var names = BuildsRpcHandler.BuildNameIndex([("a", "Shared"), ("b", "Shared")], [("a", "甲"), ("b", "乙")]);
+        Assert.That(names.ContainsKey("Shared"), Is.False);
+        Assert.That(names["b"], Is.EqualTo("乙"));
+    }
+
+    [TestCase("578784", "惩戒之威能（旧版）")]
+    [TestCase("578858", "寒冰炼金师的威能（旧版）")]
+    [TestCase("578864", null)]
+    public void LegacyAspectsUseExactHistoricalSno(string sno, string? expected) =>
+        Assert.That(BuildsRpcHandler.LegacyAspectName(sno, true), Is.EqualTo(expected));
+
+    [TestCase("8", "#% 冷却时间缩减", "8%")]
+    [TestCase("8%", "+#% 移动速度", "8%")]
+    [TestCase("392", "+# 点全元素抗性", "392")]
+    [TestCase("5", "提高 #% 持续 # 秒", "5")]
+    [TestCase(null, "#% 冷却时间缩减", null)]
+    public void ImportedValuesUseOnlyExplicitUnits(string? value, string template, string? expected) =>
+        Assert.That(BuildsRpcHandler.FormatImportedValue(value, template), Is.EqualTo(expected));
+
+    [Test]
+    public void ImportedUniqueUsesOnlyItsOwnSourceIconAndPrefersLocalCache()
+    {
+        const string url = "https://cdn.mobalytics.gg/assets/diablo-4/icons/uniqueitems/night-terror.webp?v1";
+        const string cached = "https://assets.d4c.local/D4Art/uniqueItem/Amulet.png";
+        var gear = new ImportedGear { Unique = true, SourceItemId = "night-terror", SourceIconUrl = url };
+        Assert.That(BuildsRpcHandler.ResolveImportedIcon(gear, ""), Is.EqualTo(url));
+        Assert.That(BuildsRpcHandler.ResolveImportedIcon(gear, cached), Is.EqualTo(cached));
+        gear.SourceItemId = "other";
+        Assert.That(BuildsRpcHandler.ResolveImportedIcon(gear, ""), Is.Empty);
+    }
+
+    [Test]
+    public void MobalyticsTemperCanAlsoBeGreater()
+    {
+        var variant = JsonSerializer.Deserialize<MobalyticsBuildDataBuildVariantJson>("""
+            {"genericBuilder":{"slots":[{"gameSlotSlug":"ring-2","gameEntity":{"type":"aspects",
+              "modifiers":{"temperingStats":[{"id":"worldly-endurance-maximum-life","isGreater":true}]}}}]}}
+            """)!;
+        var row = BuildsManagerMobalytics.GetAllAffixes(variant, "ring-2").Single();
+        Assert.That(row.SlotKey, Is.EqualTo("ring2"));
+        Assert.That(row.IsGreater && row.IsTempered, Is.True);
+    }
+
+    [TestCase("spiritborn", "灵巫")]
+    [TestCase("warlock", "术士")]
+    public void ImportedClassOverridesNameEvenWithoutGear(string sourceClass, string expected)
+    {
+        var preset = new AffixPreset { Name = "Sorc", SourceClass = sourceClass, ImportedEquipment = new() };
+        Assert.That(PaperdollArtCache.DetectClass(preset).ChineseName, Is.EqualTo(expected));
+    }
+
+    [Test]
+    public void MobalyticsSkipsOnlyUnlistedSharedPlanAlongsideNamedStages()
+    {
+        var document = JsonSerializer.Deserialize<MobalyticsBuildUserGeneratedDocumentByIdDataJson>("""
+            {"data":{"name":"Build","buildVariants":{"values":[
+              {"id":"10"},{"id":"no-variant-id","genericBuilder":{"slots":null},"warPlan":{}}
+            ]}},"content":[{"__typename":"NgfDocumentCmWidgetContentVariantsV1",
+              "data":{"childrenVariants":[{"id":"10","title":"Starter"}]}}]}
+            """)!;
+        string[] Names() => BuildsManagerMobalytics.SelectVariants(document).Select(v => v.Name).ToArray();
+        Assert.That(Names(), Is.EqualTo(new[] { "Starter" }));
+        document.Data.BuildVariants.values[1].GenericBuilder.Slots = [new()];
+        Assert.That(Names(), Is.EqualTo(new[] { "Starter", "Build" }));
+        document.Content.Clear();
+        document.Data.BuildVariants.values.RemoveAt(0);
+        Assert.That(Names(), Is.EqualTo(new[] { "Build" }));
+    }
+
+    [TestCase("提高 #%，持续 # 秒", "", true, "提高 （数值未提供）%，持续 （数值未提供） 秒")]
+    [TestCase("提高 #%", "提高 [7.5 - 10.0]%[x]", true, "提高 [7.5 - 10.0]%[x]")]
+    [TestCase("", "提高 [20 - 40]%。当前加成: -[40.0 - 20.0]%", true, "提高 [20 - 40]%。当前加成: 数值未提供")]
+    [TestCase("提高 8%", "提高 [7 - 10]%", true, "提高 8%")]
+    [TestCase("Gain #%", "提高 10%", false, "Gain (value unavailable)%")]
+    public void ImportedEffectsPreserveValuesAndMarkMissingRolls(string template, string catalog, bool chinese, string expected) =>
+        Assert.That(BuildsRpcHandler.FormatImportedEffect(template, catalog, chinese), Is.EqualTo(expected));
+
     [Test]
     public void MaxrollReadsLegacyBoardArray()
     {
@@ -423,6 +513,7 @@ public class WebBridgeTests
             }
 
             settingsManager.Settings.SelectedAppLanguage = "zh-CN";
+            settingsManager.Settings.SelectedAffixLanguage = "enUS";
             affixManager.AffixPresets.Add(new AffixPreset
             {
                 Name = "foreign", SourceSite = "D4Builds", SourceBuildId = "other",
@@ -430,13 +521,14 @@ public class WebBridgeTests
                 {
                     ["helm"] = new ImportedGear
                     {
-                        Id = "Helm_Unique_Generic_003", OriginalName = "Godslayer Crown", Unique = true,
+                        Id = "Unknown;Helm_Unique_Generic_003", OriginalName = "Godslayer Crown", Unique = true,
                         Modifiers =
                         [
-                            new ImportedModifier("S04_Life", "Maximum Life", true, false),
+                            new ImportedModifier("S04_Life", "Maximum Life", true, false) { Value = "1450" },
                             new ImportedModifier("CoreStat_Intelligence", "Intelligence", false, false),
                             new ImportedModifier("", "Aspect Of Shredding Blades", false, false),
-                            new ImportedModifier("", "Unknown modifier", false, false)
+                            new ImportedModifier("UnknownId", "Unknown modifier", false, false),
+                            new ImportedModifier("Unknown;S04_Life", "Maximum Life", false, true)
                         ]
                     }
                 }
@@ -448,7 +540,33 @@ public class WebBridgeTests
                 Assert.That(slot.GetProperty("itemName").GetString(), Is.EqualTo("弑神者之冠"));
                 Assert.That(slot.GetProperty("iconUrl").GetString(), Does.Contain("/Helm_Unique_Generic_003").And.Not.Contain("Talisman"));
                 Assert.That(slot.GetProperty("affixes").EnumerateArray().Select(a => a.GetProperty("label").GetString()),
-                    Is.EqualTo(new[] { "生命上限", "智力", "碎切刀锋之威能", "Unknown modifier" }));
+                    Is.EqualTo(new[] { "生命上限", "智力", "碎切刀锋之威能", "Unknown modifier", "生命上限" }));
+                Assert.That(slot.GetProperty("aspectDescription").GetString(), Does.Not.Contain("#"));
+                var rows = slot.GetProperty("affixes");
+                Assert.That(rows[0].GetProperty("value").GetString(), Is.EqualTo("1450"));
+                Assert.That(rows[1].TryGetProperty("value", out _), Is.False);
+                Assert.That(rows[0].GetProperty("greater").GetBoolean(), Is.True);
+                Assert.That(rows[4].GetProperty("tempered").GetBoolean(), Is.True);
+            }
+
+            var imported = affixManager.AffixPresets.Single(p => p.Name == "foreign").ImportedEquipment!;
+            imported.Clear();
+            const string context = """{"id":12,"method":"builds.getStudioContext","params":{"presetName":"foreign"}}""";
+            using (var empty = JsonDocument.Parse(await dispatcher.DispatchJsonAsync(context)))
+            {
+                Assert.That(empty.RootElement.GetProperty("result").GetProperty("activeSlotCount").GetInt32(), Is.Zero);
+                Assert.That(empty.RootElement.GetProperty("result").GetProperty("slots").GetArrayLength(), Is.Zero);
+            }
+            imported["ring1"] = new ImportedGear { Id = "unknown1", OriginalName = "Unknown Ring" };
+            imported["ring2"] = new ImportedGear { Id = "unknown2", OriginalName = "Unknown Ring",
+                Modifiers = [new ImportedModifier("", "Unknown temper", false, true)] };
+            using (var rings = JsonDocument.Parse(await dispatcher.DispatchJsonAsync(context)))
+            {
+                var slots = rings.RootElement.GetProperty("result").GetProperty("slots").EnumerateArray()
+                    .ToDictionary(x => x.GetProperty("slotKey").GetString()!);
+                Assert.That(slots["ring1"].GetProperty("affixes").GetArrayLength(), Is.Zero);
+                Assert.That(slots["ring2"].GetProperty("itemName").GetString(), Is.EqualTo("Unknown Ring"));
+                Assert.That(slots["ring2"].GetProperty("affixes")[0].GetProperty("tempered").GetBoolean(), Is.True);
             }
 
             // 3. builds.saveWarPlanProgress
@@ -515,6 +633,7 @@ public class WebBridgeTests
     private sealed class FakeBuildsManagerMaxroll : IBuildsManagerMaxroll
     {
         public List<MaxrollBuild> MaxrollBuilds { get; set; } = [];
+        public AffixPreset BuildProfilePreset(MaxrollBuild build, string profile, string name) => new() { Name = name };
         public void CreatePresetFromMaxrollBuild(MaxrollBuild maxrollBuild, string profile, string name) { }
         public Task ImportPlannerAsync(string id) => throw new NotSupportedException();
         public void DownloadMaxrollBuild(string name) { }
@@ -566,6 +685,79 @@ public class WebBridgeTests
                 }
             }
             catch { }
+        }
+    }
+
+    [Test]
+    public async Task ImportedStagesReuseOnePresetAndKeepEditsSeparate()
+    {
+        var backup = SnapshotConfigFiles();
+        string tempDir = Directory.CreateTempSubdirectory("d4c-stages").FullName;
+        try
+        {
+            var settings = new SettingsManager { Settings = new SettingsD4 { SelectedAppLanguage = "zh-CN" } };
+            var manager = new AffixManager(NullLogger<AffixManager>.Instance, settings);
+            manager.AffixPresets.Clear();
+            var manual = new AffixPreset { Name = "Test" };
+            manager.AffixPresets.Add(manual);
+            using var snapshot = new CharacterSnapshotService(manager, Path.Combine(tempDir, "snapshot.json"));
+            var d2 = new FakeBuildsManagerD2Core();
+            var infinity = new FakeBuildsManagerInfinityBuilds();
+            var template = new AffixPreset { ImportedEquipment = new() { ["ring2"] = new ImportedGear { OriginalName = "Ring" } } };
+            infinity.InfinityBuildsBuilds.Add(new InfinityBuildsBuild
+            {
+                Name = "Test", Id = "same", Url = "https://infinitybuilds.gg/en/builds/same",
+                Variants = [new() { Name = "End", AffixPreset = template },
+                            new() { Name = "Push", AffixPreset = new() { ImportedEquipment = new() } }]
+            });
+            var maxroll = new FakeBuildsManagerMaxroll();
+            maxroll.MaxrollBuilds.Add(new MaxrollBuild { Id = "same", Name = "Test", Data = new() { Profiles = [new() { Name = "End" }] } });
+            var hub = new BuildsHubRpcHandler(manager, settings, snapshot, d2, new FakeBuildsManagerD4Builds(),
+                infinity, maxroll, new FakeBuildsManagerMobalytics(), remoteDataSyncService: null);
+            var rpc = new WebRpcDispatcher(NullLogger<WebRpcDispatcher>.Instance);
+            hub.RegisterAll(rpc);
+            new BuildsRpcHandler(manager, settings, d2, snapshot, hub).RegisterAll(rpc);
+            async Task<JsonElement> Call(string method, object args)
+            {
+                var raw = await rpc.DispatchJsonAsync(JsonSerializer.Serialize(new { id = 1, method, @params = args }));
+                return JsonSerializer.Deserialize<JsonElement>(raw);
+            }
+            const string create = "builds.createPresetFromLocalBuild";
+            const string change = "builds.switchVariant";
+            var request = new { source = "InfinityBuilds", buildId = "same", variantName = "End" };
+            string name = (await Call(create, request)).GetProperty("result").GetProperty("presetName").GetString()!;
+            Assert.That(name, Is.EqualTo("Test (2)"));
+            AffixPreset Current() => manager.AffixPresets.Single(p => p.Name == name);
+            var checklist = Current().LootChecklistId;
+            Current().PinnedFarmingTargets = ["keep"];
+            Current().BuildNotes = "notes";
+            Current().ItemSigils.Add(new ItemAffix { Id = "edited" });
+            Assert.That(template.ItemSigils, Is.Empty);
+
+            var push = (await Call(change, new { presetName = name, buildId = "same", variantName = "Push" })).GetProperty("result");
+            Assert.That(push.GetProperty("variants").GetArrayLength(), Is.EqualTo(2));
+            Assert.That(push.GetProperty("slots").GetArrayLength(), Is.Zero);
+            Assert.That(Current().ItemSigils, Is.Empty);
+            Assert.That(Current().LootChecklistId, Is.EqualTo(checklist));
+            Assert.That(Current().PinnedFarmingTargets, Does.Contain("keep"));
+            Assert.That(Current().BuildNotes, Is.EqualTo("notes"));
+            Assert.That((await Call(change, new { presetName = name, variantName = "missing" })).TryGetProperty("error", out _), Is.True);
+            Assert.That(Current().SourceVariantName, Is.EqualTo("Push"));
+            var end = (await Call(change, new { presetName = name, variantName = "End" })).GetProperty("result");
+            Assert.That(end.GetProperty("slots")[0].GetProperty("slotKey").GetString(), Is.EqualTo("ring2"));
+            Assert.That(Current().ItemSigils.Single().Id, Is.EqualTo("edited"));
+            Assert.That((await Call(create, request)).GetProperty("result").GetProperty("presetName").GetString(), Is.EqualTo(name));
+            Assert.That(Current().ItemSigils, Is.Empty);
+            Assert.That(manager.AffixPresets.Count, Is.EqualTo(2));
+            await Call(create, new { source = "Maxroll", buildId = "same", variantName = "End" });
+            Assert.That(manager.AffixPresets.Count, Is.EqualTo(3));
+            Assert.That(manager.AffixPresets, Does.Contain(manual));
+            Assert.That(Current().SourceSite, Is.EqualTo("InfinityBuilds"));
+        }
+        finally
+        {
+            RestoreConfigFiles(backup);
+            Directory.Delete(tempDir, true);
         }
     }
 

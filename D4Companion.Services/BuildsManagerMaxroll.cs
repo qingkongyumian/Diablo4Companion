@@ -70,8 +70,15 @@ namespace D4Companion.Services
 
             // Note: Only allow one Maxroll build. Update if already exists while preserving checklist progress.
             var previous = _affixManager.AffixPresets.FirstOrDefault(p => p.Name.Equals(name));
-            _affixManager.AffixPresets.RemoveAll(p => p.Name.Equals(name));
 
+            var preset = BuildProfilePreset(maxrollBuild, profile, name);
+            preset.PreserveProgressFrom(previous);
+            if (previous != null) _affixManager.AffixPresets.Remove(previous);
+            _affixManager.AddAffixPreset(preset);
+        }
+
+        public AffixPreset BuildProfilePreset(MaxrollBuild maxrollBuild, string profile, string name)
+        {
             var affixPreset = new AffixPreset
             {
                 Name = name,
@@ -81,7 +88,7 @@ namespace D4Companion.Services
                 SourceVariantName = profile,
                 LastSyncedAt = DateTimeOffset.UtcNow
             };
-            affixPreset.PreserveProgressFrom(previous);
+
 
             var maxrollBuildDataProfileJson = maxrollBuild.Data.Profiles.FirstOrDefault(p => p.Name.Equals(profile));
             if (maxrollBuildDataProfileJson != null)
@@ -161,12 +168,12 @@ namespace D4Companion.Services
                         16 => "ring1", 17 => "ring2", 12 => "offhand", 8 => "weapon2", 9 => "ranged",
                         _ => itemType
                     };
-                    var imported = new ImportedGear();
+                    var imported = new ImportedGear { SourceSlot = item.Key.ToString(), SourceItemId = equipment.Id };
                     affixPreset.ImportedEquipment[slot] = imported;
                     void AddModifier(int sno, bool greater = false, bool tempered = false)
                     {
                         var info = _affixManager.GetAffixInfoMaxrollByIdSno(sno.ToString());
-                        if (info != null) imported.Modifiers.Add(new(info.IdName, info.DescriptionClean, greater, tempered));
+                        imported.Modifiers.Add(new(info?.IdName ?? string.Empty, info?.DescriptionClean ?? sno.ToString(), greater, tempered));
                     }
                     foreach (var mod in equipment.Implicits) AddModifier(mod.Nid);
                     foreach (var mod in equipment.Explicits) AddModifier(mod.Nid, mod.Greater);
@@ -398,9 +405,13 @@ namespace D4Companion.Services
                         int aspectId = aspect.Nid;
                         if (aspectId != 0)
                         {
+                            imported.SourceAspectId = aspectId.ToString();
                             aspects.Add(aspectId);
                             if (!imported.Unique)
-                                imported.Id = _affixManager.GetAspectInfoMaxrollByIdSno(aspectId.ToString())?.IdName ?? string.Empty;
+                            {
+                                imported.Id = _affixManager.GetAspectInfoMaxrollByIdSno(imported.SourceAspectId)?.IdName ?? string.Empty;
+                                if (imported.Id.Length == 0) imported.OriginalName = imported.SourceAspectId;
+                            }
                         }
                     }
                 }
@@ -495,8 +506,9 @@ namespace D4Companion.Services
                         affixPreset.ParagonBoardsList.Add(paragonBoards);
                     }
                 }
-                _affixManager.AddAffixPreset(affixPreset);
+                return affixPreset;
             }
+            throw new InvalidDataException($"未找到 Maxroll 阶段「{profile}」。");
         }
 
         public async Task ImportPlannerAsync(string id)

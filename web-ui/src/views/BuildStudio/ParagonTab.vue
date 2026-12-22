@@ -166,7 +166,9 @@ function focusKeyNode(node: ParagonKeyNodeDto) {
           </p>
 
           <div class="flex items-center justify-between text-[11px] leading-[15px] text-ink-muted tabular-nums">
-            <span class="truncate">{{ b.glyph ? `${b.glyph.name} Lv.${b.glyph.rank}` : '无雕文' }}</span>
+            <span class="truncate">
+              {{ b.glyph?.name ?? '无雕文' }}<template v-if="b.glyph && b.glyph.rank > 0"> Lv.{{ b.glyph.rank }}</template>
+            </span>
             <span class="shrink-0">
               <span v-if="boardCheckedCount(b.boardKey) > 0" class="text-status-success">
                 {{ boardCheckedCount(b.boardKey) }}/
@@ -214,7 +216,7 @@ function focusKeyNode(node: ParagonKeyNodeDto) {
               {{ activeBoard.glyph?.name ?? '当前盘雕文' }}
             </h3>
           </div>
-          <AppBadge v-if="activeBoard.glyph" tone="gold" size="sm" class="shrink-0">
+          <AppBadge v-if="activeBoard.glyph && activeBoard.glyph.rank > 0" tone="gold" size="sm" class="shrink-0">
             Lv.{{ activeBoard.glyph.rank }}
           </AppBadge>
         </div>

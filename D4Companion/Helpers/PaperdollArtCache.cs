@@ -46,6 +46,10 @@ public static class PaperdollArtCache
         if (preset == null)
             return DefaultClass;
 
+        foreach (var (tokens, info) in ClassMap)
+            if (tokens.Contains(preset.SourceClass, StringComparer.OrdinalIgnoreCase))
+                return info;
+
         string[] candidates =
         [
             preset.TargetSections?.Skills ?? string.Empty,

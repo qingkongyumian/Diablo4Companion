@@ -5,6 +5,7 @@ import {
   CheckCircle2,
   Download,
   ExternalLink,
+  Filter,
   FolderPlus,
   Globe,
   KeyRound,
@@ -220,12 +221,18 @@ async function handleDownloadByUrl() {
   }
 }
 
+const applyingStage = ref(false);
+
 async function handleCreateFromLocalVariant(source: string, buildId: string, variantName: string) {
+  if (applyingStage.value) return;
+  applyingStage.value = true;
   try {
     const presetName = await hub.createPresetFromLocalBuild(source, buildId, variantName);
-    toast.success(`已生成并启用过滤方案「${presetName}」`);
+    toast.success(`已启用「${presetName}」的「${variantName}」阶段`);
   } catch (err) {
     toast.warning(err instanceof Error ? err.message : String(err));
+  } finally {
+    applyingStage.value = false;
   }
 }
 
@@ -395,11 +402,11 @@ function splitPresetTitle(name: string): { parentTitle: string; variantTitle: st
               <div class="flex items-start justify-between gap-2">
                 <div class="min-w-0 flex-1">
                   <p
-                    v-if="splitPresetTitle(preset.name).parentTitle"
+                    v-if="preset.linkedBuildId || splitPresetTitle(preset.name).parentTitle"
                     class="truncate text-[11px] leading-[15px] text-ink-muted"
                     :title="preset.name"
                   >
-                    {{ splitPresetTitle(preset.name).parentTitle }}
+                    {{ preset.linkedBuildId ? preset.name : splitPresetTitle(preset.name).parentTitle }}
                   </p>
                   <div class="mt-0.5 flex items-center gap-1.5">
                     <img
@@ -414,7 +421,7 @@ function splitPresetTitle(name: string): { parentTitle: string; variantTitle: st
                       ]"
                       :title="preset.name"
                     >
-                      {{ splitPresetTitle(preset.name).variantTitle }}
+                      {{ preset.linkedBuildId ? preset.sourceVariantName : splitPresetTitle(preset.name).variantTitle }}
                     </h2>
                   </div>
                   <div class="mt-1.5 flex flex-wrap items-center gap-1.5">
@@ -606,12 +613,12 @@ function splitPresetTitle(name: string): { parentTitle: string; variantTitle: st
 
         <!-- 已下载本地原稿列表 -->
         <div class="space-y-2">
-          <div class="flex items-center justify-between">
+          <div class="flex flex-wrap items-center justify-between gap-2">
             <h2 class="text-[14px] leading-[20px] font-semibold text-ink-primary">
               已导入构筑 ({{ hub.hubData?.localBuilds.length ?? 0 }})
             </h2>
             <span class="text-[12px] leading-[18px] text-ink-muted">
-              点击任意分支可立即生成过滤方案并同步浮层
+              英文站重新导入会重置该阶段的过滤规则。保留修改请在目标构筑中切换阶段。
             </span>
           </div>
 
@@ -664,6 +671,7 @@ function splitPresetTitle(name: string): { parentTitle: string; variantTitle: st
                   :key="variant"
                   variant="secondary"
                   size="sm"
+                  :disabled="applyingStage"
                   @click="handleCreateFromLocalVariant(item.source, item.id, variant)"
                 >
                   <Layers class="h-3.5 w-3.5 text-ink-gold" />

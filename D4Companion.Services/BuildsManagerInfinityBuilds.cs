@@ -430,6 +430,9 @@ namespace D4Companion.Services
             var build = new InfinityBuildsBuild { Id = data.ShareSlug, Url = url, Name = data.Title, Date = data.UpdatedAt };
             ExportBuildVariants(build, data);
             ConvertBuildVariants(build);
+            var sourceClass = data.ClassId;
+            foreach (var variant in build.Variants)
+                variant.AffixPreset.SourceClass = sourceClass;
             CommunityBuildFile.Save("InfinityBuilds", build.Id, JsonSerializer.Serialize(build));
             LoadAvailableInfinityBuildsBuilds();
             if (!InfinityBuildsBuilds.Any(b => b.Id == build.Id && b.Variants.Count > 0))
@@ -583,7 +586,7 @@ namespace D4Companion.Services
                 {
                     if (!string.IsNullOrEmpty(rule.Id)) affixPreset.ItemAffixes.Add(rule);
                     if (source.SlotKey != null && affixPreset.ImportedEquipment?.TryGetValue(source.SlotKey, out var gear) == true)
-                        gear.Modifiers.Add(new(rule.Id, source.AffixText, rule.IsGreater, rule.IsTempered));
+                        gear.Modifiers.Add(new(rule.Id, source.AffixText, rule.IsGreater, rule.IsTempered) { Value = source.Value });
                 }
 
                 // Sort affixes
@@ -833,6 +836,9 @@ namespace D4Companion.Services
                 if (string.IsNullOrEmpty(key)) continue;
                 equipment[SlotKey(entry.Slot)] = new ImportedGear
                 {
+                    SourceItemId = entry.ItemId,
+                    SourceAspectId = entry.AspectId,
+                    SourceSlot = entry.Slot,
                     OriginalName = string.IsNullOrWhiteSpace(entry.ItemName) ? key : entry.ItemName,
                     Unique = unique,
                     Id = unique ? ConvertItemUnique(key).Id : ConvertItemAspect(key).Id
@@ -936,6 +942,8 @@ namespace D4Companion.Services
                         }
 
                         InfinityBuildsAffix infinityBuildsAffix = new InfinityBuildsAffix();
+                        if (affix.Value.ValueKind == JsonValueKind.Number)
+                            infinityBuildsAffix.Value = affix.Value.GetRawText();
                         infinityBuildsAffix.IsGreater = affix.Greater;
                         infinityBuildsAffix.IsImplicit = false; // Not available
                         infinityBuildsAffix.IsTempered = affix.Tempered;

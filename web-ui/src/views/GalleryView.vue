@@ -107,7 +107,7 @@ const sampleAffixes = [
   { label: '敏捷', value: '+148', greater: true, masterworkTier: 3 as const, matched: true },
   { label: '攻击速度', value: '+13.5%', masterworkTier: 2 as const, matched: true },
   { label: '暴击伤害', value: '+112%', tempered: true, masterworkTier: 1 as const, matched: true },
-  { label: '飞羽齐射重放几率', value: '+34%', tempered: true, missing: true },
+  { label: '飞羽齐射重放几率', value: '+34%', tempered: true, greater: true, missing: true },
 ];
 
 const filteredPreview = computed(() => {
