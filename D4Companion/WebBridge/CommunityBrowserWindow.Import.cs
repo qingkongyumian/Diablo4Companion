@@ -41,7 +41,7 @@ public partial class CommunityBrowserWindow
             if (doc.RootElement.ValueKind == JsonValueKind.Object &&
                 doc.RootElement.TryGetProperty("data", out var data) && data.ValueKind == JsonValueKind.Object &&
                 data.TryGetProperty("_id", out var id) && id.GetString() == target.DisplayId &&
-                data.TryGetProperty("variants", out var variants) && variants.ValueKind == JsonValueKind.Array)
+                data.TryGetProperty("variants", out var variants) && variants.ValueKind == JsonValueKind.Array && variants.GetArrayLength() > 0)
             {
                 if (navigationId != _navigationId || !IsCurrentPage(target)) return;
                 _planner = (target.DisplayId, json);
@@ -49,6 +49,52 @@ public partial class CommunityBrowserWindow
             }
         }
         catch (Exception ex) { _logger.LogDebug(ex, "Ignored non-planner response"); }
+    }
+
+    private Task<CommunityBuildReader.Revision?>? _initialRevision;
+
+    // Start the public planner request in the actual planner document, without
+    // account credentials. CapturePlannerResponse validates both early and native
+    // responses. If the endpoint changes, the site's normal load still runs.
+    internal static string PlannerQuery(string id) => $$"""
+        (() => {
+          const bd = {{JsonSerializer.Serialize(id)}};
+          const url = new URL(location.href);
+          if (url.origin !== "https://www.d2core.com" || url.pathname !== "/d4/planner" ||
+              url.searchParams.get("bd") !== bd) return;
+          const env = "diablocore-4gkv4qjs9c6a0b40";
+          void fetch("https://tcb-api.tencentcloudapi.com/web?env=" + env, {
+            method: "POST", credentials: "omit", redirect: "error",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              action: "functions.invokeFunction", dataVersion: "2020-01-10", env,
+              function_name: "function-planner-queryplandetail",
+              request_data: JSON.stringify({bd, enableVariant: true, viewMode: "auto", includeViewerFollow: true})
+            })
+          }).catch(() => {});
+        })()
+        """;
+
+    // An already open page can contain unsaved edits. Only reuse snapshots for
+    // background downloads, and never let a late response replace a new page.
+    private async Task<bool> TrySnapshotAsync(DetectedCommunityBuild target, Stopwatch watch)
+    {
+        if (target.Source != CommunityBuildSource.D4Builds) return false;
+        var navigation = _navigationId;
+        var id = target.DisplayId;
+        _initialRevision = CommunityBuildReader.RevisionAsync(id, _logger);
+        // On a first download, check the version in parallel with navigation.
+        if (!File.Exists(CommunityBuildReader.CachePath(id))) return false;
+        var revision = await _initialRevision;
+        var build = await CommunityBuildReader.ReadAsync(id, revision,
+            _settingsManager.Settings.IsImportParagonD4BuildsEnabled, _logger);
+        if (IsVisible || navigation != _navigationId || _allowClose)
+            throw new InvalidDataException("配装页已关闭或切换，请重新导入。");
+        if (build == null) return false;
+        build.Date = DateTime.Today.ToString("yyyy-MM-dd");
+        _logger.LogInformation("D4Builds snapshot verified at {Elapsed}ms", watch.ElapsedMilliseconds);
+        await Task.Run(() => _buildsManagerD4Builds.ImportPageBuild(build));
+        return true;
     }
 
     public async Task ImportAsync(DetectedCommunityBuild target)
@@ -66,7 +112,7 @@ public partial class CommunityBrowserWindow
             StatusText.Text = $"正在读取 {label} 配装…";
             if (target.Source == CommunityBuildSource.Maxroll)
                 await _buildsManagerMaxroll.ImportPlannerAsync(target.ImportTarget);
-            else
+            else if (wasVisible || !await TrySnapshotAsync(target, watch))
             {
                 if (!IsCurrentPage(target) || _navigationFailed)
                 {
@@ -98,6 +144,7 @@ public partial class CommunityBrowserWindow
         }
         finally
         {
+            _initialRevision = null;
             _plannerReady = null;
             _importing = false;
             ImportBtn.IsEnabled = _detected != null;
@@ -114,6 +161,13 @@ public partial class CommunityBrowserWindow
             if (IsCurrentPage(target))
             {
                 if (!matched) _logger.LogInformation("{Site} URL matched at {Elapsed}ms", target.Source, watch.ElapsedMilliseconds);
+                if (!matched && target.Source == CommunityBuildSource.D2Core && _planner == null)
+                {
+                    var navigationId = _navigationId;
+                    await BrowserView.ExecuteScriptAsync(PlannerQuery(target.DisplayId));
+                    if (navigationId != _navigationId || !IsCurrentPage(target))
+                        throw new InvalidDataException("配装页已关闭或切换，请重新导入。");
+                }
                 matched = true;
                 if (target.Source == CommunityBuildSource.D2Core)
                 {

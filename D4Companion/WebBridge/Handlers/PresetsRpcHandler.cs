@@ -32,9 +32,12 @@ namespace D4Companion.WebBridge.Handlers
             ArgumentNullException.ThrowIfNull(dispatcher);
             dispatcher.RegisterSync("presets.list", _ => ListPresets());
             dispatcher.RegisterSync("presets.activate", ActivatePreset);
+            dispatcher.RegisterSync("presets.setFilterPaused", SetFilterPaused);
+            dispatcher.RegisterSync("presets.updateStageProgress", UpdateStageProgress);
             dispatcher.RegisterSync("presets.create", CreatePreset);
             dispatcher.RegisterSync("presets.rename", RenamePreset);
             dispatcher.RegisterSync("presets.delete", DeletePreset);
+            dispatcher.RegisterSync("presets.deleteGroup", DeleteGroup);
             dispatcher.RegisterSync("presets.exportCode", ExportShareCode);
             dispatcher.RegisterSync("presets.importCode", ImportShareCode);
         }
@@ -55,6 +58,9 @@ namespace D4Companion.WebBridge.Handlers
                     sourceSite = p.SourceSite ?? string.Empty,
                     sourceBuildId = p.SourceBuildId ?? string.Empty,
                     sourceVariantName = p.SourceVariantName ?? string.Empty,
+                    sourceStageId = p.SourceStageId,
+                    isLastUsedStage = p.SourceStageId != null &&
+                        _settingsManager.Settings.LastStageByBuild.GetValueOrDefault($"{p.SourceSite}:{p.SourceBuildId}") == p.SourceStageId,
                     lastSyncedAt = p.LastSyncedAt?.ToString("O") ?? string.Empty,
                     isActive = string.Equals(p.Name, activeName, StringComparison.OrdinalIgnoreCase),
                     affixCount = p.ItemAffixes?.Count ?? 0,
@@ -69,6 +75,7 @@ namespace D4Companion.WebBridge.Handlers
             return new
             {
                 activePresetName = activeName,
+                filterPaused = _settingsManager.Settings.IsPickupFilterPaused,
                 presets
             };
         }
@@ -82,8 +89,57 @@ namespace D4Companion.WebBridge.Handlers
             var preset = FindPreset(name.Trim())
                 ?? throw new WebRpcException(WebRpcErrorCodes.InvalidParams, $"Preset \"{name}\" was not found.");
 
+            if (ReadBool(parameters, "resumeFilter") == true)
+                _settingsManager.Settings.IsPickupFilterPaused = false;
+            if (preset.SourceStageId != null)
+                _settingsManager.Settings.LastStageByBuild[$"{preset.SourceSite}:{preset.SourceBuildId}"] = preset.SourceStageId;
             ActivateAndSync(preset.Name);
             return new { activePresetName = preset.Name };
+        }
+
+        private object SetFilterPaused(JsonElement? parameters)
+        {
+            bool paused = ReadBool(parameters, "paused") ??
+                throw new WebRpcException(WebRpcErrorCodes.InvalidParams, "缺少过滤状态。");
+            if (!paused && FindPreset(_settingsManager.Settings.SelectedAffixPreset) == null)
+                throw new WebRpcException(WebRpcErrorCodes.InvalidParams, "请先启动一个构筑阶段。");
+            _settingsManager.Settings.IsPickupFilterPaused = paused;
+            _settingsManager.SaveSettings();
+            return ListPresets();
+        }
+
+        private object UpdateStageProgress(JsonElement? parameters)
+        {
+            var preset = FindPreset(ReadString(parameters, "name") ?? string.Empty)
+                ?? throw new WebRpcException(WebRpcErrorCodes.InvalidParams, "构筑阶段已移除。");
+            string? slotKey = ReadString(parameters, "slotKey");
+            bool? completed = ReadBool(parameters, "completed");
+            bool? favorite = ReadBool(parameters, "favorite");
+            if (slotKey != null && (slotKey.Length is < 1 or > 40 || !completed.HasValue))
+                throw new WebRpcException(WebRpcErrorCodes.InvalidParams, "装备部位无效。");
+
+            var previous = preset.CompletedEquipmentSlots;
+            bool previousFavorite = preset.IsFavoriteStage;
+            if (slotKey != null)
+            {
+                var slots = new HashSet<string>(previous ?? [], StringComparer.Ordinal);
+                if (completed == true) slots.Add(slotKey);
+                else slots.Remove(slotKey);
+                preset.CompletedEquipmentSlots = slots.OrderBy(slot => slot).ToList();
+            }
+            if (favorite.HasValue) preset.IsFavoriteStage = favorite.Value;
+
+            try
+            {
+                _affixManager.SaveAffixPresets();
+            }
+            catch
+            {
+                preset.CompletedEquipmentSlots = previous;
+                preset.IsFavoriteStage = previousFavorite;
+                throw;
+            }
+            return new { completedSlots = preset.CompletedEquipmentSlots ?? [], favorite = preset.IsFavoriteStage };
         }
 
         private object CreatePreset(JsonElement? parameters)
@@ -181,12 +237,18 @@ namespace D4Companion.WebBridge.Handlers
                 _settingsManager.Settings.SelectedAffixPreset,
                 StringComparison.OrdinalIgnoreCase);
 
+            bool pauseOnDelete = ReadBool(parameters, "pauseOnDelete") == true;
+            if (wasActive && pauseOnDelete)
+            {
+                _settingsManager.Settings.IsPickupFilterPaused = true;
+                _settingsManager.SaveSettings();
+            }
             _affixManager.RemoveAffixPreset(target);
 
             string nextActive = _settingsManager.Settings.SelectedAffixPreset ?? string.Empty;
             if (wasActive)
             {
-                nextActive = _affixManager.AffixPresets.FirstOrDefault()?.Name ?? string.Empty;
+                nextActive = pauseOnDelete ? string.Empty : _affixManager.AffixPresets.FirstOrDefault()?.Name ?? string.Empty;
                 ActivateAndSync(nextActive);
             }
 
@@ -196,6 +258,30 @@ namespace D4Companion.WebBridge.Handlers
                 activePresetName = nextActive,
                 list = ListPresets()
             };
+        }
+
+        private object DeleteGroup(JsonElement? parameters)
+        {
+            if (parameters is not { ValueKind: JsonValueKind.Object } args ||
+                !args.TryGetProperty("names", out var names) || names.ValueKind != JsonValueKind.Array ||
+                names.EnumerateArray().Any(name => name.ValueKind != JsonValueKind.String))
+                throw new WebRpcException(WebRpcErrorCodes.InvalidParams, "请选择要删除的构筑阶段。");
+            var targets = names.EnumerateArray().Select(name => FindPreset(name.GetString() ?? "")).Distinct().ToArray();
+            if (targets.Length == 0 || targets.Any(target => target == null))
+                throw new WebRpcException(WebRpcErrorCodes.InvalidParams, "方案库已变更，请重新选择。");
+
+            string activeName = _settingsManager.Settings.SelectedAffixPreset;
+            if (targets.Any(p => string.Equals(p!.Name, activeName, StringComparison.OrdinalIgnoreCase)))
+            {
+                _settingsManager.Settings.IsPickupFilterPaused = true;
+                activeName = string.Empty;
+                ActivateAndSync(activeName);
+            }
+
+            foreach (var target in targets)
+                _affixManager.RemoveAffixPreset(target!);
+
+            return new { deleted = true, activePresetName = activeName, list = ListPresets() };
         }
 
         private object ExportShareCode(JsonElement? parameters)

@@ -12,6 +12,47 @@ namespace D4Companion.Tests;
 [TestFixture]
 public class WebBridgeTests
 {
+    [Test]
+    public void D2CoreStagesWithSameNameSurviveRenameAndReorder()
+    {
+        var first = new D2CoreBuildDataVariantJson { Name = "终局", Gear = new() { ["helm"] = new() { Key = "first" } } };
+        var second = new D2CoreBuildDataVariantJson { Name = "终局", Gear = new() { ["helm"] = new() { Key = "second" } } };
+        var build = new D2CoreBuild { Data = new() { Variants = [first, second] } };
+
+        var initial = BuildsHubRpcHandler.D2CoreStageIds(build);
+        Assert.That(initial[first], Is.Not.EqualTo(initial[second]));
+        first.Name = "终局 · 已改名";
+        build.Data.Variants.Reverse();
+        Assert.That(BuildsHubRpcHandler.D2CoreStageIds(build), Is.EquivalentTo(initial));
+    }
+
+    [Test]
+    public void LegacyInfinityBuildPrefersSourceSlugClassToSharedAffixes()
+    {
+        var preset = new AffixPreset
+        {
+            SourceSite = "InfinityBuilds",
+            SourceBuildId = "https://infinitybuilds.gg/en/builds/example-spiritborn-vAB2c3aMt2",
+            Name = "Rogue keyword in a renamed Spiritborn plan"
+        };
+        Assert.That(PaperdollArtCache.DetectClass(preset).D2CoreKey, Is.EqualTo("Spiritborn"));
+    }
+
+    [TestCase("Item_Gem_Topaz_09", "weapon", "无瑕的赫拉迪姆黄宝石", "x32% 闪电伤害增倍")]
+    [TestCase("Item_Gem_Topaz_09", "offhand", "无瑕的赫拉迪姆黄宝石", "x32% 闪电伤害增倍")]
+    [TestCase("Item_Gem_Topaz_09", "helm", "无瑕的赫拉迪姆黄宝石", "+150 点智力")]
+    [TestCase("Item_Gem_Topaz_09", "amulet", "无瑕的赫拉迪姆黄宝石", "+4,375 点闪电抗性")]
+    [TestCase("Item_Gem_Ruby_09", "weapon", "无瑕的赫拉迪姆红宝石", "x32% 火焰与神圣伤害增倍")]
+    [TestCase("Item_Gem_Ruby_09", "ring2", "无瑕的赫拉迪姆红宝石", "+4,375 点火焰抗性")]
+    [TestCase("Item_Gem_Diamond_09", "helm", "无瑕的赫拉迪姆钻石", "+50 点全属性")]
+    [TestCase("Item_Gem_Diamond_09", "ring1", "无瑕的赫拉迪姆钻石", "+625 点全元素抗性")]
+    [TestCase("Item_Gem_Topaz_04", "weapon", "黄宝石", "x18% 闪电伤害增倍")]
+    [TestCase("Item_Gem_Topaz_07", "offhand", "巨型黄宝石", "x24% 闪电伤害增倍")]
+    [TestCase("Item_Gem_Topaz_08", "helm", "赫拉迪姆黄宝石", "+120 点智力")]
+    [TestCase("Item_Gem_Topaz_10", "weapon", "Item_Gem_Topaz_10", "当前目录未提供此镶嵌效果")]
+    public void GemUsesItsExactGradeAndSocketCategory(string key, string slot, string name, string effect) =>
+        Assert.That(BuildsRpcHandler.DescribeGemSocket(key, slot), Is.EqualTo((name, effect)));
+
     [TestCase("Starting Board ", "Sorcerer", false, "开始")]
     [TestCase("Static Surge ", "Sorcerer", false, "静电奔涌")]
     [TestCase("warlock-greater-hex", "Warlock", false, "强力妖术")]
@@ -345,6 +386,9 @@ public class WebBridgeTests
         {
             CreatePresetCalled = true;
         }
+
+        public AffixPreset BuildVariantPreset(D2CoreBuild build, D2CoreBuildDataVariantJson variant, string name)
+            => new() { Name = name, SourceSite = "D2Core", SourceBuildId = build.Id, SourceVariantName = variant.Name };
 
         public bool ImportPlannerResponse(string id, string json) => throw new NotSupportedException();
         public void DownloadD2CoreBuild(string buildIdD2Core) { }

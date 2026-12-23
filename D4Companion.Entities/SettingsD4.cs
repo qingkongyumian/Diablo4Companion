@@ -1,4 +1,6 @@
 ﻿
+using System;
+using System.Collections.Generic;
 using System.Windows.Input;
 using System.Windows.Media;
 
@@ -87,6 +89,9 @@ namespace D4Companion.Entities
         public int ScreenCaptureDelay { get; set; } = 50;        
         public string SelectedAffixLanguage { get; set; } = "enUS";        
         public string SelectedAppLanguage { get; set; } = "en-US";
+        public bool IsPickupFilterPaused { get; set; }
+        public Dictionary<string, string> LastStageByBuild { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+
         public string SelectedAffixPreset { get; set; } = string.Empty;
         public string SelectedBuildImportWebsite { get; set; } = "Maxroll.gg";
         public string SelectedSystemPreset { get; set; } = "1440p_SMF";

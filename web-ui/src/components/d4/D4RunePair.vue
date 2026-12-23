@@ -1,5 +1,8 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { ref, watch } from 'vue';
+import { ArrowRight, ChevronRight } from 'lucide-vue-next';
+import D4Inspect from './D4Inspect.vue';
+import { AppButton } from '@/components/ui';
 import { getStaticIconUrl } from '@/lib/staticAssets';
 
 interface Props {
@@ -11,58 +14,39 @@ interface Props {
   invocationIconUrl?: string;
 }
 
-defineProps<Props>();
+const props = defineProps<Props>();
 
 const ritualFailed = ref(false);
 const invocationFailed = ref(false);
+watch(() => props.ritualIconUrl, () => { ritualFailed.value = false; });
+watch(() => props.invocationIconUrl, () => { invocationFailed.value = false; });
 </script>
 
 <template>
-  <div class="flex items-center gap-2 rounded-md border border-edge-subtle bg-surface-2 px-3 py-2.5">
-    <div class="flex min-w-0 flex-1 items-center gap-2.5 rounded-sm border border-edge-gold bg-surface-1 px-2.5 py-1.5">
-      <div class="d4-socket-ring flex h-9 w-9 shrink-0 items-center justify-center p-1">
+  <D4Inspect :name="`${ritualName} · ${invocationName}`" subtitle="符文之语" :icon-url="ritualIconUrl" side="top">
+    <template #default="{ pin }">
+      <AppButton variant="ghost" class="h-10 w-full min-w-0 justify-start gap-2 px-2 text-left" @click="pin">
         <img
-          v-if="!ritualFailed"
-          :src="ritualIconUrl || getStaticIconUrl('rune_condition.png')"
-          :alt="ritualName"
-          class="h-full w-full object-contain"
+          :src="!ritualFailed && ritualIconUrl ? ritualIconUrl : getStaticIconUrl('rune_condition.png')"
+          alt="" class="h-7 w-7 shrink-0 object-contain"
           @error="ritualFailed = true"
         />
-      </div>
-      <div class="min-w-0 flex-1">
-        <div class="flex items-center justify-between gap-2">
-          <span class="truncate text-[13px] leading-[20px] font-semibold text-ink-gold">{{ ritualName }}</span>
-          <span class="shrink-0 text-[11px] leading-[15px] font-semibold text-ink-bronze">仪式</span>
-        </div>
-        <p class="truncate text-[12px] leading-[18px] text-ink-secondary" :title="ritualTrigger">{{ ritualTrigger }}</p>
-      </div>
-    </div>
-
-    <div class="flex shrink-0 items-center gap-0.5">
-      <span class="h-[2px] w-2.5 bg-edge-gold-bright" />
-      <span class="d4-rune-chain h-6 w-4 shrink-0" />
-      <span class="h-[2px] w-2.5 bg-rarity-mythic" />
-    </div>
-
-    <div class="flex min-w-0 flex-1 items-center gap-2.5 rounded-sm border border-rarity-mythic/70 bg-surface-1 px-2.5 py-1.5">
-      <div class="d4-socket-ring flex h-9 w-9 shrink-0 items-center justify-center p-1">
+        <ArrowRight class="h-3.5 w-3.5 shrink-0 text-ink-secondary" />
         <img
-          v-if="!invocationFailed"
-          :src="invocationIconUrl || getStaticIconUrl('rune_effect.png')"
-          :alt="invocationName"
-          class="h-full w-full object-contain"
+          :src="!invocationFailed && invocationIconUrl ? invocationIconUrl : getStaticIconUrl('rune_effect.png')"
+          alt="" class="h-7 w-7 shrink-0 object-contain"
           @error="invocationFailed = true"
         />
-      </div>
-      <div class="min-w-0 flex-1">
-        <div class="flex items-center justify-between gap-2">
-          <span class="truncate text-[13px] leading-[20px] font-semibold text-rarity-mythic">
-            {{ invocationName }}
-          </span>
-          <span class="shrink-0 text-[11px] leading-[15px] font-semibold text-rarity-mythic">祈愿</span>
-        </div>
-        <p class="truncate text-[12px] leading-[18px] text-ink-secondary" :title="invocationEffect">{{ invocationEffect }}</p>
-      </div>
-    </div>
-  </div>
+        <span class="min-w-0 flex-1 truncate text-ink-primary">{{ ritualName }} · {{ invocationName }}</span>
+        <span class="hidden shrink-0 text-[12px] text-ink-secondary xl:inline">符文之语</span>
+        <ChevronRight class="h-3.5 w-3.5 shrink-0 text-ink-secondary" />
+      </AppButton>
+    </template>
+    <template #details>
+      <h4 class="font-semibold text-ink-gold">仪式 · {{ ritualName }}</h4>
+      <p class="whitespace-pre-line">{{ ritualTrigger || '来源未提供仪式条件。' }}</p>
+      <h4 class="font-semibold text-rarity-mythic">祈愿 · {{ invocationName }}</h4>
+      <p class="whitespace-pre-line">{{ invocationEffect || '来源未提供祈愿效果。' }}</p>
+    </template>
+  </D4Inspect>
 </template>

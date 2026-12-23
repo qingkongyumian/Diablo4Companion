@@ -44,6 +44,8 @@ export const useStudioStore = defineStore('studio', () => {
   let unbindBuildsLoaded: (() => void) | null = null;
   let unbindAdvisorScan: (() => void) | null = null;
   let realtimeReady = false;
+  let contextRequest = 0;
+  let diagnosticsRequest = 0;
 
   const isCapturing = computed(() => diagnostics.value?.isCapturing ?? false);
   const activePresetSummary = computed(
@@ -102,10 +104,12 @@ export const useStudioStore = defineStore('studio', () => {
   }
 
   async function loadContext(presetName?: string, variantName?: string) {
+    const request = ++contextRequest;
     loading.value = true;
     error.value = null;
     try {
       const ctx = await buildsApi.getStudioContext({ presetName, variantName });
+      if (request !== contextRequest) return;
       context.value = ctx;
       if (!focusedParagonBoardKey.value || !ctx.paragon.boards.some((b) => b.boardKey === focusedParagonBoardKey.value)) {
         focusedParagonBoardKey.value = ctx.paragon.boards[0]?.boardKey ?? '';
@@ -115,18 +119,21 @@ export const useStudioStore = defineStore('studio', () => {
       }
       loadCheckedParagonFromStorage();
     } catch (err) {
-      error.value = err instanceof Error ? err.message : String(err);
+      if (request === contextRequest) error.value = err instanceof Error ? err.message : String(err);
     } finally {
-      loading.value = false;
+      if (request === contextRequest) loading.value = false;
     }
   }
 
   async function loadDiagnostics() {
+    const request = ++diagnosticsRequest;
+    const target = context.value;
     try {
-      const targetPreset = context.value?.presetName || activePresetName.value || undefined;
-      diagnostics.value = await snapshotApi.getDiagnostics(targetPreset);
+      const targetPreset = target?.presetName || activePresetName.value || undefined;
+      const result = await snapshotApi.getDiagnostics(targetPreset);
+      if (request === diagnosticsRequest && context.value === target) diagnostics.value = result;
     } catch (err) {
-      error.value = err instanceof Error ? err.message : String(err);
+      if (request === diagnosticsRequest) error.value = err instanceof Error ? err.message : String(err);
     }
   }
 
@@ -186,16 +193,23 @@ export const useStudioStore = defineStore('studio', () => {
     }
   }
 
-  async function switchVariant(variantName: string, syncFilter = true) {
+  async function switchVariant(variantName: string, syncFilter = true, stageId?: string) {
+    if (switchingVariant.value) return;
     switchingVariant.value = true;
+    ++contextRequest;
+    ++diagnosticsRequest;
     try {
       const ctx = await buildsApi.switchVariant({
         buildId: context.value?.buildId,
         presetName: context.value?.presetName,
         variantName,
+        stageId,
         syncFilter,
       });
+      ++contextRequest;
+      loading.value = false;
       context.value = ctx;
+      diagnostics.value = null;
       if (!ctx.slots.some((slot) => slot.slotKey === selectedSlotKey.value)) {
         selectedSlotKey.value = ctx.slots[0]?.slotKey ?? null;
         drawerOpen.value = false;
@@ -209,6 +223,11 @@ export const useStudioStore = defineStore('studio', () => {
     }
   }
 
+  async function setFilterPaused(paused: boolean) {
+    const result = await presetsApi.setFilterPaused(paused);
+    if (context.value) context.value = { ...context.value, filterPaused: Boolean(result.filterPaused) };
+  }
+
   async function toggleCapture() {
     const res = await snapshotApi.toggleCapture();
     if (diagnostics.value) {
@@ -219,13 +238,13 @@ export const useStudioStore = defineStore('studio', () => {
   async function createProfile(name: string) {
     diagnostics.value = await snapshotApi.createProfile(name, context.value?.presetName);
     await loadAdvisorState();
-    await loadContext(context.value?.presetName, context.value?.variantName);
+    await loadContext(context.value?.presetName);
   }
 
   async function switchProfile(name: string) {
     diagnostics.value = await snapshotApi.switchProfile(name, context.value?.presetName);
     await loadAdvisorState();
-    await loadContext(context.value?.presetName, context.value?.variantName);
+    await loadContext(context.value?.presetName);
   }
 
   async function deleteProfile(name: string) {
@@ -233,12 +252,12 @@ export const useStudioStore = defineStore('studio', () => {
     if (res.deleted) reviews.value.delete(name);
     diagnostics.value = res.diagnostics;
     await loadAdvisorState();
-    await loadContext(context.value?.presetName, context.value?.variantName);
+    await loadContext(context.value?.presetName);
   }
 
   async function toggleSlotLock(slotKey: string) {
     diagnostics.value = await snapshotApi.toggleLock(slotKey, context.value?.presetName);
-    await loadContext(context.value?.presetName, context.value?.variantName);
+    await loadContext(context.value?.presetName);
   }
 
   async function updateAffixValue(slotKey: string, affixIndex: number, newValue: number) {
@@ -248,22 +267,22 @@ export const useStudioStore = defineStore('studio', () => {
       newValue,
       context.value?.presetName,
     );
-    await loadContext(context.value?.presetName, context.value?.variantName);
+    await loadContext(context.value?.presetName);
   }
 
   async function swapRings() {
     diagnostics.value = await snapshotApi.swapRings(context.value?.presetName);
-    await loadContext(context.value?.presetName, context.value?.variantName);
+    await loadContext(context.value?.presetName);
   }
 
   async function removeSlot(slotKey: string) {
     diagnostics.value = await snapshotApi.removeSlot(slotKey, context.value?.presetName);
-    await loadContext(context.value?.presetName, context.value?.variantName);
+    await loadContext(context.value?.presetName);
   }
 
   async function clearSnapshot() {
     diagnostics.value = await snapshotApi.clear(context.value?.presetName);
-    await loadContext(context.value?.presetName, context.value?.variantName);
+    await loadContext(context.value?.presetName);
   }
 
   async function saveWarPlanProgress(treeKey: string, history: number[]) {
@@ -293,8 +312,7 @@ export const useStudioStore = defineStore('studio', () => {
     if (realtimeReady) return;
     realtimeReady = true;
     unbindSlot = snapshotApi.onSlotUpdated(() => {
-      void loadDiagnostics();
-      void loadContext(context.value?.presetName, context.value?.variantName);
+      if (!switchingVariant.value) void loadContext(context.value?.presetName).then(loadDiagnostics);
     });
     unbindCapture = snapshotApi.onCaptureStateChanged((ev) => {
       if (diagnostics.value) {
@@ -302,7 +320,7 @@ export const useStudioStore = defineStore('studio', () => {
       }
     });
     unbindBuildsLoaded = buildsApi.onBuildsLoaded(() => {
-      void loadContext(context.value?.presetName, context.value?.variantName);
+      void loadContext(context.value?.presetName);
     });
     unbindAdvisorScan = advisorApi.onScanUpdated((state) => {
       if (!state.profile || state.profile === diagnostics.value?.activeProfile) advisorState.value = state;
@@ -353,6 +371,7 @@ export const useStudioStore = defineStore('studio', () => {
     confirmPageDraft,
     activatePreset,
     switchVariant,
+    setFilterPaused,
     toggleCapture,
     createProfile,
     switchProfile,

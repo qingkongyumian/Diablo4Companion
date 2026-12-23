@@ -323,20 +323,25 @@ namespace D4Companion.Services
             var d2CoreBuildDataVariantJson = d2CoreBuild.Data.Variants.FirstOrDefault(v => v.Name.Equals(buildNameOriginal));
             if (d2CoreBuildDataVariantJson == null) return;
 
-            // Note: Only allow one D2Core build. Update if already exists while preserving checklist progress.
             var previous = _affixManager.AffixPresets.FirstOrDefault(p => p.Name.Equals(buildName));
+            var preset = BuildVariantPreset(d2CoreBuild, d2CoreBuildDataVariantJson, buildName);
+            preset.PreserveProgressFrom(previous);
+            _affixManager.AffixPresets.RemoveAll(p => p.Name.Equals(buildName));
+            _affixManager.AddAffixPreset(preset);
+        }
 
+        public AffixPreset BuildVariantPreset(D2CoreBuild d2CoreBuild, D2CoreBuildDataVariantJson d2CoreBuildDataVariantJson, string buildName)
+        {
             var affixPreset = new AffixPreset
             {
                 Name = buildName,
                 SourceSite = "D2Core",
                 SourceBuildId = d2CoreBuild.Id,
-                SourceVariantName = buildNameOriginal,
+                SourceVariantName = d2CoreBuildDataVariantJson.Name,
                 TargetSections = BuildSections.FromVariant(d2CoreBuildDataVariantJson),
                 BuildNotes = ReadBuildNotes(d2CoreBuild.Data, d2CoreBuildDataVariantJson),
                 LastSyncedAt = DateTimeOffset.UtcNow
             };
-            affixPreset.PreserveProgressFrom(previous);
 
             // Loop through all items
             List<string> aspects = [];
@@ -496,7 +501,7 @@ namespace D4Companion.Services
             if (_settingsManager.Settings.IsImportParagonD2CoreEnabled)
             {
                 var paragonBoards = new List<ParagonBoard>();
-                foreach (var paragonBoardData in d2CoreBuildDataVariantJson.Paragon)
+                foreach (var paragonBoardData in d2CoreBuildDataVariantJson.Paragon.Where(board => !board.Value.Deleted))
                 {
                     var paragonBoard = new ParagonBoard();
                     string name = paragonBoardData.Key;
@@ -517,8 +522,8 @@ namespace D4Companion.Services
                     int rotation = paragonBoardData.Value.Rotate;
                     foreach (var locationString in paragonBoardData.Value.Data)
                     {
-                        var parts = locationString.Split('_');
-                        if (parts.Length != 2 || !int.TryParse(parts[1], out int x) || !int.TryParse(parts[0], out int y) ||
+                        var parts = locationString.Split('_', 3);
+                        if (parts.Length < 2 || !int.TryParse(parts[1], out int x) || !int.TryParse(parts[0], out int y) ||
                             x is < 0 or >= 21 || y is < 0 or >= 21)
                             continue;
                         int location = x + y * 21;
@@ -568,25 +573,31 @@ namespace D4Companion.Services
 
                 affixPreset.ParagonBoardsList.Add(paragonBoards);
             }
-            _affixManager.AffixPresets.RemoveAll(p => p.Name.Equals(buildName));
-            _affixManager.AddAffixPreset(affixPreset);
+            return affixPreset;
         }
 
         public bool ImportPlannerResponse(string id, string json)
         {
             var timer = System.Diagnostics.Stopwatch.StartNew();
-            if (!TryReadPlannerResponse(json, id, out var payload)) return false;
-            var options = new JsonSerializerOptions { Converters = { new StringConverter() } };
-            var data = JsonSerializer.Deserialize<D2CoreBuildDataRootJson>(payload, options)?.Data;
-            if (data?.Variants?.Any(v => !string.IsNullOrWhiteSpace(v.Name) || !string.IsNullOrWhiteSpace(data.Title)) != true)
-                return false;
+            string payload;
+            try
+            {
+                if (!TryReadPlannerResponse(json, id, out payload)) return false;
+                var options = new JsonSerializerOptions { Converters = { new StringConverter() } };
+                var data = JsonSerializer.Deserialize<D2CoreBuildDataRootJson>(payload, options)?.Data;
+                if (data?.Variants?.Any(v => v != null && (!string.IsNullOrWhiteSpace(v.Name) || !string.IsNullOrWhiteSpace(data.Title))) != true)
+                    return false;
+            }
+            catch (JsonException) { return false; }
             var parsed = timer.ElapsedMilliseconds;
             CommunityBuildFile.Save("D2Core", id, payload);
             var saved = timer.ElapsedMilliseconds;
             LoadAvailableD2CoreBuilds();
             _logger.LogInformation("D2Core parse={Parse}ms save={Save}ms reload={Reload}ms",
                 parsed, saved - parsed, timer.ElapsedMilliseconds - saved);
-            return D2CoreBuilds.Any(b => b.Id == id && b.Data.Variants.Count > 0);
+            if (!D2CoreBuilds.Any(b => b.Id == id && b.Data.Variants.Count > 0))
+                throw new InvalidDataException("暗黑核配装未能载入本地库。");
+            return true;
         }
 
         public void DownloadD2CoreBuild(string buildId)

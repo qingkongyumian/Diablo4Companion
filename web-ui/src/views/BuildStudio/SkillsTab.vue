@@ -40,7 +40,7 @@ defineExpose({ focusSearch: () => search.value?.focus() });
           <AppBadge tone="gold" size="sm">{{ skills.activeBar.length }} / 6 槽</AppBadge>
         </div>
         <span class="text-[12px] leading-[18px] text-ink-muted tabular-nums">
-          总投入技能点 {{ skills.totalPoints }} · 悬停图标查看满级效果与核心分支
+          总投入技能点 {{ skills.totalPoints }} · 悬停图标查看当前等级效果与已投入分支
         </span>
       </header>
 
@@ -96,6 +96,12 @@ defineExpose({ focusSearch: () => search.value?.focus() });
       </AppButton>
       <span class="text-[12px] text-ink-muted">{{ groups.reduce((n, g) => n + g.skills.length, 0) }} 项</span>
     </div>
+    <details v-if="Object.keys(skills.unknownAllocations ?? {}).length" class="rounded-sm border border-edge-subtle p-3 text-ink-secondary">
+      <summary class="cursor-pointer">部分技能加点暂未匹配到目录</summary>
+      <ul class="mt-2">
+        <li v-for="(points, id) in skills.unknownAllocations" :key="id">{{ id }} · {{ points }} 点</li>
+      </ul>
+    </details>
     <AppEmptyState v-if="!groups.length" title="没有匹配的技能" description="清空关键词或切换到全部技能。" :icon="Sparkles" />
     <!-- 分组技能与被动加点矩阵 -->
     <div v-if="skills.groups.length > 0" class="space-y-4">

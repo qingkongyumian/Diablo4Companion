@@ -45,7 +45,9 @@ describe('Phase 2: BuildsHub & AffixWorkbench', () => {
     expect(wrapper.text()).toContain('BD 大厅');
     expect(wrapper.text()).toContain('我的方案库');
 
-    expect(hub.section).toBe('import');
+    expect(hub.section).toBe('presets');
+    hub.section = 'import';
+    await flushPromises();
     expect(wrapper.text()).toContain('社区网站');
     expect(wrapper.text()).not.toContain('精选');
     hub.section = 'presets';
@@ -61,6 +63,7 @@ describe('Phase 2: BuildsHub & AffixWorkbench', () => {
     });
     await flushPromises();
     expect(wrapper.text()).toContain('Dread Claws - AUTO BOMBER');
+    await wrapper.findAll('button').find(button => button.text().includes('Dread Claws - AUTO BOMBER'))!.trigger('click');
     expect(wrapper.text()).toContain('Speed Mogger HC');
 
     // Import D4C1 share code directly via store action & verify preset appears

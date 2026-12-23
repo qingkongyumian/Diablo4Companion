@@ -1,8 +1,7 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import {
-  CheckCircle2,
   Download,
   ExternalLink,
   Filter,
@@ -20,6 +19,8 @@ import {
   AppBadge,
   AppButton,
   AppCard,
+  AppDrawer,
+  AppSelect,
   AppEmptyState,
   AppInput,
   AppModal,
@@ -27,7 +28,9 @@ import {
   AppSkeleton,
 } from '@/components/ui';
 import { useToast } from '@/composables/useToast';
-import { getClassIconUrl, getWebsiteIconUrl } from '@/lib/staticAssets';
+import type { CommunityStageDto, LocalCommunityBuildDto, PresetSummary } from '@/api/types';
+import { cn } from '@/lib/cn';
+import { getWebsiteIconUrl } from '@/lib/staticAssets';
 import { useHubStore, type HubSection } from '@/stores/hub';
 import ShareCodeModal from './ShareCodeModal.vue';
 
@@ -57,13 +60,76 @@ const renameNewName = ref('');
 
 // Delete confirm modal (danger)
 const deleteModalOpen = ref(false);
+const deleteTargets = ref<string[]>([]);
 const deleteTargetName = ref('');
+const cacheToRemove = ref<LocalCommunityBuildDto | null>(null);
+const selectedGroupKey = ref('');
+const stagePicker = ref<LocalCommunityBuildDto | null>(null);
+const selectedStageIds = ref<string[]>([]);
+const startStageId = ref('');
+
+interface LibraryRow {
+  id: string;
+  label: string;
+  preset: PresetSummary;
+  stage?: CommunityStageDto;
+}
+interface LibraryGroup {
+  key: string;
+  name: string;
+  source: string;
+  rows: LibraryRow[];
+  build?: LocalCommunityBuildDto;
+}
+
+const groupKey = (build: LocalCommunityBuildDto) => JSON.stringify([build.source, build.id]);
+const groups = computed(() => {
+  const assigned = new Set<string>();
+  const result: LibraryGroup[] = [];
+  for (const build of hub.hubData?.localBuilds ?? []) {
+    const rows = (build.stages ?? []).flatMap(stage => {
+      const preset = hub.presets.find(entry => entry.name === stage.presetName);
+      if (!preset) return [];
+      assigned.add(preset.name);
+      return [{ id: stage.id, label: stage.name, preset, stage }];
+    });
+    if (rows.length) result.push({ key: groupKey(build), name: build.name, source: build.sourceName, rows, build });
+  }
+  for (const preset of hub.presets) {
+    if (assigned.has(preset.name)) continue;
+    result.push({
+      key: JSON.stringify(['preset', preset.name]), name: preset.name, source: preset.sourceSite || '本地',
+      rows: [{ id: preset.name, label: preset.sourceVariantName || preset.name, preset }],
+    });
+  }
+  return result;
+});
+const visibleGroups = computed(() => {
+  const query = hub.presetQuery.trim().toLowerCase();
+  return groups.value.filter(group => [group.name, group.source,
+    ...group.rows.flatMap(row => [row.label, row.preset.name, row.preset.className]),
+  ].some(text => text.toLowerCase().includes(query)));
+});
+const selectedGroup = computed(() => visibleGroups.value.find(group => group.key === selectedGroupKey.value) ??
+  visibleGroups.value.find(group => group.rows.some(row => row.preset.isActive)) ?? visibleGroups.value[0]);
+const recentRow = computed(() => {
+  const group = selectedGroup.value;
+  return group?.rows.find(row => row.preset.isActive)
+    ?? group?.rows.find(row => row.id === group.build?.lastStageId)
+    ?? group?.rows[0];
+});
+const startOptions = computed(() => (stagePicker.value?.stages ?? [])
+  .filter(stage => selectedStageIds.value.includes(stage.id))
+  .map(stage => ({ value: stage.id, label: stage.name })));
+watch(startOptions, options => {
+  if (!options.some(option => option.value === startStageId.value)) startStageId.value = options[0]?.value ?? '';
+});
 
 let detectTimer: ReturnType<typeof setTimeout> | null = null;
 
 const sectionItems = computed<{ key: HubSection; label: string; count: number }[]>(() => [
-  { key: 'import', label: '社区网站', count: hub.hubData?.portals.length ?? 0 },
-  { key: 'presets', label: '我的方案库', count: hub.presets.length },
+  { key: 'presets', label: '我的方案库', count: groups.value.length },
+  { key: 'import', label: '社区导入', count: hub.hubData?.portals.length ?? 0 },
 ]);
 
 function handleGlobalKeyDown(e: KeyboardEvent) {
@@ -87,23 +153,21 @@ onBeforeUnmount(() => {
   hub.disposeEventListeners();
 });
 
-async function handleActivate(name: string) {
+async function openStage(row: LibraryRow, group: LibraryGroup, destination = '/') {
+  if (applyingStage.value) return;
+  applyingStage.value = true;
   try {
-    await hub.activatePreset(name);
-    toast.success(`已启用并同步过滤方案「${name}」`);
+    if (group.build && row.stage && destination === '/') {
+      await hub.importStages(group.build.source, group.build.id, [row.id], row.id);
+    } else {
+      await hub.activatePreset(row.preset.name);
+    }
+    await router.push(destination);
   } catch (err) {
     toast.warning(err instanceof Error ? err.message : String(err));
+  } finally {
+    applyingStage.value = false;
   }
-}
-
-async function handleOpenInStudio(name: string) {
-  await handleActivate(name);
-  await router.push('/');
-}
-
-async function handleOpenInWorkbench(name: string) {
-  await handleActivate(name);
-  await router.push('/affixes');
 }
 
 function openImportShareModal() {
@@ -186,17 +250,43 @@ async function confirmRenamePreset() {
   }
 }
 
-function openDeleteModal(name: string) {
+function openDeleteModal(name: string, names: string[]) {
   deleteTargetName.value = name;
+  deleteTargets.value = names;
   deleteModalOpen.value = true;
 }
 
 async function confirmDeletePreset() {
-  const target = deleteTargetName.value;
+  if (applyingStage.value) return;
+  applyingStage.value = true;
   try {
-    await hub.deletePreset(target);
+    await hub.deletePresets(deleteTargets.value);
     deleteModalOpen.value = false;
-    toast.info(`已删除方案「${target}」`);
+    toast.info(`已删除「${deleteTargetName.value}」`);
+  } catch (err) {
+    toast.warning(err instanceof Error ? err.message : String(err));
+  } finally {
+    applyingStage.value = false;
+  }
+}
+
+async function confirmRemoveCache() {
+  if (!cacheToRemove.value || applyingStage.value) return;
+  const build = cacheToRemove.value;
+  applyingStage.value = true;
+  try {
+    await hub.removeLocalBuild(build.source, build.id);
+    cacheToRemove.value = null;
+  } catch (err) {
+    toast.warning(err instanceof Error ? err.message : String(err));
+  } finally {
+    applyingStage.value = false;
+  }
+}
+
+async function toggleFilter() {
+  try {
+    await hub.setFilterPaused(!hub.filterPaused);
   } catch (err) {
     toast.warning(err instanceof Error ? err.message : String(err));
   }
@@ -215,7 +305,9 @@ function handleUrlInputChange(val: string) {
 async function handleDownloadByUrl() {
   try {
     const res = await hub.startDownload();
-    toast.success(`${res.sourceName} · ${res.displayId} 已导入`);
+    const downloaded = hub.hubData?.localBuilds.find(build =>
+      build.sourceName === res.sourceName && build.id.toLowerCase() === res.displayId.toLowerCase());
+    if (downloaded?.stages?.length) openPicker(downloaded);
   } catch (err) {
     toast.warning(err instanceof Error ? err.message : String(err));
   }
@@ -242,32 +334,43 @@ async function handleSyncRemote() {
 }
 
 
-function splitPresetTitle(name: string): { parentTitle: string; variantTitle: string } {
-  const sep = name.lastIndexOf(' - ');
-  if (sep > 0 && sep + 3 < name.length) {
-    return {
-      parentTitle: name.slice(0, sep).trim(),
-      variantTitle: name.slice(sep + 3).trim(),
-    };
+function closeCacheDialog(open: boolean) {
+  if (!open) cacheToRemove.value = null;
+}
+
+function closeStagePicker(open: boolean) {
+  if (!open) stagePicker.value = null;
+}
+
+function openPicker(build: LocalCommunityBuildDto) {
+  stagePicker.value = build;
+  selectedStageIds.value = (build.stages ?? []).filter(stage => !stage.presetName).map(stage => stage.id);
+  startStageId.value = build.lastStageId ?? selectedStageIds.value[0] ?? '';
+}
+
+async function importSelection(launch: boolean) {
+  const build = stagePicker.value;
+  if (!build || !selectedStageIds.value.length || applyingStage.value) return;
+  applyingStage.value = true;
+  try {
+    await hub.importStages(build.source, build.id, selectedStageIds.value, launch ? startStageId.value : undefined);
+    stagePicker.value = null;
+    selectedGroupKey.value = groupKey(build);
+    hub.section = 'presets';
+    if (launch) await router.push('/');
+    else toast.success('所选阶段已加入方案库');
+  } catch (err) {
+    toast.warning(err instanceof Error ? err.message : String(err));
+  } finally {
+    applyingStage.value = false;
   }
-  const midDot = name.lastIndexOf(' · ');
-  if (midDot > 0 && midDot + 3 < name.length) {
-    return {
-      parentTitle: name.slice(0, midDot).trim(),
-      variantTitle: name.slice(midDot + 3).trim(),
-    };
-  }
-  return {
-    parentTitle: '',
-    variantTitle: name,
-  };
 }
 </script>
 
 <template>
-  <div class="flex h-full flex-col overflow-hidden lg:flex-row">
+  <div class="flex h-full overflow-hidden">
     <!-- 左侧 240px 模板 B 导航目录（窄屏时收起为顶部横向栏） -->
-    <aside class="shrink-0 border-b border-edge-subtle bg-surface-1 p-3 lg:w-[240px] lg:border-r lg:border-b-0 lg:flex lg:flex-col lg:justify-between">
+    <aside class="flex w-[216px] shrink-0 flex-col justify-between overflow-y-auto border-r border-edge-subtle bg-surface-1 p-3 xl:w-[256px]">
       <div class="space-y-3">
         <div class="flex items-center justify-between gap-2">
           <div>
@@ -275,21 +378,21 @@ function splitPresetTitle(name: string): { parentTitle: string; variantTitle: st
               BD 大厅
             </h1>
             <p class="mt-0.5 text-[11px] leading-[15px] text-ink-muted">
-              网站导入 · 方案管理
+              构筑与阶段管理
             </p>
           </div>
           <AppBadge tone="gold" size="sm">
-            {{ hub.hubData?.dataVersion ?? 's16' }}
+            {{ hub.hubData?.dataVersion ?? '—' }}
           </AppBadge>
         </div>
 
-        <nav class="flex gap-1.5 overflow-x-auto lg:flex-col lg:overflow-visible">
+        <nav class="flex gap-1.5">
           <button
             v-for="item in sectionItems"
             :key="item.key"
             type="button"
             :class="[
-              'flex shrink-0 items-center justify-between gap-2 rounded-md border px-2.5 py-2 text-[13px] leading-[20px] font-medium transition-colors duration-120 cursor-pointer',
+              'flex flex-1 min-w-0 items-center justify-between gap-2 rounded-md border px-2.5 py-2 text-[13px] leading-[20px] font-medium transition-colors duration-120 cursor-pointer',
               hub.section === item.key
                 ? 'border-edge-gold bg-brand-gold-soft text-ink-gold'
                 : 'border-transparent bg-surface-2/60 text-ink-secondary hover:bg-surface-3 hover:text-ink-primary',
@@ -303,28 +406,24 @@ function splitPresetTitle(name: string): { parentTitle: string; variantTitle: st
           </button>
         </nav>
 
-        <div class="hidden border-t border-edge-subtle pt-3 lg:block">
-          <p class="mb-2 text-[11px] leading-[15px] font-semibold text-ink-muted">
-            快捷工具
-          </p>
-          <div class="space-y-1.5">
-            <AppButton variant="secondary" size="sm" class="w-full justify-start" @click="openImportShareModal">
-              <KeyRound class="h-3.5 w-3.5 text-ink-gold" />
-              导入 D4C1 分享码
-            </AppButton>
-            <AppButton variant="secondary" size="sm" class="w-full justify-start" @click="openCreateModal">
-              <FolderPlus class="h-3.5 w-3.5" />
-              新建本地空方案
-            </AppButton>
-            <AppButton variant="secondary" size="sm" class="w-full justify-start" @click="hub.openCommunityBrowser()">
-              <Globe class="h-3.5 w-3.5" />
-              打开内置抓取浏览器
-            </AppButton>
-          </div>
+        <div v-if="hub.section === 'presets'" class="space-y-1">
+          <AppButton
+            v-for="group in visibleGroups" :key="group.key" variant="ghost"
+            :class="cn('h-auto min-h-12 w-full justify-start px-2 py-1.5 text-left', group.key === selectedGroup?.key && 'border-edge-gold/60 bg-brand-gold-soft')"
+            :aria-pressed="group.key === selectedGroup?.key" @click="selectedGroupKey = group.key"
+          >
+            <span class="min-w-0 flex-1">
+              <span class="block truncate font-semibold">{{ group.name }}</span>
+              <span class="block truncate text-[11px] text-ink-secondary">{{ group.rows.length }} 个阶段 · {{ group.source }}</span>
+            </span>
+          </AppButton>
         </div>
+        <AppButton v-else variant="secondary" size="sm" class="w-full justify-start" @click="hub.openCommunityBrowser()">
+          <Globe class="h-4 w-4" />打开内置导入浏览器
+        </AppButton>
       </div>
 
-      <div class="hidden border-t border-edge-subtle pt-3 lg:block">
+      <div class="mt-3 border-t border-edge-subtle pt-3">
         <div class="flex items-center justify-between text-[11px] leading-[15px] text-ink-muted">
           <span>赛季数据热更新</span>
           <span class="tabular-nums">{{ hub.hubData?.dataVersion ?? 'local' }}</span>
@@ -352,7 +451,9 @@ function splitPresetTitle(name: string): { parentTitle: string; variantTitle: st
         <AppSkeleton class="h-[148px]" />
       </div>
 
-      <!-- 1. 我的方案库 -->
+      <AppEmptyState v-else-if="hub.error" title="无法读取方案库" :description="hub.error" action-label="重试" @action="hub.loadAll()" />
+
+      <!-- 方案库 -->
       <div v-else-if="hub.section === 'presets'" class="space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div class="flex min-w-0 flex-1 items-center gap-2">
@@ -362,144 +463,76 @@ function splitPresetTitle(name: string): { parentTitle: string; variantTitle: st
               placeholder="搜索本地方案名称、职业或来源..."
               class="w-full max-w-[340px]"
             />
-            <AppBadge tone="neutral" size="sm" class="hidden max-w-[260px] truncate xl:inline-flex">
-              <span class="truncate">当前激活：{{ hub.activePresetName || '未选择' }}</span>
-            </AppBadge>
           </div>
 
-          <div class="flex flex-wrap items-center gap-1.5">
-            <AppButton variant="secondary" size="sm" @click="openImportShareModal">
-              <KeyRound class="h-3.5 w-3.5 text-ink-gold" />
-              导入分享码
-            </AppButton>
-            <AppButton variant="primary" size="sm" @click="openCreateModal">
-              <FolderPlus class="h-3.5 w-3.5" />
-              新建方案
-            </AppButton>
+          <div class="flex flex-wrap gap-1.5">
+            <AppButton variant="secondary" size="sm" @click="openImportShareModal"><KeyRound class="h-4 w-4" />分享码</AppButton>
+            <AppButton variant="secondary" size="sm" @click="openCreateModal"><FolderPlus class="h-4 w-4" />新建</AppButton>
+            <AppButton variant="primary" size="sm" @click="hub.section = 'import'"><Download class="h-4 w-4" />导入构筑</AppButton>
           </div>
         </div>
+
+        <AppCard v-if="hub.activePresetName || hub.filterPaused" padding="sm" class="flex flex-wrap items-center gap-2">
+          <AppBadge :tone="hub.filterPaused ? 'warning' : 'success'" size="sm">{{ hub.filterPaused ? '过滤已暂停' : '过滤已启用' }}</AppBadge>
+          <span class="min-w-0 flex-1 truncate">{{ hub.activePresetName }}</span>
+          <AppButton v-if="hub.activePresetName" variant="secondary" size="sm" @click="toggleFilter">
+            {{ hub.filterPaused ? '恢复过滤' : '禁用过滤' }}
+          </AppButton>
+        </AppCard>
 
         <AppEmptyState
-          v-if="hub.filteredPresets.length === 0"
-          title="没有匹配的构筑方案"
+          v-if="!selectedGroup" title="没有匹配的构筑方案"
           description="从社区网站导入构筑，或粘贴 D4C1 分享码。"
-          action-label="从社区网站导入"
-          @action="hub.section = 'import'"
+          action-label="从社区网站导入" @action="hub.section = 'import'"
         />
-
-        <div v-else class="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
-          <AppCard
-            v-for="preset in hub.filteredPresets"
-            :key="preset.name"
-            variant="elevated"
-            padding="md"
-            :class="[
-              'flex flex-col justify-between gap-3 transition-colors duration-120',
-              preset.isActive && 'border-edge-gold bg-brand-gold-soft/20',
-            ]"
-          >
-            <div class="space-y-2">
-              <div class="flex items-start justify-between gap-2">
-                <div class="min-w-0 flex-1">
-                  <p
-                    v-if="preset.linkedBuildId || splitPresetTitle(preset.name).parentTitle"
-                    class="truncate text-[11px] leading-[15px] text-ink-muted"
-                    :title="preset.name"
-                  >
-                    {{ preset.linkedBuildId ? preset.name : splitPresetTitle(preset.name).parentTitle }}
-                  </p>
-                  <div class="mt-0.5 flex items-center gap-1.5">
-                    <img
-                      :src="getClassIconUrl(preset.classShortCode || preset.classKey)"
-                      :alt="preset.className"
-                      class="h-5 w-5 shrink-0 object-contain"
-                    />
-                    <h2
-                      :class="[
-                        'truncate text-[15px] leading-[21px] font-bold',
-                        preset.isActive ? 'text-ink-gold' : 'text-ink-primary',
-                      ]"
-                      :title="preset.name"
-                    >
-                      {{ preset.linkedBuildId ? preset.sourceVariantName : splitPresetTitle(preset.name).variantTitle }}
-                    </h2>
-                  </div>
-                  <div class="mt-1.5 flex flex-wrap items-center gap-1.5">
-                    <AppBadge :tone="preset.isActive ? 'gold' : 'neutral'" size="sm">
-                      {{ preset.isActive ? '当前启用' : preset.className }}
-                    </AppBadge>
-                    <AppBadge v-if="preset.sourceSite" tone="info" size="sm">
-                      <img
-                        :src="getWebsiteIconUrl(preset.sourceSite)"
-                        :alt="preset.sourceSite"
-                        class="mr-1 h-3.5 w-3.5 shrink-0 object-contain"
-                      />
-                      {{ preset.sourceSite }}
-                    </AppBadge>
-                  </div>
-                </div>
-
-                <div class="flex shrink-0 items-center gap-1">
-                  <AppButton
-                    variant="icon"
-                    size="sm"
-                    tooltip="导出 D4C1 分享码"
-                    @click="openExportShareModal(preset.name)"
-                  >
-                    <Share2 class="h-3.5 w-3.5" />
-                  </AppButton>
-                  <AppButton
-                    variant="icon"
-                    size="sm"
-                    tooltip="重命名方案"
-                    @click="openRenameModal(preset.name)"
-                  >
-                    <Pencil class="h-3.5 w-3.5" />
-                  </AppButton>
-                  <AppButton
-                    variant="icon"
-                    size="sm"
-                    tooltip="删除方案"
-                    @click="openDeleteModal(preset.name)"
-                  >
-                    <Trash2 class="h-3.5 w-3.5 text-status-danger" />
-                  </AppButton>
-                </div>
-              </div>
-
-              <div class="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-edge-subtle pt-2 text-[12px] leading-[18px] text-ink-secondary tabular-nums">
-                <span>词缀 {{ preset.affixCount }}</span>
-                <span>威能 {{ preset.aspectCount }}</span>
-                <span>暗金 {{ preset.uniqueCount }}</span>
-                <span>符文 {{ preset.runeCount }}</span>
-                <span v-if="preset.paragonBoardCount > 0">巅峰盘 {{ preset.paragonBoardCount }}</span>
-              </div>
+        <AppCard v-else padding="sm" class="space-y-2">
+          <header class="flex flex-wrap items-start gap-2 px-2 py-1">
+            <div class="min-w-0 flex-1">
+              <h2 class="break-words text-[18px] font-semibold">{{ selectedGroup.name }}</h2>
+              <p class="text-[12px] text-ink-secondary">{{ selectedGroup.source }} · {{ selectedGroup.rows.length }} 个阶段 · {{ selectedGroup.rows[0].preset.className }}</p>
             </div>
-
-            <div class="flex flex-wrap items-center justify-between gap-1.5 border-t border-edge-subtle pt-2">
-              <AppButton
-                :variant="preset.isActive ? 'secondary' : 'primary'"
-                size="sm"
-                :disabled="preset.isActive"
-                @click="handleActivate(preset.name)"
-              >
-                <CheckCircle2 class="h-3.5 w-3.5" />
-                {{ preset.isActive ? '已同步浮层' : '启用并同步' }}
-              </AppButton>
-
-              <div class="flex items-center gap-1.5">
-                <AppButton variant="ghost" size="sm" @click="handleOpenInStudio(preset.name)">
-                  <Swords class="h-3.5 w-3.5" />
-                  构筑
-                </AppButton>
-                <AppButton variant="ghost" size="sm" @click="handleOpenInWorkbench(preset.name)">
-                  <Filter class="h-3.5 w-3.5" />
-                  词缀
-                </AppButton>
-              </div>
-            </div>
-          </AppCard>
-        </div>
+            <AppButton v-if="recentRow" size="sm" variant="secondary" :disabled="applyingStage" @click="openStage(recentRow, selectedGroup)">
+              打开当前阶段
+            </AppButton>
+            <AppButton
+              v-if="selectedGroup.rows.length > 1" variant="icon" size="sm" tooltip="删除整套构筑"
+              @click="openDeleteModal(selectedGroup.name, selectedGroup.rows.map(row => row.preset.name))"
+            >
+              <Trash2 class="h-4 w-4 text-status-danger" />
+            </AppButton>
+          </header>
+          <table class="w-full table-fixed text-left text-[12px]">
+            <thead class="border-y border-edge-subtle text-ink-secondary">
+              <tr>
+                <th scope="col" class="px-2 py-2">阶段</th>
+                <th scope="col" class="w-24">装备 / 词缀</th>
+                <th scope="col" class="w-20">巅峰</th>
+                <th scope="col" class="w-[166px]">操作</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="(row, index) in selectedGroup.rows" :key="row.id" class="border-b border-edge-subtle" :class="{ 'bg-brand-gold-soft': row.preset.isActive }">
+                <th scope="row" class="px-2 py-2 font-medium">
+                  <span class="mr-1 text-ink-muted">{{ String(index + 1).padStart(2, '0') }}</span>
+                  <span class="break-words">{{ row.label }}</span>
+                </th>
+                <td>{{ row.stage ? row.stage.gearCount + ' 件 · ' : '' }}{{ row.stage?.affixCount ?? row.preset.affixCount }} 条</td>
+                <td>{{ row.stage?.paragonCount ?? row.preset.paragonBoardCount }} 盘 <span v-if="row.stage">{{ row.stage.paragonPoints }} 点</span></td>
+                <td>
+                  <div class="flex flex-wrap items-center">
+                    <AppButton variant="secondary" size="sm" :disabled="applyingStage" @click="openStage(row, selectedGroup)">
+                      <Swords class="h-4 w-4" />启动
+                    </AppButton>
+                    <AppButton variant="icon" size="sm" tooltip="编辑词缀" @click="openStage(row, selectedGroup, '/affixes')"><Filter class="h-4 w-4" /></AppButton>
+                    <AppButton variant="icon" size="sm" tooltip="分享阶段" @click="openExportShareModal(row.preset.name)"><Share2 class="h-4 w-4" /></AppButton>
+                    <AppButton variant="icon" size="sm" tooltip="重命名方案" @click="openRenameModal(row.preset.name)"><Pencil class="h-4 w-4" /></AppButton>
+                    <AppButton variant="icon" size="sm" tooltip="删除阶段" @click="openDeleteModal(row.label, [row.preset.name])"><Trash2 class="h-4 w-4 text-status-danger" /></AppButton>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </AppCard>
       </div>
 
       <!-- 3. 外站抓取与导入 -->
@@ -618,7 +651,7 @@ function splitPresetTitle(name: string): { parentTitle: string; variantTitle: st
               已导入构筑 ({{ hub.hubData?.localBuilds.length ?? 0 }})
             </h2>
             <span class="text-[12px] leading-[18px] text-ink-muted">
-              英文站重新导入会重置该阶段的过滤规则。保留修改请在目标构筑中切换阶段。
+              选取阶段后加入方案库。
             </span>
           </div>
 
@@ -659,24 +692,29 @@ function splitPresetTitle(name: string): { parentTitle: string; variantTitle: st
                   variant="icon"
                   size="sm"
                   tooltip="移除本地原稿缓存"
-                  @click="hub.removeLocalBuild(item.source, item.id)"
+                  @click="cacheToRemove = item"
                 >
                   <Trash2 class="h-3.5 w-3.5 text-ink-muted" />
                 </AppButton>
               </div>
 
               <div class="flex flex-wrap gap-1.5 border-t border-edge-subtle pt-2">
-                <AppButton
-                  v-for="variant in item.variants"
-                  :key="variant"
-                  variant="secondary"
-                  size="sm"
-                  :disabled="applyingStage"
-                  @click="handleCreateFromLocalVariant(item.source, item.id, variant)"
-                >
-                  <Layers class="h-3.5 w-3.5 text-ink-gold" />
-                  导入「{{ variant }}」
+                <AppButton v-if="item.stages?.length" variant="secondary" size="sm" @click="openPicker(item)">
+                  <Layers class="h-4 w-4" />选择阶段 · {{ item.stages.length }} 个
                 </AppButton>
+                <template v-else>
+                  <AppButton
+                    v-for="variant in item.variants"
+                    :key="variant"
+                    variant="secondary"
+                    size="sm"
+                    :disabled="applyingStage"
+                    @click="handleCreateFromLocalVariant(item.source, item.id, variant)"
+                  >
+                    <Layers class="h-3.5 w-3.5 text-ink-gold" />
+                    导入「{{ variant }}」
+                  </AppButton>
+                </template>
               </div>
             </AppCard>
           </div>
@@ -742,7 +780,7 @@ function splitPresetTitle(name: string): { parentTitle: string; variantTitle: st
       size="sm"
       danger
       title="删除构筑方案"
-      :description="`确认删除方案「${deleteTargetName}」吗？该操作将立即更新 AffixPresets-v2.json 且不可撤销。`"
+      :description="`删除「${deleteTargetName}」的 ${deleteTargets.length} 个阶段及关联过滤规则。若包含当前阶段，拾取过滤将暂停。`"
       confirm-label="确认删除"
       @confirm="confirmDeletePreset"
     >
@@ -750,5 +788,40 @@ function splitPresetTitle(name: string): { parentTitle: string; variantTitle: st
         如果你仍需保留配置备份，建议先取消并点击「导出 D4C1 分享码」留存单行备份。
       </p>
     </AppModal>
+    <AppModal
+      :open="Boolean(cacheToRemove)" title="移除构筑原稿" danger
+      :description="`移除「${cacheToRemove?.name ?? ''}」的社区原稿缓存。依赖原稿的装备详情、技能和巅峰盘可能需要重新下载。`"
+      confirm-label="移除原稿" @update:open="closeCacheDialog" @confirm="confirmRemoveCache"
+    />
+
+    <AppDrawer :open="Boolean(stagePicker)" :title="stagePicker?.name || '选择导入阶段'" width="480" @update:open="closeStagePicker">
+      <div v-if="stagePicker" class="space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <h3 class="font-semibold">选择导入阶段</h3>
+          <AppButton variant="ghost" size="sm" @click="selectedStageIds = selectedStageIds.length === stagePicker.stages?.length ? [] : (stagePicker.stages ?? []).map(stage => stage.id)">
+            {{ selectedStageIds.length === stagePicker.stages?.length ? '取消全选' : '全选' }}
+          </AppButton>
+        </div>
+        <label
+          v-for="stage in stagePicker.stages" :key="stage.id"
+          class="flex items-center gap-2 rounded-md border border-edge-subtle bg-surface-2 px-3 py-2"
+        >
+          <input v-model="selectedStageIds" type="checkbox" :value="stage.id" class="accent-edge-gold-bright" />
+          <span class="min-w-0 flex-1">
+            <span class="block break-words">{{ stage.name }}</span>
+            <span class="text-[12px] text-ink-secondary">{{ stage.gearCount }} 件 · {{ stage.affixCount }} 词缀 · {{ stage.paragonCount }} 盘 · {{ stage.paragonPoints }} 点</span>
+          </span>
+          <span v-if="stage.presetName" class="shrink-0 text-[12px] text-status-success">已导入</span>
+        </label>
+        <div class="space-y-1">
+          <p id="starting-stage-label" class="text-ink-secondary">起始阶段</p>
+          <AppSelect v-model="startStageId" aria-labelledby="starting-stage-label" :options="startOptions" :disabled="!startOptions.length" placeholder="选择起始阶段" />
+        </div>
+        <div class="flex justify-end gap-2">
+          <AppButton :disabled="!selectedStageIds.length || applyingStage" @click="importSelection(false)">仅导入</AppButton>
+          <AppButton variant="primary" :disabled="!startStageId" :loading="applyingStage" @click="importSelection(true)">导入并启动</AppButton>
+        </div>
+      </div>
+    </AppDrawer>
   </div>
 </template>

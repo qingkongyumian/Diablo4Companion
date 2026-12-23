@@ -165,50 +165,54 @@ namespace D4Companion.Services
                     }
                     else
                     {
-                        // Affix mode
-                        if (_settingsManager.Settings.IsMultiBuildModeEnabled && !_currentTooltip.HasUnclassifiedAffixes)
+                        if (!_settingsManager.Settings.IsPickupFilterPaused)
                         {
-                            DrawGraphicsAffixesMulti(sender, e, itemPowerLimitCheckOk);
-                            DrawGraphicsAspectsMulti(sender, e, itemPowerLimitCheckOk);
-                            DrawGraphicsMultiBuildSummaryBanner(gfx);
-                        }
-                        else
-                        {
-                            DrawGraphicsAffixes(sender, e, itemPowerLimitCheckOk);
-                            DrawGraphicsAspects(sender, e, itemPowerLimitCheckOk);
-                        }
-
-                        // Phase 4.10 #1: Cross-class high-value trade base radar (protects valuable bases from salvage flag!)
-                        bool isChineseUi = _settingsManager.Settings.SelectedAppLanguage.StartsWith("zh", StringComparison.OrdinalIgnoreCase);
-                        var crossClassHit = _settingsManager.Settings.IsCrossClassRadarEnabled && !_currentTooltip.HasUnclassifiedAffixes
-                            ? _crossClassRadar.Evaluate(_currentTooltip, isChineseUi)
-                            : null;
-                        bool drewExtraTopBanner = false;
-
-                        if (crossClassHit != null)
-                        {
-                            DrawGraphicsCrossClassRadarBanner(gfx, crossClassHit);
-                            drewExtraTopBanner = true;
-                        }
-                        else if (_settingsManager.Settings.IsJunkScreeningEnabled)
-                        {
-                            DrawGraphicsJunkScreeningBanner(gfx);
-                            drewExtraTopBanner = true;
-                        }
-
-                        // Phase 4.11 #6: Live Occultist Enchant / Tempering Decision Hint
-                        if (_settingsManager.Settings.IsEnchantLiveHintEnabled)
-                        {
-                            var activePreset = _affixManager.AffixPresets.FirstOrDefault(p =>
-                                string.Equals(p.Name, _settingsManager.Settings.SelectedAffixPreset, StringComparison.OrdinalIgnoreCase));
-                            var enchantAdvice = EnchantDecisionEvaluator.Evaluate(_currentTooltip, _affixManager, activePreset, isChineseUi);
-                            if (enchantAdvice.ShouldShow)
+                            // Affix mode
+                            if (_settingsManager.Settings.IsMultiBuildModeEnabled && !_currentTooltip.HasUnclassifiedAffixes)
                             {
-                                DrawGraphicsEnchantDecisionBanner(gfx, enchantAdvice, drewExtraTopBanner);
+                                DrawGraphicsAffixesMulti(sender, e, itemPowerLimitCheckOk);
+                                DrawGraphicsAspectsMulti(sender, e, itemPowerLimitCheckOk);
+                                DrawGraphicsMultiBuildSummaryBanner(gfx);
                             }
+                            else
+                            {
+                                DrawGraphicsAffixes(sender, e, itemPowerLimitCheckOk);
+                                DrawGraphicsAspects(sender, e, itemPowerLimitCheckOk);
+                            }
+
+                            // Phase 4.10 #1: Cross-class high-value trade base radar (protects valuable bases from salvage flag!)
+                            bool isChineseUi = _settingsManager.Settings.SelectedAppLanguage.StartsWith("zh", StringComparison.OrdinalIgnoreCase);
+                            var crossClassHit = _settingsManager.Settings.IsCrossClassRadarEnabled && !_currentTooltip.HasUnclassifiedAffixes
+                                ? _crossClassRadar.Evaluate(_currentTooltip, isChineseUi)
+                                : null;
+                            bool drewExtraTopBanner = false;
+
+                            if (crossClassHit != null)
+                            {
+                                DrawGraphicsCrossClassRadarBanner(gfx, crossClassHit);
+                                drewExtraTopBanner = true;
+                            }
+                            else if (_settingsManager.Settings.IsJunkScreeningEnabled)
+                            {
+                                DrawGraphicsJunkScreeningBanner(gfx);
+                                drewExtraTopBanner = true;
+                            }
+
+                            // Phase 4.11 #6: Live Occultist Enchant / Tempering Decision Hint
+                            if (_settingsManager.Settings.IsEnchantLiveHintEnabled)
+                            {
+                                var activePreset = _affixManager.AffixPresets.FirstOrDefault(p =>
+                                    string.Equals(p.Name, _settingsManager.Settings.SelectedAffixPreset, StringComparison.OrdinalIgnoreCase));
+                                var enchantAdvice = EnchantDecisionEvaluator.Evaluate(_currentTooltip, _affixManager, activePreset, isChineseUi);
+                                if (enchantAdvice.ShouldShow)
+                                {
+                                    DrawGraphicsEnchantDecisionBanner(gfx, enchantAdvice, drewExtraTopBanner);
+                                }
+                            }
+
+                            // Trading
                         }
 
-                        // Trading
                         DrawGraphicsTrading(sender, e, itemPowerLimitCheckOk);
                     }
                 }

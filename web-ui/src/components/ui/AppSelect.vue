@@ -23,6 +23,7 @@ interface Props {
   modelValue?: string;
   options: SelectOption[];
   placeholder?: string;
+  label?: string;
   disabled?: boolean;
   class?: string;
 }
@@ -30,6 +31,7 @@ interface Props {
 withDefaults(defineProps<Props>(), {
   modelValue: undefined,
   placeholder: '请选择',
+  label: undefined,
   disabled: false,
   class: undefined,
 });
@@ -46,6 +48,7 @@ const emit = defineEmits<{
     @update:model-value="emit('update:modelValue', String($event))"
   >
     <SelectTrigger
+      :aria-label="label"
       :class="
         cn(
           'inline-flex h-[32px] w-full items-center justify-between gap-2 rounded-md border border-edge-strong bg-surface-2 px-3 text-[13px] leading-[20px] text-ink-primary transition-[border-color] duration-120 ease-out hover:border-edge-gold focus:border-edge-gold focus:outline-none disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer',
@@ -53,7 +56,7 @@ const emit = defineEmits<{
         )
       "
     >
-      <SelectValue :placeholder="placeholder" class="truncate text-left" />
+      <slot name="value"><SelectValue :placeholder="placeholder" class="truncate text-left" /></slot>
       <ChevronDown class="h-3.5 w-3.5 shrink-0 text-ink-muted" />
     </SelectTrigger>
 

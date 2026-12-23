@@ -20,6 +20,9 @@ public partial class CommunityBrowserWindow
     private async Task ReadD4BuildsAsync(DetectedCommunityBuild target, Stopwatch watch)
     {
         var navigationId = _navigationId;
+        var paragon = _settingsManager.Settings.IsImportParagonD4BuildsEnabled;
+        var initial = _initialRevision == null ? null : await _initialRevision;
+        var verification = initial == null ? null : CommunityBuildReader.RevisionAsync(target.DisplayId, _logger);
         async Task<string> Run(string script)
         {
             if (navigationId != _navigationId || !IsCurrentPage(target))
@@ -80,7 +83,7 @@ public partial class CommunityBrowserWindow
             var variant = JsonSerializer.Deserialize<D4BuildsBuildVariant>(await Run(D4EquipmentScript))
                 ?? throw new InvalidDataException("未读到 D4Builds 装备。");
             variant.Name = names.Length > 0 ? names[i] : original ?? build.Name;
-            if (_settingsManager.Settings.IsImportParagonD4BuildsEnabled)
+            if (paragon)
             {
                 await Run("document.querySelectorAll('.builder__navigation__link')[2]?.click()");
                 for (int n = 0; n < 20; n++)
@@ -96,7 +99,18 @@ public partial class CommunityBrowserWindow
         int index = Array.IndexOf(names, original);
         if (index >= 0 && index != names.Length - 1) await Select(index);
         _logger.LogInformation("D4Builds {Count} variants read at {Elapsed}ms", build.Variants.Count, watch.ElapsedMilliseconds);
-        await Task.Run(() => _buildsManagerD4Builds.ImportPageBuild(build));
+        // Save the raw page, never the converted preset. Conversion depends on
+        // local filters and dictionaries and must run again on every download.
+        var verified = verification != null && await verification == initial;
+        if (navigationId != _navigationId || !IsCurrentPage(target))
+            throw new InvalidDataException("配装页已切换。");
+        await Task.Run(async () =>
+        {
+            var raw = verified ? JsonSerializer.SerializeToUtf8Bytes(
+                new CommunityBuildReader.Snapshot(initial!, paragon, build)) : null;
+            _buildsManagerD4Builds.ImportPageBuild(build);
+            if (raw != null) await CommunityBuildReader.SaveAsync(build.Id, raw, _logger);
+        });
     }
 
     private const string D4EquipmentScript = """

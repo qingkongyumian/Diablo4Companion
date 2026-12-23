@@ -18,6 +18,7 @@ import {
   AppSkeleton,
 } from '@/components/ui';
 import { useToast } from '@/composables/useToast';
+import { getSlotIconUrl } from '@/lib/staticAssets';
 import { useTradeStore } from '@/stores/trade';
 import type { TradeItemEntryDto } from '@/api/types';
 
@@ -240,6 +241,7 @@ onBeforeUnmount(() => {
         >
           <div class="flex items-start justify-between gap-2">
             <div class="flex flex-wrap items-center gap-1.5">
+              <img :src="getSlotIconUrl(item.itemType)" alt="" class="h-8 w-7 object-contain" @error="($event.target as HTMLImageElement).hidden = true" />
               <AppBadge tone="info" size="sm">{{ item.itemTypeName }}</AppBadge>
               <AppBadge tone="gold" size="sm">
                 <Coins class="mr-1 h-3 w-3" />

@@ -46,8 +46,20 @@ public static class PaperdollArtCache
         if (preset == null)
             return DefaultClass;
 
+        string? sourceClass = preset.SourceClass;
+        if (string.IsNullOrWhiteSpace(sourceClass) &&
+            string.Equals(preset.SourceSite, "InfinityBuilds", StringComparison.OrdinalIgnoreCase))
+        {
+            // Older cached InfinityBuilds drafts do not record classId in their presets.
+            var slug = Uri.TryCreate(preset.SourceBuildId, UriKind.Absolute, out var url)
+                ? url.Segments.LastOrDefault()?.TrimEnd('/') : preset.SourceBuildId;
+            var segments = slug?.Split('-', StringSplitOptions.RemoveEmptyEntries);
+            if (segments is { Length: >= 3 })
+                sourceClass = segments[^2];
+        }
+
         foreach (var (tokens, info) in ClassMap)
-            if (tokens.Contains(preset.SourceClass, StringComparer.OrdinalIgnoreCase))
+            if (tokens.Contains(sourceClass, StringComparer.OrdinalIgnoreCase))
                 return info;
 
         string[] candidates =

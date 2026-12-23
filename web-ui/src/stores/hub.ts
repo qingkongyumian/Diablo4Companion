@@ -13,7 +13,7 @@ export type HubSection = 'presets' | 'import';
 export const useHubStore = defineStore('hub', () => {
   const appStore = useAppStore();
 
-  const section = ref<HubSection>('import');
+  const section = ref<HubSection>('presets');
   const loading = ref(false);
   const syncing = ref(false);
   const importMessage = ref('');
@@ -23,6 +23,7 @@ export const useHubStore = defineStore('hub', () => {
 
   const presets = ref<PresetSummary[]>([]);
   const activePresetName = ref('');
+  const filterPaused = ref(false);
   const hubData = ref<BuildsHubDataDto | null>(null);
 
   const presetQuery = ref('');
@@ -47,6 +48,7 @@ export const useHubStore = defineStore('hub', () => {
     const payload = await presetsApi.list();
     presets.value = payload.presets;
     activePresetName.value = payload.activePresetName;
+    filterPaused.value = Boolean(payload.filterPaused);
   }
 
   async function refreshHubData(): Promise<void> {
@@ -67,12 +69,8 @@ export const useHubStore = defineStore('hub', () => {
   }
 
   async function activatePreset(name: string): Promise<void> {
-    const res = await presetsApi.activate(name);
-    activePresetName.value = res.activePresetName;
-    presets.value = presets.value.map((p) => ({
-      ...p,
-      isActive: p.name.toLowerCase() === res.activePresetName.toLowerCase(),
-    }));
+    await presetsApi.activate(name, true);
+    await refreshPresets();
     await appStore.loadBootstrap();
   }
 
@@ -91,11 +89,20 @@ export const useHubStore = defineStore('hub', () => {
     await appStore.loadBootstrap();
   }
 
-  async function deletePreset(name: string): Promise<void> {
-    const res = await presetsApi.delete(name);
-    presets.value = res.list.presets;
-    activePresetName.value = res.list.activePresetName;
-    await appStore.loadBootstrap();
+  async function deletePresets(names: string[]): Promise<void> {
+    if (names.length === 1) await presetsApi.delete(names[0], true);
+    else await presetsApi.deleteGroup(names);
+    await Promise.all([refreshPresets(), refreshHubData(), appStore.loadBootstrap()]);
+  }
+
+  async function setFilterPaused(paused: boolean): Promise<void> {
+    const result = await presetsApi.setFilterPaused(paused);
+    filterPaused.value = Boolean(result.filterPaused);
+  }
+
+  async function importStages(source: string, buildId: string, stageIds: string[], startStageId?: string): Promise<void> {
+    await hubApi.importStages({ source, buildId, stageIds, startStageId });
+    await Promise.all([refreshPresets(), refreshHubData(), appStore.loadBootstrap()]);
   }
 
   async function exportShareCode(name: string): Promise<string> {
@@ -211,6 +218,7 @@ export const useHubStore = defineStore('hub', () => {
     error,
     presets,
     activePresetName,
+    filterPaused,
     hubData,
     presetQuery,
     importUrlInput,
@@ -222,7 +230,9 @@ export const useHubStore = defineStore('hub', () => {
     activatePreset,
     createPreset,
     renamePreset,
-    deletePreset,
+    deletePresets,
+    setFilterPaused,
+    importStages,
     exportShareCode,
     importShareCode,
     detectUrl,

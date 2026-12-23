@@ -8,6 +8,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Security.Cryptography;
 using System.Text.Json;
 using System.Threading.Tasks;
 
@@ -69,6 +70,7 @@ namespace D4Companion.WebBridge.Handlers
             dispatcher.RegisterSync("builds.detectUrl", DetectUrl);
             dispatcher.Register("builds.downloadByUrl", async (parameters, _) => await DownloadByUrlAsync(parameters));
             dispatcher.RegisterSync("builds.createPresetFromLocalBuild", CreatePresetFromLocalBuild);
+            dispatcher.RegisterSync("builds.importStages", ImportStages);
             dispatcher.RegisterSync("builds.removeLocalBuild", RemoveLocalBuild);
             dispatcher.Register("builds.syncRemoteData", async (_, _) => await SyncRemoteDataAsync().ConfigureAwait(false));
             dispatcher.RegisterSync("builds.openCommunityBrowser", OpenCommunityBrowser);
@@ -103,55 +105,112 @@ namespace D4Companion.WebBridge.Handlers
 
         private List<object> CollectLocalBuilds()
         {
-            var results = new List<object>();
-
-            foreach (var b in _buildsManagerD2Core.D2CoreBuilds)
+            return ImportedBuilds().Select(b =>
             {
-                string title = string.IsNullOrWhiteSpace(b.Name) ? b.Id : b.Name;
-                results.Add(new
+                string key = BuildKey(b.Source, b.Url ?? b.Id);
+                return (object)new
                 {
-                    source = "D2Core",
-                    sourceName = "暗黑核",
-                    id = b.Id,
-                    name = title,
-                    date = b.Date ?? string.Empty,
-                    variants = b.Data?.Variants?.Select(v => v.Name).Where(v => !string.IsNullOrWhiteSpace(v)).ToList() ?? new List<string>()
-                });
-            }
-
-            results.AddRange(ImportedBuilds().Select(b => new
-            {
-                source = b.Source.ToString(), sourceName = b.Source.ToString(),
-                id = b.Id, name = b.Title, date = b.Date,
-                variants = b.Stages.Select(stage => stage.Name)
-            }));
-            return results;
+                    source = b.Source.ToString(),
+                    sourceName = b.Source == CommunityBuildSource.D2Core ? "暗黑核" : b.Source.ToString(),
+                    id = b.Id, name = b.Title, date = b.Date,
+                    lastStageId = _settingsManager.Settings.LastStageByBuild.GetValueOrDefault(key),
+                    variants = b.Stages.Select(stage => stage.Name),
+                    stages = b.Stages.Select(stage => new
+                    {
+                        stage.Id, stage.Name, stage.GearCount, stage.AffixCount, stage.ParagonCount, stage.ParagonPoints,
+                        presetName = FindStagePreset(b, stage)?.Name
+                    })
+                };
+            }).ToList();
         }
 
-        internal sealed record Stage(string Name, int GearCount, int ParagonCount, Func<string, AffixPreset> Create);
+        internal sealed record Stage(string Id, string Name, int GearCount, int ParagonCount, Func<string, AffixPreset> Create,
+            int AffixCount, int ParagonPoints);
         internal sealed record ImportedBuild(CommunityBuildSource Source, string Id, string? Url, string Title,
             string Date, Stage[] Stages);
+
+        private static string StageId(object data) => Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(data)));
+
+        private static JsonElement? RawStageField(JsonElement value) =>
+            value.ValueKind == JsonValueKind.Undefined ? null : value;
+
+        private static string BuildKey(CommunityBuildSource source, string id) => $"{source}:{id}";
+
+        internal static Dictionary<D2CoreBuildDataVariantJson, string> D2CoreStageIds(D2CoreBuild build)
+        {
+            var entries = build.Data.Variants.Where(v => v != null).Select(variant => (variant, id: StageId(new
+            {
+                gear = variant.Gear.OrderBy(pair => pair.Key), paragon = variant.Paragon.OrderBy(pair => pair.Key),
+                charms = RawStageField(variant.Charms), skillBar = RawStageField(variant.EquipSkills),
+                expertise = RawStageField(variant.Expertise), mercenary = RawStageField(variant.Mercenary),
+                skill = RawStageField(variant.Skill), warPlan = RawStageField(variant.WarPlan)
+            }))).ToList();
+            return Disambiguate(entries, entry => entry.id, entry => entry.variant.Name)
+                .ToDictionary(pair => pair.Item.variant, pair => pair.Id);
+        }
+
+        private static IEnumerable<(T Item, string Id)> Disambiguate<T>(List<T> entries, Func<T, string> id, Func<T, string> name)
+        {
+            var shared = entries.GroupBy(id).Where(group => group.Count() > 1).Select(group => group.Key).ToHashSet();
+            var used = new Dictionary<string, int>();
+            foreach (var item in entries)
+            {
+                string key = id(item);
+                if (shared.Contains(key)) key += ":" + StageId(name(item));
+                int number = used.GetValueOrDefault(key);
+                used[key] = number + 1;
+                yield return (item, number > 0 ? $"{key}:{number}" : key);
+            }
+        }
 
         private IEnumerable<ImportedBuild> ImportedBuilds()
         {
             static Stage FromPreset(string name, AffixPreset preset) =>
-                new(name, preset.ImportedEquipment?.Count ?? 0, preset.ParagonBoardsList.Sum(g => g.Count),
-                    // Do not let the workbench or validation mutate the downloaded template.
-                    _ => JsonSerializer.Deserialize<AffixPreset>(JsonSerializer.SerializeToUtf8Bytes(preset))!);
+                new(StageId(new { preset.ImportedEquipment, preset.ParagonBoardsList, preset.TargetSections,
+                        preset.ItemAffixes, preset.ItemAspects, preset.ItemUniques, preset.ItemRunes }),
+                    name, preset.ImportedEquipment?.Count ?? 0, preset.ParagonBoardsList.Sum(g => g.Count),
+                    _ => JsonSerializer.Deserialize<AffixPreset>(JsonSerializer.SerializeToUtf8Bytes(preset))!,
+                    preset.ImportedEquipment?.Values.Sum(gear => gear.Modifiers.Count) ?? 0,
+                    preset.ParagonBoardsList.Sum(g => g.Sum(board => board.Nodes.Count(active => active))));
 
             static ImportedBuild Build(CommunityBuildSource source, string id, string title, string date,
                 IEnumerable<Stage> stages, string? url = null) =>
                 new(source, string.IsNullOrWhiteSpace(id) ? url ?? "" : id, url,
                     string.IsNullOrWhiteSpace(title) ? id : title, date ?? "",
-                    stages.Where(v => !string.IsNullOrWhiteSpace(v.Name)).ToArray());
+                    source == CommunityBuildSource.D2Core ? stages.ToArray() :
+                        Disambiguate(stages.ToList(), s => s.Id, s => s.Name)
+                            .Select(s => s.Item with { Id = s.Id }).ToArray());
+
+            foreach (var b in _buildsManagerD2Core.D2CoreBuilds)
+                yield return Build(CommunityBuildSource.D2Core, b.Id, b.Name, b.Date,
+                    D2CoreStageIds(b).Select(pair =>
+                    {
+                        var v = pair.Key;
+                        var boards = v.Paragon.Values.Where(p => !p.Deleted).ToArray();
+                        return new Stage(pair.Value, v.Name, v.Gear.Count, boards.Length,
+                            name => _buildsManagerD2Core.BuildVariantPreset(b, v, name),
+                            v.Gear.Values.Sum(g => g.Mods.Count), boards.Sum(p => p.Data.Distinct().Count()));
+                    }));
 
             foreach (var b in _buildsManagerD4Builds.D4BuildsBuilds)
                 yield return Build(CommunityBuildSource.D4Builds, b.Id, b.Name, b.Date,
                     b.Variants.Select(v => FromPreset(v.Name, v.AffixPreset)));
             foreach (var b in _buildsManagerMaxroll.MaxrollBuilds)
                 yield return Build(CommunityBuildSource.Maxroll, b.Id, b.Name, b.Date,
-                    b.Data.Profiles.Select(v => new Stage(v.Name, v.Items.Count(i => i.Key is >= 4 and <= 18 && b.Data.Items.ContainsKey(i.Value)),
-                        v.Paragon?.Steps?.LastOrDefault()?.Data?.Boards?.Count ?? 0, name => _buildsManagerMaxroll.BuildProfilePreset(b, v.Name, name))));
+                    b.Data.Profiles.Select(v =>
+                    {
+                        var items = v.Items.Where(i => i.Key is >= 4 and <= 18 && b.Data.Items.ContainsKey(i.Value))
+                            .OrderBy(i => i.Key).Select(i => new { Slot = i.Key, Gear = b.Data.Items[i.Value] }).ToArray();
+                        var boards = v.Paragon?.Steps?.LastOrDefault()?.Data?.Boards ?? [];
+                        return new Stage(StageId(new { items, boards }), v.Name, items.Length, boards.Count,
+                            name => _buildsManagerMaxroll.BuildProfilePreset(new MaxrollBuild
+                            {
+                                Id = b.Id, Name = b.Name, Date = b.Date,
+                                Data = new MaxrollBuildDataJson { Items = b.Data.Items, Profiles = [v] }
+                            }, v.Name, name),
+                            items.Sum(i => i.Gear.Explicits.Count + i.Gear.Implicits.Count + i.Gear.Tempered.Count),
+                            boards.Sum(board => board.Nodes.Count(node => node.Value > 0)));
+                    }));
             foreach (var b in _buildsManagerInfinityBuilds.InfinityBuildsBuilds)
                 yield return Build(CommunityBuildSource.InfinityBuilds, b.Id, b.Name, b.Date,
                     b.Variants.Select(v => FromPreset(v.Name, v.AffixPreset)), b.Url);
@@ -160,12 +219,93 @@ namespace D4Companion.WebBridge.Handlers
                     b.Variants.Select(v => FromPreset(v.Name, v.AffixPreset)), b.Url);
         }
 
-        private ImportedBuild? FindBuild(CommunityBuildSource source, string? id) =>
+        internal ImportedBuild? FindBuild(CommunityBuildSource source, string? id) =>
             string.IsNullOrWhiteSpace(id) ? null : ImportedBuilds().FirstOrDefault(b =>
-                b.Source == source && (b.Id == id || b.Url == id));
+                b.Source == source && (string.Equals(b.Id, id, StringComparison.OrdinalIgnoreCase) || b.Url == id));
 
         internal ImportedBuild? FindBuild(AffixPreset preset) =>
             FindBuild(CommunityBuildUrlParser.ParseSourceName(preset.SourceSite), preset.LinkedBuildId ?? preset.SourceBuildId);
+
+        internal AffixPreset? FindStagePreset(ImportedBuild build, Stage stage)
+        {
+            var candidates = _affixManager.AffixPresets.Where(p =>
+                CommunityBuildUrlParser.ParseSourceName(p.SourceSite) == build.Source &&
+                (string.Equals(p.SourceBuildId, build.Id, StringComparison.OrdinalIgnoreCase) ||
+                    (!string.IsNullOrEmpty(build.Url) && string.Equals(p.SourceBuildId, build.Url, StringComparison.OrdinalIgnoreCase)))).ToList();
+            return candidates.FirstOrDefault(p => p.SourceStageId == stage.Id) ??
+                (build.Stages.Count(s => s.Name == stage.Name) == 1
+                    ? candidates.FirstOrDefault(p => p.SourceStageId == null && p.SourceVariantName == stage.Name)
+                    : null);
+        }
+
+        internal AffixPreset ImportStage(ImportedBuild build, Stage stage)
+        {
+            var previous = FindStagePreset(build, stage);
+            if (previous != null) return previous;
+            var name = EnsureUniquePresetName($"{build.Title} - {stage.Name}");
+            var preset = stage.Create(name);
+            preset.Name = name;
+            preset.SourceSite = build.Source.ToString();
+            preset.SourceBuildId = build.Url ?? build.Id;
+            preset.SourceVariantName = stage.Name;
+            preset.SourceStageId = stage.Id;
+            preset.LinkedBuildId = null;
+            preset.LootChecklistId = Guid.NewGuid();
+            preset.LastSyncedAt = DateTimeOffset.UtcNow;
+
+            var linked = _affixManager.AffixPresets.FirstOrDefault(p =>
+                p.LinkedBuildId == build.Id && CommunityBuildUrlParser.ParseSourceName(p.SourceSite) == build.Source);
+            if (build.Stages.Count(s => s.Name == stage.Name) == 1 &&
+                linked?.InactiveStageFilters?.TryGetValue(stage.Name, out var saved) == true)
+            {
+                var restored = JsonSerializer.Deserialize<StageFilters>(JsonSerializer.SerializeToUtf8Bytes(saved))!;
+                preset.ItemAffixes = restored.Affixes;
+                preset.ItemAspects = restored.Aspects;
+                preset.ItemUniques = restored.Uniques;
+                preset.ItemSigils = restored.Sigils;
+                preset.ItemRunes = restored.Runes;
+            }
+            try
+            {
+                _affixManager.AddAffixPreset(preset);
+            }
+            catch
+            {
+                _affixManager.AffixPresets.Remove(preset);
+                throw;
+            }
+            return preset;
+        }
+
+        private object ImportStages(JsonElement? parameters)
+        {
+            var source = CommunityBuildUrlParser.ParseSourceName(ReadString(parameters, "source"));
+            var build = FindBuild(source, ReadString(parameters, "buildId"))
+                ?? throw new WebRpcException(WebRpcErrorCodes.InvalidParams, "本地构筑已变更，请重新选择。");
+            if (parameters is not { ValueKind: JsonValueKind.Object } args ||
+                !args.TryGetProperty("stageIds", out var ids) || ids.ValueKind != JsonValueKind.Array ||
+                ids.EnumerateArray().Any(id => id.ValueKind != JsonValueKind.String))
+                throw new WebRpcException(WebRpcErrorCodes.InvalidParams, "请选择要导入的阶段。");
+            var selected = ids.EnumerateArray().Select(id => id.GetString()).ToHashSet();
+            var stages = build.Stages.Where(stage => selected.Contains(stage.Id)).ToArray();
+            var startId = ReadString(parameters, "startStageId");
+            if (stages.Length == 0 || stages.Length != selected.Count || (startId != null && !selected.Contains(startId)))
+                throw new WebRpcException(WebRpcErrorCodes.InvalidParams, "阶段选择已失效，请重新选择。");
+
+            string? active = null;
+            foreach (var stage in stages)
+            {
+                var preset = ImportStage(build, stage);
+                if (stage.Id == startId) active = preset.Name;
+            }
+
+            if (active != null)
+            {
+                _settingsManager.Settings.IsPickupFilterPaused = false;
+                ActivateAndSync(active, build, startId);
+            }
+            return new { activePresetName = active };
+        }
 
         internal string ApplyStage(ImportedBuild build, string variantName, bool activate,
             string? customName = null, AffixPreset? origin = null)
@@ -382,8 +522,10 @@ namespace D4Companion.WebBridge.Handlers
             };
         }
 
-        private void ActivateAndSync(string presetName)
+        internal void ActivateAndSync(string presetName, ImportedBuild? build = null, string? stageId = null)
         {
+            if (build != null && stageId != null)
+                _settingsManager.Settings.LastStageByBuild[BuildKey(build.Source, build.Url ?? build.Id)] = stageId;
             _settingsManager.Settings.SelectedAffixPreset = presetName;
             _settingsManager.SaveSettings();
             _snapshotService.SetTargetPreset(presetName);

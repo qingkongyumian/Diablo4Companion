@@ -35,7 +35,7 @@ const tools = useToolsStore();
 const resetConfirmOpen = ref(false);
 
 const tabItems: { key: SeasonTab; label: string }[] = [
-  { key: 'guide', label: 'ROI 下一步 & 里程碑' },
+  { key: 'guide', label: '赛季进度' },
   { key: 'systems', label: 'S16 核心系统详解' },
   { key: 'classes', label: '职业雕文与附魔速查' },
   { key: 'loot', label: '本方案掉落清单' },
@@ -106,7 +106,7 @@ async function confirmResetProgress() {
             S16 赛季指南
           </h1>
           <p class="mt-0.5 text-[11px] leading-[15px] text-ink-muted">
-            零内存读取 · 阶段自判 · 定点刷图
+            阶段建议与装备掉落
           </p>
         </div>
 
@@ -186,7 +186,7 @@ async function confirmResetProgress() {
       </div>
 
       <template v-else-if="season.overview">
-        <!-- Tab 1: ROI 下一步 & 里程碑 -->
+        <!-- Tab 1: 赛季进度 -->
         <div v-if="season.activeTab === 'guide'" class="space-y-4">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
@@ -205,7 +205,7 @@ async function confirmResetProgress() {
           <!-- Top 3 ROI 下一步推荐 -->
           <div class="space-y-2">
             <h3 class="text-[13px] leading-[20px] font-semibold text-ink-bronze">
-              当前最高 ROI 行动建议 (Next-Best Action Top 3)
+              优先行动
             </h3>
             <div class="grid grid-cols-1 gap-2.5 xl:grid-cols-3">
               <AppCard

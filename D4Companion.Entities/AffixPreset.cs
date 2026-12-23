@@ -67,6 +67,14 @@ namespace D4Companion.Entities
         public string? SourceVariantName { get; set; }
 
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? SourceStageId { get; set; }
+
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public List<string>? CompletedEquipmentSlots { get; set; }
+
+        public bool IsFavoriteStage { get; set; }
+
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public DateTimeOffset? LastSyncedAt { get; set; }
 
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
@@ -90,6 +98,9 @@ namespace D4Companion.Entities
             if ((PinnedFarmingTargets == null || PinnedFarmingTargets.Count == 0) && previous.PinnedFarmingTargets is { Count: > 0 })
                 PinnedFarmingTargets = new List<string>(previous.PinnedFarmingTargets);
             LootChecklistId ??= previous.LootChecklistId;
+            SourceStageId ??= previous.SourceStageId;
+            CompletedEquipmentSlots ??= previous.CompletedEquipmentSlots?.ToList();
+            IsFavoriteStage = previous.IsFavoriteStage;
             if (string.IsNullOrWhiteSpace(SourceSite) && !string.IsNullOrWhiteSpace(previous.SourceSite))
                 SourceSite = previous.SourceSite;
             if (string.IsNullOrWhiteSpace(SourceBuildId) && !string.IsNullOrWhiteSpace(previous.SourceBuildId))

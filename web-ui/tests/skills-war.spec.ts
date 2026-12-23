@@ -1,14 +1,19 @@
 import { mount } from '@vue/test-utils';
+import { h } from 'vue';
+import { TooltipProvider } from 'reka-ui';
 import { expect, it } from 'vitest';
 import D4SkillTile from '@/components/d4/D4SkillTile.vue';
 import WarPlanTab from '@/views/BuildStudio/WarPlanTab.vue';
 
 it('opens and closes a skill branch description without hover', async () => {
-  const wrapper = mount(D4SkillTile, { props: { skill: {
+  const skill = {
     name: '暴风雪', id: '1', key: 'snow', isActiveSkill: true, isEquippedBar: true,
     category: '核心', rank: 2, iconUrl: '', description: '',
     mods: [{ name: '增强', description: '延长持续时间', isMajorVariant: true }],
-  } } });
+  };
+  const wrapper = mount({
+    render: () => h(TooltipProvider, null, { default: () => h(D4SkillTile, { skill }) }),
+  });
   const button = wrapper.get('button');
   await button.trigger('click');
   expect(wrapper.text()).toContain('延长持续时间');

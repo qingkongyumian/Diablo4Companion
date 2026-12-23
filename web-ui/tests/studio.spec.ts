@@ -34,9 +34,14 @@ describe('BuildStudioView (Phase 1)', () => {
     await flushPromises();
     const studio = useStudioStore();
     expect(studio.context).not.toBeNull();
+    expect(wrapper.text()).toContain('目标装备');
+    expect(wrapper.text()).toContain('构筑阶段');
+    const originalOverview = wrapper.findAll('button').find(button => button.text() === '原版总览');
+    expect(originalOverview).toBeDefined();
+    await originalOverview!.trigger('click');
     expect(wrapper.text()).toContain('目标配装');
     expect(wrapper.text()).toContain('我的装备');
-    expect(wrapper.text()).toContain('S16 赫拉迪姆护身符星盘');
+    expect(wrapper.text()).toContain('赫拉迪姆护身符');
     expect(wrapper.text()).toContain('符文之语连携');
 
     expect(wrapper.text()).not.toContain('目标 BD 阶段');

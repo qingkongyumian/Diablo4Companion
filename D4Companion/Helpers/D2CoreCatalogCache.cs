@@ -32,12 +32,17 @@ public sealed record CatalogSkillInfo(
     IReadOnlyDictionary<string, CatalogSkillModInfo> ModsByIdOrEngName,
     string PrimaryCategory = "")
 {
+    public IReadOnlyList<string> Val2ByRank { get; init; } = [];
+    public string EnchantmentDescription { get; init; } = string.Empty;
+
     public string GetRankedDescription(int rank)
     {
-        if (Val1ByRank.Count == 0 || string.IsNullOrWhiteSpace(BaseDesc))
-            return BaseDesc;
-        int idx = Math.Clamp(rank - 1, 0, Val1ByRank.Count - 1);
-        return BaseDesc.Replace("{val1}", Val1ByRank[idx], StringComparison.OrdinalIgnoreCase);
+        static string AtRank(IReadOnlyList<string> values, int rank) =>
+            values.Count == 0 || string.IsNullOrWhiteSpace(values[Math.Clamp(rank - 1, 0, values.Count - 1)])
+                ? "（数值未提供）" : values[Math.Clamp(rank - 1, 0, values.Count - 1)];
+
+        return BaseDesc.Replace("{val1}", AtRank(Val1ByRank, rank), StringComparison.OrdinalIgnoreCase)
+            .Replace("{val2}", AtRank(Val2ByRank, rank), StringComparison.OrdinalIgnoreCase);
     }
 }
 
@@ -192,7 +197,7 @@ public static partial class D2CoreCatalogCache
     [GeneratedRegex(@"\{[^}]+\}")]
     private static partial Regex D4TagRegex();
 
-    [GeneratedRegex(@"\[(?<range>[^|\]]+)\]")]
+    [GeneratedRegex(@"\[(?<range>\{VALUE\d*\}(?:\*100)?)(?:\|(?<format>[0-9x%]*)\|)?\]")]
     private static partial Regex TalismanTplTokenRegex();
 
     public static void EnsureInitialized()
@@ -316,12 +321,14 @@ public static partial class D2CoreCatalogCache
             .Replace("{br}", "\n", StringComparison.OrdinalIgnoreCase)
             .Replace("\\n", "\n", StringComparison.Ordinal);
 
-        // Preserve {val1}, {h0}, {h1} before stripping color tags like {c_label}, {/c}, {u}, {icon:...}, {val2}
+        // Keep catalog value markers while removing presentation tags.
         text = text.Replace("{val1}", "__VAL1_PLACEHOLDER__", StringComparison.Ordinal);
+        text = text.Replace("{val2}", "__VAL2_PLACEHOLDER__", StringComparison.Ordinal);
         text = text.Replace("{h0}", "__H0_PLACEHOLDER__", StringComparison.Ordinal);
         text = text.Replace("{h1}", "__H1_PLACEHOLDER__", StringComparison.Ordinal);
         text = D4TagRegex().Replace(text, string.Empty);
         text = text.Replace("__VAL1_PLACEHOLDER__", "{val1}", StringComparison.Ordinal);
+        text = text.Replace("__VAL2_PLACEHOLDER__", "{val2}", StringComparison.Ordinal);
         text = text.Replace("__H0_PLACEHOLDER__", "{h0}", StringComparison.Ordinal);
         text = text.Replace("__H1_PLACEHOLDER__", "{h1}", StringComparison.Ordinal);
         text = Regex.Replace(text, @"\(\s*\)|（\s*）", string.Empty);
@@ -407,24 +414,22 @@ public static partial class D2CoreCatalogCache
         if (!_charmAffixesByKey.TryGetValue(affixKey.Trim(), out var info))
             return string.Empty;
 
-        if (value.HasValue && !string.IsNullOrWhiteSpace(info.DescTpl))
+        if (!string.IsNullOrWhiteSpace(info.DescTpl))
         {
-            double v = value.Value;
             string formatted = TalismanTplTokenRegex().Replace(info.DescTpl, match =>
             {
                 string expr = match.Groups["range"].Value;
                 bool times100 = expr.Contains("*100", StringComparison.Ordinal);
-                bool hasPct = expr.Contains('%', StringComparison.Ordinal);
-                bool hasX = expr.Contains('x', StringComparison.Ordinal);
-                bool zeroDec = expr.Contains("|0|", StringComparison.Ordinal);
+                string format = match.Groups["format"].Value;
+                if (!value.HasValue) return "（数值未提供）";
 
-                double num = times100 ? v * 100.0 : v;
-                string numStr = zeroDec
-                    ? Math.Round(num).ToString("0", CultureInfo.InvariantCulture)
-                    : num.ToString("0.#", CultureInfo.InvariantCulture);
-                if (hasPct && hasX) return $"{numStr}%[x]";
-                if (hasPct) return $"{numStr}%";
-                return numStr;
+                double number = times100 ? value.Value * 100.0 : value.Value;
+                int digits = format.Length > 0 && char.IsAsciiDigit(format[0]) ? format[0] - '0' : 2;
+                string pattern = digits == 0 ? "0" : "0." + new string('#', digits);
+                string text = number.ToString(pattern, CultureInfo.InvariantCulture);
+                if (format.Contains('%')) text += "%";
+                if (format.Contains('x')) text += "[x]";
+                return text;
             });
             return formatted.Replace("{br}", "\n", StringComparison.OrdinalIgnoreCase).Trim();
         }
@@ -578,15 +583,10 @@ public static partial class D2CoreCatalogCache
                 }
             }
 
-            var val1 = new List<string>();
-            if (el.TryGetProperty("val1", out var valEl) && valEl.ValueKind == JsonValueKind.Array)
-            {
-                foreach (var v in valEl.EnumerateArray())
-                {
-                    string s = ReadStringOrNumber(v);
-                    if (!string.IsNullOrWhiteSpace(s)) val1.Add(s);
-                }
-            }
+            static string[] RankValues(JsonElement skill, string name) =>
+                skill.TryGetProperty(name, out var values) && values.ValueKind == JsonValueKind.Array
+                    ? values.EnumerateArray().Select(ReadStringOrNumber).ToArray()
+                    : [];
 
             var mods = new List<CatalogSkillModInfo>();
             var modsByIdOrEng = new Dictionary<string, CatalogSkillModInfo>(StringComparer.OrdinalIgnoreCase);
@@ -646,7 +646,11 @@ public static partial class D2CoreCatalogCache
 
             var info = new CatalogSkillInfo(
                 id, key, icon, name, engName, isActive, charKey,
-                string.Join("\n", descLines), val1, mods, modsByIdOrEng, primaryCat);
+                string.Join("\n", descLines), RankValues(el, "val1"), mods, modsByIdOrEng, primaryCat)
+            {
+                Val2ByRank = RankValues(el, "val2"),
+                EnchantmentDescription = StripD4Tags(ReadString(el, "enchantment"))
+            };
 
             if (!string.IsNullOrWhiteSpace(id)) byId.TryAdd(id, info);
             if (!string.IsNullOrWhiteSpace(key))
@@ -749,7 +753,8 @@ public static partial class D2CoreCatalogCache
                     affixes.TryAdd(key, new CatalogCharmAffixInfo(
                         key,
                         StripD4Tags(ReadString(a, "desc")),
-                        StripD4Tags(ReadString(a, "descTpl"))));
+                        Regex.Replace(StripD4Tags(Regex.Replace(ReadString(a, "descTpl"), @"\{(VALUE\d*)\}", "%%$1%%")),
+                            @"%%(VALUE\d*)%%", "{$1}")));
                 }
             }
         }

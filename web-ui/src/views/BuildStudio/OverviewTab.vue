@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
-import { ChevronRight, Compass, RotateCw } from 'lucide-vue-next';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { Bookmark, Check, ChevronRight, Compass, Hexagon, Layers, Orbit, Shield, Star, Zap } from 'lucide-vue-next';
 import {
   TooltipContent,
   TooltipPortal,
@@ -16,16 +16,21 @@ import type {
 import {
   D4CharmOrbit,
   D4ItemFrame,
-  D4ItemTooltip,
   D4RunePair,
   D4SkillBar,
 } from '@/components/d4';
-import { AppBadge, AppButton, AppCard, AppEmptyState } from '@/components/ui';
+import StudioEquipmentDetails from './StudioEquipmentDetails.vue';
+import D4Inspect from '@/components/d4/D4Inspect.vue';
+import { presetsApi } from '@/api/endpoints';
+import { useToast } from '@/composables/useToast';
+import { AppBadge, AppButton, AppCard, AppDrawer, AppEmptyState } from '@/components/ui';
 import { cn } from '@/lib/cn';
-import { getClassIconUrl, getSlotIconUrl } from '@/lib/staticAssets';
+import { getClassIconUrl, getSlotIconUrl, getStaticIconUrl } from '@/lib/staticAssets';
 
 interface Props {
   context: StudioContextDto;
+  original?: boolean;
+  switching?: boolean;
   diagnostics?: SnapshotDiagnosticsPayload | null;
 }
 
@@ -33,14 +38,65 @@ const props = defineProps<Props>();
 
 const emit = defineEmits<{
   selectSlot: [slotKey: string];
+  switchStage: [name: string];
+  skills: [];
+  paragon: [];
+  progressUpdated: [progress: { completedSlots: string[]; favorite: boolean }];
+  affixes: [];
   jumpParagon: [boardKey: string];
 }>();
 
 const portraitFailed = ref(false);
 watch(() => props.context.paperdollUrl, () => { portraitFailed.value = false; });
-const glyphIconFailed = ref<Record<string, boolean>>({});
 const expertiseImgFailed = ref<Record<string, boolean>>({});
 const paperdollMode = ref<'target' | 'live'>('target');
+
+const toast = useToast();
+const drawer = ref<'item' | 'progress' | 'favorites' | null>(null);
+const pinnedKey = ref('');
+const hoveredKey = ref('');
+const savingProgress = ref(false);
+const completed = computed(() => new Set(props.context.completedSlots ?? []));
+const completedCount = computed(() => props.context.slots.filter(slot => completed.value.has(slot.slotKey)).length);
+const remaining = computed(() => props.context.slots.filter(slot => !completed.value.has(slot.slotKey)));
+const pinnedSlot = computed(() => props.context.slots.find(slot => slot.slotKey === pinnedKey.value));
+
+watch(() => props.context.presetName, () => { drawer.value = null; hoveredKey.value = ''; });
+
+function pin(slotKey: string) {
+  if (props.original) {
+    emit('selectSlot', slotKey);
+    return;
+  }
+  pinnedKey.value = slotKey;
+  drawer.value = 'item';
+}
+
+function pinOnAlt(event: KeyboardEvent) {
+  if (event.key === 'Alt' && !event.repeat && !event.ctrlKey && !event.shiftKey && !event.metaKey && hoveredKey.value && !drawer.value && !props.original) {
+    event.preventDefault();
+    pin(hoveredKey.value);
+  }
+}
+
+onMounted(() => window.addEventListener('keydown', pinOnAlt));
+onBeforeUnmount(() => window.removeEventListener('keydown', pinOnAlt));
+
+async function updateProgress(slotKey?: string) {
+  if (savingProgress.value || !props.context.presetName) return;
+  const name = props.context.presetName;
+  savingProgress.value = true;
+  try {
+    const progress = await presetsApi.updateStageProgress(name, slotKey
+      ? { slotKey, completed: !completed.value.has(slotKey) }
+      : { favorite: !props.context.favorite });
+    if (props.context.presetName === name) emit('progressUpdated', progress);
+  } catch (error) {
+    toast.warning(error instanceof Error ? error.message : String(error));
+  } finally {
+    savingProgress.value = false;
+  }
+}
 
 const diagMap = computed(() => {
   const map = new Map<string, SlotDiagnosticDto>();
@@ -119,7 +175,7 @@ function projectDisplaySlot(targetSlot: StudioSlotDto): StudioSlotDto {
   };
 }
 
-const displaySlots = computed(() => props.context.slots.map(projectDisplaySlot));
+const displaySlots = computed(() => props.original ? props.context.slots.map(projectDisplaySlot) : props.context.slots);
 const columns = computed(() => (['left', 'right'] as const).map((side) => ({
   side,
   slots: displaySlots.value.filter((slot) => slot.side === side),
@@ -148,19 +204,29 @@ function slotRarityTitleClass(rarity: string): string {
 </script>
 
 <template>
-  <div class="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1.12fr)_minmax(420px,0.9fr)]">
+  <div
+    class="overview grid items-start gap-4"
+    :class="{ 'overview--original': original }"
+  >
     <div class="min-w-0 space-y-4">
-      <AppCard padding="none" class="overflow-hidden">
-        <header class="flex items-center justify-between gap-2 px-3 py-2">
+      <AppCard padding="none" class="overflow-hidden" :class="!original ? 'border-edge-gold/50' : ''">
+        <header class="flex min-h-11 items-center gap-2 px-4 py-2" :class="{ 'justify-between': original }">
           <h2 class="flex items-center gap-2 text-[14px] leading-[20px] font-semibold text-ink-primary">
+            <Shield v-if="!original" class="h-4 w-4 text-ink-gold" />
             <img
-              :src="context.classIconUrl || getClassIconUrl(context.classShortCode || context.classKey)"
+              v-else :src="context.classIconUrl || getClassIconUrl(context.classShortCode || context.classKey)"
               alt=""
               class="h-5 w-5 object-contain"
             />
-            {{ context.className }}装备
+            {{ original ? context.className + "装备" : "目标装备" }}
           </h2>
-          <div class="flex gap-1" role="group" aria-label="装备来源">
+          <template v-if="!original">
+            <AppButton variant="icon" size="sm" :tooltip="context.favorite ? '取消收藏阶段' : '收藏阶段'" :aria-pressed="Boolean(context.favorite)" :disabled="savingProgress" @click="updateProgress()">
+              <Star class="h-4 w-4 text-ink-gold" :fill="context.favorite ? 'currentColor' : 'none'" />
+            </AppButton>
+            <span class="ml-auto hidden text-[12px] text-ink-secondary min-[1150px]:inline">悬停预览 · 点击固定</span>
+          </template>
+          <div v-else class="flex gap-1" role="group" aria-label="装备来源">
             <AppButton
               v-for="mode in (['target', 'live'] as const)"
               :key="mode"
@@ -181,12 +247,12 @@ function slotRarityTitleClass(rarity: string): string {
           description="可切换到其他阶段查看配装。"
           :icon="Compass"
         />
-        <div v-else class="relative isolate overflow-hidden border-t border-edge-gold/50 bg-surface-0">
+        <div v-else class="relative isolate overflow-hidden bg-surface-0">
           <img
             v-if="context.paperdollUrl && !portraitFailed"
             :src="context.paperdollUrl"
             alt=""
-            class="pointer-events-none absolute inset-0 -z-20 h-full w-full object-cover object-top"
+            class="paperdoll-portrait pointer-events-none absolute inset-0 -z-20 h-full w-full object-contain"
             @error="portraitFailed = true"
           />
           <img
@@ -197,14 +263,13 @@ function slotRarityTitleClass(rarity: string): string {
             @error="($event.target as HTMLImageElement).hidden = true"
           />
           <div class="absolute inset-0 -z-10 bg-linear-to-r from-surface-0/90 via-surface-0/10 to-surface-0/90" />
-          <div class="grid grid-cols-2 gap-x-[20%] p-4">
+          <div class="grid grid-cols-2 gap-x-[20%] px-4 pb-4 pt-1">
             <div
               v-for="{ side, slots } in columns"
               :key="side"
-              class="flex min-w-0 flex-col justify-between gap-3"
-              :class="side === 'right' && 'items-end'"
+              class="flex min-w-0 flex-col justify-between gap-3" :class="side === 'right' ? 'items-end' : undefined"
             >
-              <TooltipRoot v-for="slot in slots" :key="slot.slotKey" :delay-duration="120">
+              <TooltipRoot v-for="slot in slots" :key="slot.slotKey" :delay-duration="120" :disabled="Boolean(drawer)">
                 <TooltipTrigger as-child>
                   <button
                     type="button"
@@ -213,11 +278,15 @@ function slotRarityTitleClass(rarity: string): string {
                     :class="cn(
                       'group/gear flex max-w-full cursor-pointer items-start gap-2 rounded-sm text-left focus-visible:outline-edge-gold-bright',
                       side === 'right' && 'flex-row-reverse text-right',
+                      !original && 'min-h-[76px] items-center rounded-sm py-1 hover:bg-surface-2/50',
                     )"
-                    @click="emit('selectSlot', slot.slotKey)"
+                    @pointerenter="hoveredKey = slot.slotKey"
+                    @pointerleave="hoveredKey = ''"
+                    @click="pin(slot.slotKey)"
                   >
                     <D4ItemFrame
                       :rarity="slot.rarity"
+                      :size="original ? 'md' : 'sm'"
                       :image-src="slot.iconUrl"
                       :fallback-icon-src="slot.slotIconUrl || getSlotIconUrl(slot.slotKey)"
                       :slot-label="slot.slotDisplayName"
@@ -228,6 +297,7 @@ function slotRarityTitleClass(rarity: string): string {
                       class="group-hover/gear:ring-1 group-hover/gear:ring-edge-gold-bright"
                     />
                     <span class="min-w-0 pt-1">
+                      <span v-if="!original" class="block text-[12px] text-ink-secondary">{{ slot.slotDisplayName }} · {{ slot.affixes.length }} 词缀</span>
                       <span :class="cn('line-clamp-2 text-[14px] leading-[20px] font-semibold break-words', slotRarityTitleClass(slot.rarity))">
                         {{ slot.itemName }}
                       </span>
@@ -243,78 +313,56 @@ function slotRarityTitleClass(rarity: string): string {
                     <p v-if="paperdollMode === 'live' && !slot.hasEquipped" class="rounded-md border border-edge-strong bg-surface-4 p-3 text-ink-secondary">
                       {{ slot.slotDisplayName }}尚未录入。开启录制后，在游戏中悬停装备。
                     </p>
-                    <D4ItemTooltip
-                      v-else
-                      :name="slot.itemName"
-                      :slot-name="`${slot.slotDisplayName} · ${slot.itemType}`"
-                      :rarity="slot.rarity"
-                      :item-power="slot.itemPower"
-                      :quality="slot.quality"
-                      :base-stat-text="slot.baseStatText"
-                      :drop-source="slot.dropSource"
-                      :image-src="slot.iconUrl"
-                      :fallback-icon-src="slot.slotIconUrl || getSlotIconUrl(slot.slotKey)"
-                      :sockets="slot.sockets"
-                      :greater-count="greaterAffixCount(slot)"
-                      :affixes="slot.affixes"
-                      :aspect-name="slot.aspectName"
-                      :aspect-description="slot.aspectDescription"
-                      :aspect-icon-url="slot.aspectIconUrl"
-                      :transfigured-text="slot.transfiguredText || undefined"
-                      :horadric-text="slot.horadricText || undefined"
-                      :flavor-text="slot.flavorText"
-                      :live-gap-text="slot.liveState === 'none' ? undefined : slot.liveGapText"
-                    />
+                    <StudioEquipmentDetails v-else :equipment="slot" />
                   </TooltipContent>
                 </TooltipPortal>
               </TooltipRoot>
             </div>
           </div>
-          <div v-if="context.skills.activeBar.length" class="bg-linear-to-t from-surface-0 to-transparent px-3 pb-3">
+          <div v-if="original && context.skills.activeBar.length" class="bg-linear-to-t from-surface-0 to-transparent px-3 pb-3">
             <D4SkillBar compact :skills="context.skills.activeBar" />
           </div>
         </div>
       </AppCard>
 
-      <AppCard v-if="context.expertise?.items.length" padding="sm">
-        <div>
-          <div class="mb-2 flex items-center justify-between">
-            <span class="text-[12px] leading-[18px] font-semibold text-ink-bronze">
-              {{ context.expertise.title }}
-            </span>
-            <AppBadge tone="neutral" size="sm">{{ context.expertise.items.length }} 槽</AppBadge>
-          </div>
-          <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
-            <div
-              v-for="item in context.expertise.items"
-              :key="item.key"
-              class="flex items-center gap-2 rounded-sm border border-edge-gold/50 bg-surface-2 px-2.5 py-1.5"
-            >
-              <div class="d4-skill-slot-frame flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-sm">
+      <AppCard
+        v-if="(!original && context.skills.activeBar.length) || context.expertise?.items.length"
+        padding="md" class="space-y-2 xl:min-h-[178px]"
+      >
+        <header v-if="!original && context.skills.activeBar.length" class="flex items-center gap-2">
+          <Zap class="h-4 w-4 text-ink-gold" />
+          <h2 class="text-[14px] font-semibold">主动技能</h2>
+          <AppButton class="ml-auto" variant="ghost" size="sm" @click="emit('skills')">技能搭配<ChevronRight class="h-4 w-4" /></AppButton>
+        </header>
+        <D4SkillBar v-if="!original && context.skills.activeBar.length" compact :skills="context.skills.activeBar" />
+        <div v-if="context.expertise?.items.length" class="flex flex-wrap items-center justify-center gap-2 border-t border-edge-subtle pt-2">
+          <h2 class="text-[12px] font-medium text-ink-secondary">{{ original ? context.expertise.title : context.expertise.items[0].roleLabel.replace(/\s*#\d+$/, '') }}</h2>
+          <D4Inspect
+            v-for="item in context.expertise.items" :key="item.key"
+            :name="item.name" :subtitle="item.roleLabel" :icon-url="item.iconUrl" side="top"
+          >
+            <template #default="{ pin: pinDetails }">
+              <AppButton variant="ghost" size="sm" @click="pinDetails">
                 <img
                   v-if="item.iconUrl && !expertiseImgFailed[item.key]"
-                  :src="item.iconUrl"
-                  :alt="item.name"
-                  class="h-full w-full object-cover"
+                  :src="item.iconUrl" alt="" class="h-5 w-5 object-contain"
                   @error="expertiseImgFailed[item.key] = true"
                 />
-              </div>
-              <div class="min-w-0 flex-1">
-                <p class="truncate text-[12px] leading-[17px] font-semibold text-ink-primary">{{ item.name }}</p>
-                <p class="truncate text-[11px] leading-[15px] text-ink-muted">{{ item.roleLabel }}</p>
-              </div>
-            </div>
-          </div>
+                {{ item.name }}
+              </AppButton>
+            </template>
+            <template #details><p class="whitespace-pre-line">{{ item.description || '来源未提供职业机制详情。' }}</p></template>
+          </D4Inspect>
         </div>
       </AppCard>
     </div>
 
     <!-- 右栏（对齐暗黑核右区：S16 护身符星盘 + 符文之语 + 巅峰序列） -->
-    <div class="space-y-4">
+    <div class="min-w-0 space-y-4">
       <AppCard variant="panel" padding="sm" class="space-y-2">
         <header class="flex items-center justify-between">
-          <h2 class="text-[14px] leading-[20px] font-semibold text-ink-primary">
-            S16 赫拉迪姆护身符星盘
+          <h2 class="flex items-center gap-2 text-[14px] leading-5 font-semibold">
+            <Orbit class="h-4 w-4 text-ink-gold" />赫拉迪姆护身符
           </h2>
           <AppBadge tone="gold" size="sm">
             {{ (context.charms.seal ? 1 : 0) + context.charms.items.length }} 槽位
@@ -323,10 +371,9 @@ function slotRarityTitleClass(rarity: string): string {
         <D4CharmOrbit :charms="context.charms" />
       </AppCard>
 
-      <AppCard variant="panel" padding="sm" class="space-y-2.5">
+      <AppCard variant="panel" padding="md" class="space-y-2">
         <header class="flex items-center justify-between">
-          <h2 class="text-[14px] leading-[20px] font-semibold text-ink-primary">符文之语连携</h2>
-          <AppBadge tone="neutral" size="sm">{{ context.runes.length }} 组</AppBadge>
+          <h2 class="flex items-center gap-2 text-[14px] leading-5 font-semibold"><Hexagon class="h-4 w-4 text-ink-gold" />{{ original ? '符文之语连携' : '符文之语' }}</h2>
         </header>
 
         <div v-if="context.runes.length > 0" class="space-y-2">
@@ -334,10 +381,10 @@ function slotRarityTitleClass(rarity: string): string {
             v-for="(pair, idx) in context.runes"
             :key="idx"
             :ritual-name="pair.ritualName"
-            :ritual-trigger="pair.ritualDescription || '触发仪式条件'"
+            :ritual-trigger="pair.ritualDescription"
             :ritual-icon-url="pair.ritualIconUrl"
             :invocation-name="pair.invocationName"
-            :invocation-effect="pair.invocationDescription || '释放祈愿效果'"
+            :invocation-effect="pair.invocationDescription"
             :invocation-icon-url="pair.invocationIconUrl"
           />
         </div>
@@ -346,61 +393,145 @@ function slotRarityTitleClass(rarity: string): string {
         </p>
       </AppCard>
 
-      <AppCard variant="panel" padding="sm" class="space-y-2.5">
-        <header class="flex items-center justify-between">
-          <h2 class="text-[14px] leading-[20px] font-semibold text-ink-primary">巅峰序列与雕文</h2>
-          <AppBadge tone="gold" size="sm">
-            {{ context.paragon.boards.length }} 盘 · {{ context.paragon.totalActiveNodes }} 点
-          </AppBadge>
+      <AppCard variant="panel" padding="md" class="space-y-2.5 xl:min-h-[196px]">
+        <header class="flex items-center justify-between gap-2">
+          <h2 class="flex items-center gap-2 text-[14px] leading-5 font-semibold">
+            <Layers class="h-4 w-4 text-ink-gold" />巅峰 · {{ context.paragon.totalActiveNodes }} 点
+          </h2>
+          <AppButton v-if="context.paragon.boards.length" variant="ghost" size="sm" @click="emit('paragon')">
+            查看巅峰盘<ChevronRight class="h-4 w-4" />
+          </AppButton>
         </header>
 
-        <div v-if="context.paragon.boards.length > 0" class="space-y-1.5">
-          <button
-            v-for="board in context.paragon.boards"
-            :key="board.boardKey"
-            type="button"
-            class="flex w-full items-center justify-between gap-2 rounded-sm border border-edge-subtle bg-surface-2 px-2.5 py-2 text-left transition-colors duration-120 hover:border-edge-gold hover:bg-surface-3 cursor-pointer"
-            @click="emit('jumpParagon', board.boardKey)"
+        <div v-if="context.paragon.boards.length" class="grid grid-cols-5 gap-1">
+          <D4Inspect
+            v-for="board in context.paragon.boards" :key="board.boardKey"
+            :name="board.glyph?.name || board.boardName" :subtitle="board.boardName"
+            :icon-url="board.glyph?.iconUrl" side="top"
           >
-            <div class="flex min-w-0 items-center gap-2">
-              <span class="rounded-sm bg-surface-1 px-1.5 py-0.5 text-[11px] leading-[15px] font-semibold tabular-nums text-ink-bronze">
-                #{{ board.index + 1 }}
-              </span>
-              <div class="min-w-0">
-                <p class="truncate text-[13px] leading-[20px] font-medium text-ink-primary">
-                  {{ board.boardName }}
-                </p>
-                <p class="truncate text-[11px] leading-[15px] text-ink-muted tabular-nums">
-                  {{ board.activeCount }} 节点
-                  <span v-if="board.glyph"> · {{ board.glyph.name }}<template v-if="board.glyph.rank > 0"> (Lv.{{ board.glyph.rank }})</template></span>
-                </p>
-              </div>
-            </div>
-
-            <div class="flex shrink-0 items-center gap-1.5">
-              <img
-                v-if="board.glyph?.iconUrl && !glyphIconFailed[board.boardKey]"
-                :src="board.glyph.iconUrl"
-                :alt="board.glyph.name"
-                class="h-6 w-6 rounded-full border border-edge-gold object-cover"
-                @error="glyphIconFailed[board.boardKey] = true"
-              />
-              <AppBadge v-if="board.rotate % 4 !== 0" tone="warning" size="sm">
-                <RotateCw class="h-3 w-3" />
-                <span>旋转 {{ board.rotate % 4 }} 次</span>
-              </AppBadge>
-              <ChevronRight class="h-4 w-4 text-ink-muted" />
-            </div>
-          </button>
+            <template #default>
+              <AppButton
+                variant="ghost" class="h-auto min-w-0 flex-col gap-1 px-1 py-2"
+                :aria-label="`查看巅峰盘 ${board.boardName}`" @click="emit('jumpParagon', board.boardKey)"
+              >
+                <img
+                  :key="board.glyph?.iconUrl" :src="board.glyph?.iconUrl || getStaticIconUrl('sigil_icon.png')" alt="" class="h-8 w-8 object-contain"
+                  @error="(event) => { const image = event.target as HTMLImageElement; if (image.src !== getStaticIconUrl('sigil_icon.png')) image.src = getStaticIconUrl('sigil_icon.png'); else image.hidden = true; }"
+                />
+                <span class="w-full truncate">{{ board.glyph?.name || board.boardName }}</span>
+                <span class="text-[11px] text-ink-secondary">{{ board.activeCount }} 点</span>
+              </AppButton>
+            </template>
+            <template #details>
+              <p>旋转 {{ board.rotate % 4 }} 次 · {{ board.activeCount }} 点</p>
+              <p v-if="board.glyph?.rank">雕文等级 {{ board.glyph.rank }}</p>
+              <p class="whitespace-pre-line">{{ board.glyph?.effectDesc || '来源未提供雕文效果。' }}</p>
+            </template>
+          </D4Inspect>
         </div>
 
-        <AppEmptyState
-          v-else
-          title="暂无巅峰数据"
-          description="导入暗黑核 BD 或切换包含巅峰的阶段变体。"
-          :icon="Compass"
-        />
+        <AppEmptyState v-else description="当前阶段暂无巅峰盘。" :icon="Compass" />
       </AppCard>
     </div>
+
+    <div v-if="!original" class="overview__stages min-w-0 space-y-4">
+      <AppCard v-if="context.variants.length" padding="sm">
+        <header class="mb-2 flex items-center gap-2">
+          <Layers class="h-4 w-4 text-ink-gold" />
+          <h2 class="text-[14px] font-semibold">构筑阶段</h2>
+          <AppButton variant="icon" size="sm" class="ml-auto" tooltip="我的收藏" @click="drawer = 'favorites'"><Bookmark class="h-4 w-4" /></AppButton>
+          <span class="text-[12px] text-ink-secondary">{{ context.variants.findIndex(stage => stage.isSelected) + 1 }} / {{ context.variants.length }}</span>
+        </header>
+        <AppButton
+          v-for="(stage, index) in context.variants" :key="stage.id ?? stage.name"
+          variant="ghost" class="h-auto min-h-8 w-full justify-start px-2 text-left xl:min-h-[33px]"
+          :aria-current="stage.isSelected ? 'step' : undefined"
+          :class="stage.isSelected ? 'border-edge-gold/60 bg-brand-gold-soft text-ink-gold' : ''"
+          :disabled="switching" @click="emit('switchStage', stage.id ?? stage.name)"
+        >
+          <span class="text-[12px] text-ink-secondary">{{ String(index + 1).padStart(2, '0') }}</span>
+          <span class="min-w-0 flex-1 whitespace-normal break-words">{{ stage.name }}</span>
+          <Check v-if="stage.isSelected" class="h-4 w-4 shrink-0" />
+        </AppButton>
+      </AppCard>
+      <AppCard padding="sm" class="space-y-2">
+        <h2 class="text-[14px] font-semibold">配装清单</h2>
+        <div class="flex items-baseline justify-between gap-2">
+          <p class="text-[20px] font-semibold text-ink-gold">
+            {{ context.slots.length ? Math.round(completedCount * 100 / context.slots.length) : 0 }}%
+          </p>
+          <p class="text-[12px] text-ink-secondary">{{ completedCount }} / {{ context.slots.length }} 已达成</p>
+        </div>
+        <div
+          v-if="context.slots.length" role="progressbar" aria-label="配装进度"
+          :aria-valuenow="completedCount" :aria-valuemax="context.slots.length" aria-valuemin="0"
+          class="flex gap-1"
+        >
+          <span
+            v-for="index in context.slots.length" :key="index" class="h-1 flex-1 rounded-sm"
+            :class="index <= completedCount ? 'bg-edge-gold-bright' : 'bg-edge-strong'"
+          />
+        </div>
+        <p v-if="remaining.length" class="text-[12px] text-ink-secondary">待提升部位</p>
+        <AppButton
+          v-for="slot in remaining.slice(0, 3)" :key="slot.slotKey" variant="ghost"
+          class="w-full justify-start px-1" @click="pin(slot.slotKey)"
+        >
+          <span class="shrink-0">{{ slot.slotDisplayName }}</span>
+          <span class="min-w-0 flex-1 truncate text-right text-[11px] text-ink-secondary">{{ slot.affixes[0]?.label }}</span>
+          <ChevronRight class="h-4 w-4 shrink-0" />
+        </AppButton>
+        <AppButton v-if="context.slots.length" variant="secondary" class="w-full" @click="drawer = 'progress'">管理部位进度<ChevronRight class="h-4 w-4" /></AppButton>
+      </AppCard>
+    </div>
+    <AppDrawer
+      :open="Boolean(drawer)" :title="drawer === 'item' ? (pinnedSlot?.itemName || '装备详情') : drawer === 'favorites' ? '我的收藏' : '管理部位进度'"
+      :width="drawer === 'item' ? '480' : '380'" @update:open="value => { if (!value) drawer = null; }"
+    >
+      <template v-if="drawer === 'item' && pinnedSlot">
+        <StudioEquipmentDetails :equipment="pinnedSlot" />
+        <div class="mt-3 flex flex-wrap gap-2">
+          <AppButton size="sm" @click="drawer = null; emit('affixes')">全部词缀</AppButton>
+          <AppButton size="sm" @click="drawer = null; emit('selectSlot', pinnedKey)">快照对比</AppButton>
+          <AppButton variant="primary" size="sm" :disabled="savingProgress" @click="updateProgress(pinnedKey)">
+            {{ completed.has(pinnedKey) ? '撤销达成' : '标记为已达成' }}
+          </AppButton>
+        </div>
+      </template>
+      <template v-else-if="drawer === 'progress'">
+        <label v-for="slot in context.slots" :key="slot.slotKey" class="flex min-h-10 items-center gap-2 border-b border-edge-subtle">
+          <input type="checkbox" :checked="completed.has(slot.slotKey)" :disabled="savingProgress" class="accent-edge-gold-bright" @change="updateProgress(slot.slotKey)" />
+          <span>{{ slot.slotDisplayName }} · {{ slot.itemName }}</span>
+        </label>
+      </template>
+      <template v-else-if="drawer === 'favorites'">
+        <AppButton
+          v-for="stage in context.variants.filter(candidate => candidate.favorite)" :key="stage.id ?? stage.name"
+          variant="ghost" class="w-full justify-start" @click="drawer = null; emit('switchStage', stage.id ?? stage.name)"
+        >
+          {{ stage.name }}
+        </AppButton>
+        <AppEmptyState v-if="!context.variants.some(stage => stage.favorite)" description="点击装备区标题旁的星标收藏当前阶段。" />
+      </template>
+    </AppDrawer>
   </div>
 </template>
+
+<style scoped>
+.overview {
+  grid-template-columns: minmax(0, 1.42fr) minmax(0, 1fr) 240px;
+}
+.overview--original {
+  grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.9fr);
+}
+.paperdoll-portrait {
+  mask-image: linear-gradient(90deg, transparent 8%, var(--color-surface-0) 35% 65%, transparent 92%);
+}
+@media (max-width: 1230px) {
+  .overview { grid-template-columns: minmax(0, 1.42fr) minmax(0, 1fr); }
+  .overview__stages { grid-column: 1 / -1; }
+}
+@media (max-width: 1023px) {
+  .overview { grid-template-columns: minmax(0, 1fr); }
+}
+</style>

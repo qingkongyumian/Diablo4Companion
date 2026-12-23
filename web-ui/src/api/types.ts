@@ -69,6 +69,8 @@ export interface OpenPathResult {
 }
 
 export interface PresetSummary {
+  sourceStageId?: string | null;
+  isLastUsedStage?: boolean;
   name: string;
   classKey: string;
   classShortCode: string;
@@ -88,6 +90,7 @@ export interface PresetSummary {
 }
 
 export interface PresetsListPayload {
+  filterPaused?: boolean;
   activePresetName: string;
   presets: PresetSummary[];
 }
@@ -151,6 +154,8 @@ export interface StudioSlotDto {
 }
 
 export interface VariantSummaryDto {
+  favorite?: boolean;
+  id?: string;
   name: string;
   isSelected: boolean;
   presetName: string;
@@ -178,6 +183,7 @@ export interface CharmSetBonusDto {
 }
 
 export interface CharmSetDto {
+  setKey?: string;
   setName: string;
   charmCount?: number;
   gearBonusCount?: number;
@@ -201,6 +207,7 @@ export interface RunePairDto {
 }
 
 export interface SkillModDto {
+  points?: number;
   name: string;
   description: string;
   isMajorVariant: boolean;
@@ -243,6 +250,7 @@ export interface SkillLookupDto {
 }
 
 export interface SkillsSectionDto {
+  unknownAllocations?: Record<string, number>;
   activeBar: ActiveSkillDto[];
   groups: SkillGroupDto[];
   totalPoints: number;
@@ -379,6 +387,10 @@ export interface MercenarySectionDto {
 }
 
 export interface StudioContextDto {
+  completedSlots?: string[];
+  favorite?: boolean;
+  stageId?: string | null;
+  filterPaused?: boolean;
   presetName: string;
   activeGlobalPreset: string;
   isFilterSynced: boolean;
@@ -607,7 +619,19 @@ export interface CommunityPortalDto {
   hint: string;
 }
 
+export interface CommunityStageDto {
+  id: string;
+  name: string;
+  gearCount: number;
+  affixCount: number;
+  paragonCount: number;
+  paragonPoints: number;
+  presetName?: string | null;
+}
+
 export interface LocalCommunityBuildDto {
+  stages?: CommunityStageDto[];
+  lastStageId?: string | null;
   source: string;
   sourceName: string;
   id: string;

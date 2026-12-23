@@ -74,8 +74,8 @@ export const presetsApi = {
     return rpcBridge.invoke<PresetsListPayload>('presets.list');
   },
 
-  activate(name: string): Promise<{ activePresetName: string }> {
-    return rpcBridge.invoke<{ activePresetName: string }>('presets.activate', { name });
+  activate(name: string, resumeFilter = false): Promise<{ activePresetName: string }> {
+    return rpcBridge.invoke<{ activePresetName: string }>('presets.activate', { name, resumeFilter });
   },
 
   create(name: string, copyFrom?: string): Promise<PresetCreateResult> {
@@ -86,8 +86,20 @@ export const presetsApi = {
     return rpcBridge.invoke<PresetRenameResult>('presets.rename', { oldName, newName });
   },
 
-  delete(name: string): Promise<PresetDeleteResult> {
-    return rpcBridge.invoke<PresetDeleteResult>('presets.delete', { name });
+  delete(name: string, pauseOnDelete = false): Promise<PresetDeleteResult> {
+    return rpcBridge.invoke<PresetDeleteResult>('presets.delete', { name, pauseOnDelete });
+  },
+
+  deleteGroup(names: string[]): Promise<PresetDeleteResult> {
+    return rpcBridge.invoke<PresetDeleteResult>('presets.deleteGroup', { names });
+  },
+
+  updateStageProgress(name: string, patch: { slotKey?: string; completed?: boolean; favorite?: boolean }): Promise<{ completedSlots: string[]; favorite: boolean }> {
+    return rpcBridge.invoke('presets.updateStageProgress', { name, ...patch });
+  },
+
+  setFilterPaused(paused: boolean): Promise<PresetsListPayload> {
+    return rpcBridge.invoke<PresetsListPayload>('presets.setFilterPaused', { paused });
   },
 
   exportCode(name: string): Promise<PresetExportCodeResult> {
@@ -128,6 +140,10 @@ export const hubApi = {
     activate?: boolean;
   }): Promise<{ presetName: string }> {
     return rpcBridge.invoke<{ presetName: string }>('builds.createPresetFromLocalBuild', params);
+  },
+
+  importStages(params: { source: string; buildId: string; stageIds: string[]; startStageId?: string }): Promise<{ activePresetName?: string }> {
+    return rpcBridge.invoke('builds.importStages', params);
   },
 
   removeLocalBuild(source: string, buildId: string): Promise<{ removed: boolean }> {
@@ -224,7 +240,8 @@ export const buildsApi = {
   switchVariant(params: {
     buildId?: string;
     presetName?: string;
-    variantName: string;
+    variantName?: string;
+    stageId?: string;
     syncFilter?: boolean;
   }): Promise<StudioContextDto> {
     return rpcBridge.invoke<StudioContextDto>('builds.switchVariant', params);

@@ -59,8 +59,9 @@ namespace D4Companion.WebBridge.Handlers
 
         private object SwitchVariant(JsonElement? parameters)
         {
+            string? stageId = ReadString(parameters, "stageId");
             string? variantName = ReadString(parameters, "variantName");
-            if (string.IsNullOrWhiteSpace(variantName))
+            if (string.IsNullOrWhiteSpace(stageId) && string.IsNullOrWhiteSpace(variantName))
                 throw new WebRpcException(WebRpcErrorCodes.InvalidParams, "Missing required parameter \"variantName\".");
 
             string? buildId = ReadString(parameters, "buildId");
@@ -71,6 +72,20 @@ namespace D4Companion.WebBridge.Handlers
             if (!string.IsNullOrWhiteSpace(presetName) && !string.Equals(preset?.Name, presetName, StringComparison.OrdinalIgnoreCase))
                 throw new WebRpcException(WebRpcErrorCodes.InvalidParams, "方案已移除，请重新选择。");
 
+            if (stageId != null)
+            {
+                var origin = preset != null ? _hub?.FindBuild(preset) : null;
+                var stage = origin?.Stages.FirstOrDefault(s => s.Id == stageId);
+                if (origin == null || stage == null || (buildId != null && buildId != origin.Id))
+                    throw new WebRpcException(WebRpcErrorCodes.InvalidParams, "本地构筑阶段已变更，请重新选择。");
+                if (!syncFilter)
+                    throw new WebRpcException(WebRpcErrorCodes.InvalidParams, "请通过大厅浏览阶段，或启动所选阶段。");
+                var selected = _hub!.ImportStage(origin, stage);
+                _hub.ActivateAndSync(selected.Name, origin, stage.Id);
+                return BuildStudioContext(selected.Name);
+            }
+
+            variantName = variantName!.Trim();
             if (preset?.SourceSite is { Length: > 0 } site &&
                 CommunityBuildUrlParser.ParseSourceName(site) != CommunityBuildSource.D2Core)
             {
@@ -185,13 +200,22 @@ namespace D4Companion.WebBridge.Handlers
             bool isFilterSynced = !string.IsNullOrWhiteSpace(effectivePresetName) &&
                 string.Equals(effectivePresetName, selectedGlobalPreset, StringComparison.OrdinalIgnoreCase);
 
-            var imported = build == null && preset != null ? _hub?.FindBuild(preset) : null;
+            var imported = preset != null ? _hub?.FindBuild(preset) : null;
             var variants = imported == null ? BuildVariantSummaries(build, variant, preset)
-                : imported.Stages.Select(stage => (object)new
+                : imported.Stages.Select(stage =>
                 {
-                    name = stage.Name, isSelected = stage.Name == activeVariantName,
-                    presetName = effectivePresetName, gearCount = stage.GearCount,
-                    paragonCount = stage.ParagonCount, warPlanCount = 0
+                    var stagePreset = _hub!.FindStagePreset(imported, stage);
+                    return (object)new
+                    {
+                        id = stage.Id, name = stage.Name,
+                        isSelected = preset?.SourceStageId is { } selectedStageId
+                            ? stage.Id == selectedStageId
+                            : stage.Name == activeVariantName,
+                        presetName = stagePreset?.Name ?? string.Empty,
+                        favorite = stagePreset?.IsFavoriteStage ?? false,
+                        gearCount = stage.GearCount, paragonCount = stage.ParagonCount,
+                        warPlanCount = 0
+                    };
                 }).ToList();
             var slots = BuildSlots(diagnosticReport, variant, preset?.ImportedEquipment, classInfo.D2CoreKey, out int validCapturedCount);
             var charms = BuildCharms(variant);
@@ -210,8 +234,12 @@ namespace D4Companion.WebBridge.Handlers
             return new
             {
                 presetName = effectivePresetName,
+                stageId = preset?.SourceStageId,
                 activeGlobalPreset = selectedGlobalPreset,
                 isFilterSynced,
+                filterPaused = _settingsManager.Settings.IsPickupFilterPaused,
+                completedSlots = preset?.CompletedEquipmentSlots ?? [],
+                favorite = preset?.IsFavoriteStage ?? false,
                 buildId = build?.Id ?? imported?.Id ?? string.Empty,
                 buildTitle = imported?.Title ?? buildTitle,
                 variantName = activeVariantName,
@@ -253,7 +281,7 @@ namespace D4Companion.WebBridge.Handlers
                 if (found != null) return found;
             }
 
-            return _affixManager.AffixPresets.FirstOrDefault();
+            return _settingsManager.Settings.IsPickupFilterPaused ? null : _affixManager.AffixPresets.FirstOrDefault();
         }
 
         private D2CoreBuild? ResolveD2CoreBuild(AffixPreset? preset, string? explicitBuildId)
@@ -278,7 +306,7 @@ namespace D4Companion.WebBridge.Handlers
                 {
                     var bySourceId = builds.FirstOrDefault(b =>
                         string.Equals(b.Id, preset.SourceBuildId, StringComparison.OrdinalIgnoreCase));
-                    if (bySourceId != null) return bySourceId;
+                    return bySourceId;
                 }
 
                 var byNamePrefix = builds.FirstOrDefault(b =>
@@ -287,7 +315,7 @@ namespace D4Companion.WebBridge.Handlers
                 return byNamePrefix;
             }
 
-            return builds.FirstOrDefault();
+            return null;
         }
 
         private static D2CoreBuildDataVariantJson? ResolveVariant(
@@ -297,6 +325,12 @@ namespace D4Companion.WebBridge.Handlers
         {
             if (build == null || build.Data.Variants.Count == 0)
                 return null;
+
+            if (requestedVariantName == null && preset?.SourceStageId is { } stageId)
+            {
+                return BuildsHubRpcHandler.D2CoreStageIds(build)
+                    .FirstOrDefault(pair => pair.Value == stageId).Key;
+            }
 
             if (!string.IsNullOrWhiteSpace(requestedVariantName))
             {
@@ -522,12 +556,9 @@ namespace D4Companion.WebBridge.Handlers
                 bool isRune = s.Type.Equals("rune", StringComparison.OrdinalIgnoreCase);
                 string iconId = ExtractJsonStringOrNumber(s.Icon);
                 string runeId = s.Key.StartsWith("Item_", StringComparison.OrdinalIgnoreCase) ? s.Key : $"Item_{s.Key}";
-                string name = isRune
-                    ? ResolveRuneTitle(runeId, s.Key)
-                    : FormatGemName(s.Key);
-                string effect = isRune
-                    ? ResolveRuneEffect(runeId)
-                    : FormatGemEffect(s.Key, slotKey);
+                var (name, effect) = isRune
+                    ? (ResolveRuneTitle(runeId, s.Key), ResolveRuneEffect(runeId))
+                    : DescribeGemSocket(s.Key, slotKey);
                 string iconUrl = string.IsNullOrWhiteSpace(iconId)
                     ? string.Empty
                     : (isRune
@@ -728,6 +759,7 @@ namespace D4Companion.WebBridge.Handlers
                 {
                     foreach (var m in modsEl.EnumerateArray())
                     {
+                        if (m.ValueKind != JsonValueKind.Object) continue;
                         string mName = m.TryGetProperty("name", out var mn) ? mn.GetString() ?? string.Empty : string.Empty;
                         double? val = m.TryGetProperty("value", out var mv) && mv.ValueKind == JsonValueKind.Number ? mv.GetDouble() : null;
                         if (string.IsNullOrWhiteSpace(mName)) continue;
@@ -735,7 +767,7 @@ namespace D4Companion.WebBridge.Handlers
                         string localizedMod = D2CoreCatalogCache.FormatCharmAffix(mName, val);
                         mods.Add(!string.IsNullOrWhiteSpace(localizedMod)
                             ? localizedMod
-                            : (val > 0 ? $"{BuildSectionFormatter.FormatCharms(mName)} ({val:0.##})" : BuildSectionFormatter.FormatCharms(mName)));
+                            : (val.HasValue ? $"{BuildSectionFormatter.FormatCharms(mName)} ({val:0.##})" : BuildSectionFormatter.FormatCharms(mName)));
                     }
                 }
 
@@ -787,11 +819,13 @@ namespace D4Companion.WebBridge.Handlers
                     : (setName, 0, 1, setInfo);
             }
 
-            var sets = setCounts.Values.Select(entry =>
+            var sets = setCounts.Select(pair =>
             {
+                var entry = pair.Value;
                 int total = entry.CharmCount + entry.GearBonusCount;
                 return new
                 {
+                    setKey = pair.Key,
                     setName = entry.SetName,
                     charmCount = entry.CharmCount,
                     gearBonusCount = entry.GearBonusCount,
@@ -868,6 +902,33 @@ namespace D4Companion.WebBridge.Handlers
 
         private object BuildSkills(D2CoreBuildDataVariantJson? variant, string d2CoreClassKey)
         {
+            var allocations = variant?.Skill.ValueKind == JsonValueKind.Object
+                ? variant.Skill.EnumerateObject()
+                    .Where(p => p.Value.ValueKind == JsonValueKind.Number && p.Value.TryGetInt32(out int rank) && rank > 0)
+                    .ToDictionary(p => p.Name, p => p.Value.GetInt32(), StringComparer.OrdinalIgnoreCase)
+                : new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+            var unknownAllocations = new Dictionary<string, int>();
+            var branches = new Dictionary<string, Dictionary<string, int>>(StringComparer.OrdinalIgnoreCase);
+            foreach (var (id, points) in allocations)
+            {
+                int separator = id.IndexOf('_');
+                if (separator < 0) continue;
+                string parentId = id[..separator];
+                string branchId = id[(separator + 1)..];
+                var parent = D2CoreCatalogCache.TryGetSkillById(parentId);
+                if (parent == null || !parent.Mods.Any(mod => mod.Id == branchId))
+                {
+                    unknownAllocations[id] = points;
+                    continue;
+                }
+                if (!branches.TryGetValue(parentId, out var invested))
+                    branches[parentId] = invested = new Dictionary<string, int>();
+                invested[branchId] = points;
+            }
+
+            int BranchPoints(string parent, string branch) =>
+                branches.TryGetValue(parent, out var invested) ? invested.GetValueOrDefault(branch) : 0;
+
             var activeBar = new List<object>();
             var equippedIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             var lookup = new Dictionary<string, object>(StringComparer.OrdinalIgnoreCase);
@@ -902,30 +963,23 @@ namespace D4Companion.WebBridge.Handlers
                             ? D2CoreAssetCache.ResolveWebAssetUrl("skill", catSkill.Icon, D2CoreAssetCache.GetSkillUrl(catSkill.Icon))
                             : string.Empty);
 
-                    var resolvedMods = rawMods.Select(rm =>
-                    {
-                        if (catSkill != null && catSkill.ModsByIdOrEngName.TryGetValue(rm, out var modInfo))
+                    var resolvedMods = catSkill?.Mods
+                        .Where(mod => BranchPoints(catSkill.Id, mod.Id) > 0 ||
+                            rawMods.Any(raw => catSkill.ModsByIdOrEngName.TryGetValue(raw, out var match) && match == mod))
+                        .Select(mod => new
                         {
-                            return (object)new
-                            {
-                                name = !string.IsNullOrWhiteSpace(modInfo.Name) ? modInfo.Name : rm,
-                                description = modInfo.Desc,
-                                isMajorVariant = modInfo.IsMajorVariant
-                            };
-                        }
-                        return (object)new
-                        {
-                            name = rm,
-                            description = string.Empty,
-                            isMajorVariant = false
-                        };
-                    }).ToList();
+                            name = string.IsNullOrWhiteSpace(mod.Name) ? mod.EngName : mod.Name,
+                            description = mod.Desc,
+                            isMajorVariant = mod.IsMajorVariant,
+                            points = BranchPoints(catSkill.Id, mod.Id)
+                        }).ToList() ?? [];
+                    var unresolvedMods = rawMods
+                        .Where(raw => catSkill == null || !catSkill.ModsByIdOrEngName.ContainsKey(raw))
+                        .Select(raw => new { name = raw, description = "当前技能目录未识别此分支。", isMajorVariant = false, points = 0 });
+                    resolvedMods.AddRange(unresolvedMods);
 
-                    string primaryVariant = resolvedMods
-                        .Cast<dynamic>()
-                        .FirstOrDefault(m => (bool)m.isMajorVariant)?.name
-                        ?? resolvedMods.Cast<dynamic>().FirstOrDefault()?.name
-                        ?? "基础主动";
+                    string primaryVariant = resolvedMods.FirstOrDefault(m => m.isMajorVariant)?.name
+                        ?? resolvedMods.FirstOrDefault()?.name ?? "基础主动";
 
                     var barItem = new
                     {
@@ -946,55 +1000,53 @@ namespace D4Companion.WebBridge.Handlers
             }
 
             var grouped = new Dictionary<string, List<object>>(StringComparer.OrdinalIgnoreCase);
-            int totalPoints = 0;
-
-            if (variant != null && variant.Skill.ValueKind == JsonValueKind.Object)
+            int totalPoints = allocations.Values.Sum();
+            foreach (string id in allocations.Keys.Where(id => !id.Contains('_')).Concat(branches.Keys).Distinct())
             {
-                foreach (var prop in variant.Skill.EnumerateObject())
+                int rank = allocations.GetValueOrDefault(id);
+                var catSkill = D2CoreCatalogCache.TryGetSkillById(id);
+                if (catSkill == null)
                 {
-                    if (prop.Value.ValueKind != JsonValueKind.Number) continue;
-                    int rank = prop.Value.GetInt32();
-                    if (rank <= 0) continue;
-
-                    totalPoints += rank;
-                    var catSkill = D2CoreCatalogCache.TryGetSkillById(prop.Name);
-                    string name = !string.IsNullOrWhiteSpace(catSkill?.Name) ? catSkill.Name : $"技能 {prop.Name}";
-                    string category = !string.IsNullOrWhiteSpace(catSkill?.PrimaryCategory) ? catSkill.PrimaryCategory : "其他被动与强化";
-                    string desc = catSkill?.GetRankedDescription(rank) ?? string.Empty;
-                    string iconUrl = !string.IsNullOrWhiteSpace(catSkill?.Icon)
-                        ? D2CoreAssetCache.ResolveWebAssetUrl("skill", catSkill.Icon, D2CoreAssetCache.GetSkillUrl(catSkill.Icon))
-                        : string.Empty;
-
-                    if (!grouped.TryGetValue(category, out var list))
-                    {
-                        list = [];
-                        grouped[category] = list;
-                    }
-
-                    bool isEquipped = catSkill != null && equippedIds.Contains(catSkill.Id);
-                    var mods = catSkill?.Mods.Select(m => new
-                    {
-                        name = !string.IsNullOrWhiteSpace(m.Name) ? m.Name : m.EngName,
-                        description = m.Desc,
-                        isMajorVariant = m.IsMajorVariant
-                    }).ToList() ?? [];
-
-                    list.Add(new
-                    {
-                        id = prop.Name,
-                        key = catSkill?.Key ?? string.Empty,
-                        name,
-                        rank,
-                        isActiveSkill = catSkill?.IsActive ?? false,
-                        isEquippedBar = isEquipped,
-                        category,
-                        iconUrl,
-                        description = desc,
-                        mods
-                    });
-
-                    lookup.TryAdd(name, new { name, rank, description = desc, category });
+                    unknownAllocations[id] = rank;
+                    continue;
                 }
+                string name = string.IsNullOrWhiteSpace(catSkill.Name) ? $"技能 {id}" : catSkill.Name;
+                string category = string.IsNullOrWhiteSpace(catSkill.PrimaryCategory) ? "其他技能" : catSkill.PrimaryCategory;
+                string desc = rank > 0 ? catSkill.GetRankedDescription(rank) : string.Empty;
+                string iconUrl = !string.IsNullOrWhiteSpace(catSkill?.Icon)
+                    ? D2CoreAssetCache.ResolveWebAssetUrl("skill", catSkill.Icon, D2CoreAssetCache.GetSkillUrl(catSkill.Icon))
+                    : string.Empty;
+
+                if (!grouped.TryGetValue(category, out var list))
+                {
+                    list = [];
+                    grouped[category] = list;
+                }
+
+                bool isEquipped = catSkill != null && equippedIds.Contains(catSkill.Id);
+                var mods = catSkill?.Mods.Select(m => new
+                {
+                    name = !string.IsNullOrWhiteSpace(m.Name) ? m.Name : m.EngName,
+                    description = m.Desc,
+                    isMajorVariant = m.IsMajorVariant,
+                    points = BranchPoints(id, m.Id)
+                }).OrderByDescending(m => m.points).ToList() ?? [];
+
+                list.Add(new
+                {
+                    id,
+                    key = catSkill?.Key ?? string.Empty,
+                    name,
+                    rank,
+                    isActiveSkill = catSkill?.IsActive ?? false,
+                    isEquippedBar = isEquipped,
+                    category,
+                    iconUrl,
+                    description = desc,
+                    mods
+                });
+
+                lookup.TryAdd(name, new { name, rank, description = desc, category });
             }
 
             var groups = grouped.Select(kv => new
@@ -1008,7 +1060,8 @@ namespace D4Companion.WebBridge.Handlers
                 activeBar,
                 groups,
                 totalPoints,
-                skillLookup = lookup
+                skillLookup = lookup,
+                unknownAllocations
             };
         }
 
@@ -1467,7 +1520,9 @@ namespace D4Companion.WebBridge.Handlers
                         ? D2CoreAssetCache.ResolveWebAssetUrl("skill", info.Icon, D2CoreAssetCache.GetSkillUrl(info.Icon))
                         : string.Empty;
                     string name = !string.IsNullOrWhiteSpace(info?.Name) ? info.Name : FormatSkillKey(key);
-                    string desc = info?.GetRankedDescription(1) ?? string.Empty;
+                    string desc = classKey.Equals("Sorcerer", StringComparison.OrdinalIgnoreCase)
+                        ? info?.EnchantmentDescription ?? string.Empty
+                        : info?.GetRankedDescription(1) ?? string.Empty;
                     items.Add(new
                     {
                         key,
@@ -1866,44 +1921,6 @@ namespace D4Companion.WebBridge.Handlers
             return glyphKey.Replace("ParagonGlyph_", "雕文 #", StringComparison.OrdinalIgnoreCase);
         }
 
-        private static string FormatGemName(string key)
-        {
-            string k = key.ToLowerInvariant();
-            string tier = k.Contains("_09") ? "无瑕的赫拉迪姆" : (k.Contains("_08") ? "宏伟" : "皇家");
-            if (k.Contains("topaz")) return $"{tier}黄宝石";
-            if (k.Contains("ruby")) return $"{tier}红宝石";
-            if (k.Contains("emerald")) return $"{tier}绿宝石";
-            if (k.Contains("sapphire")) return $"{tier}蓝宝石";
-            if (k.Contains("diamond")) return $"{tier}钻石";
-            if (k.Contains("skull")) return $"{tier}骷髅";
-            if (k.Contains("amethyst")) return $"{tier}紫宝石";
-            return key.Replace("Item_Gem_", string.Empty, StringComparison.OrdinalIgnoreCase);
-        }
-
-        private static string FormatGemEffect(string key, string slotKey)
-        {
-            string k = key.ToLowerInvariant();
-            string s = slotKey.ToLowerInvariant();
-            bool isJewelry = s is "amulet" or "ring1" or "ring2";
-            bool isWeapon = s is "weapon" or "weapon2" or "ranged" or "offhand";
-
-            if (k.Contains("topaz"))
-                return isJewelry ? "+4,375 点闪电抗性" : (isWeapon ? "+30% 基础技能伤害" : "+150 点智力");
-            if (k.Contains("ruby"))
-                return isJewelry ? "+4,375 点火焰抗性" : (isWeapon ? "+30% 压制伤害" : "+150 点力量");
-            if (k.Contains("emerald"))
-                return isJewelry ? "+4,375 点毒素抗性" : (isWeapon ? "+45% 暴击伤害" : "+150 点敏捷");
-            if (k.Contains("sapphire"))
-                return isJewelry ? "+4,375 点冰霜抗性" : (isWeapon ? "+30% 易伤伤害" : "+150 点意力");
-            if (k.Contains("amethyst"))
-                return isJewelry ? "+4,375 点暗影抗性" : (isWeapon ? "+30% 持续伤害" : "+12% 屏障生成");
-            if (k.Contains("diamond"))
-                return isJewelry ? "+1,500 点全元素抗性" : (isWeapon ? "+30% 终极技能伤害" : "+12% 全元素抗性");
-            if (k.Contains("skull"))
-                return isJewelry ? "+450 点护甲值" : (isWeapon ? "+45 击杀恢复生命" : "+12% 生命恢复");
-            return string.Empty;
-        }
-
         private static string FormatCharmName(string key) => key switch
         {
             "Talisman_Seal_First" => "赫拉迪姆起始封印",
@@ -1916,6 +1933,8 @@ namespace D4Companion.WebBridge.Handlers
             "unique" => "暗金",
             "legendary" => "传奇",
             "rare" => "稀有",
+            "set" => "套装",
+            "" => "品质未提供",
             _ => "魔法"
         };
 
@@ -1925,6 +1944,7 @@ namespace D4Companion.WebBridge.Handlers
             "unique" => "unique",
             "legendary" => "legendary",
             "rare" => "rare",
+            "set" => "unique",
             _ => "magic"
         };
 
