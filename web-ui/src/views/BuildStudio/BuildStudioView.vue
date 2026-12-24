@@ -195,12 +195,12 @@ onBeforeUnmount(() => {
         </div>
       </div>
       <div class="flex min-w-0 flex-wrap items-center gap-1">
-        <div v-if="variantOptions.length > 1" class="w-[132px]" :class="{ 'xl:hidden': studio.activeTab === 'overview' && !originalOverview }">
+        <div v-if="variantOptions.length > 1 && studio.activeTab !== 'compare'" class="w-[132px]" :class="{ 'xl:hidden': studio.activeTab === 'overview' && !originalOverview }">
           <AppSelect
             :model-value="studio.context?.variants.find(stage => stage.isSelected)?.id ?? studio.context?.variantName"
             :options="variantOptions"
             :disabled="studio.switchingVariant"
-            placeholder="切换变体阶段"
+            label="切换构筑阶段" placeholder="切换构筑阶段"
             @update:model-value="handleVariantChange"
           />
         </div>
@@ -269,7 +269,29 @@ onBeforeUnmount(() => {
       @action="studio.initialize()"
     />
 
-    <CompareAiTab v-else-if="studio.activeTab === 'compare'" />
+    <template v-else-if="studio.activeTab === 'compare'">
+      <div class="flex flex-wrap items-center gap-3 rounded-md border border-edge-subtle bg-surface-1 p-3">
+        <div class="min-w-0 flex-1">
+          <h2 class="text-[14px] font-semibold text-ink-primary">当前目标构筑</h2>
+          <p v-if="!studio.activePresetName" class="text-[12px] text-ink-secondary">未启动构筑</p>
+        </div>
+        <AppSelect
+          v-if="presetOptions.length" label="切换目标构筑" placeholder="选择构筑"
+          :model-value="studio.activePresetName" :options="presetOptions" :disabled="studio.switchingVariant"
+          class="w-[190px]" @update:model-value="handlePresetChange"
+        />
+        <AppSelect
+          v-if="variantOptions.length > 1" label="切换构筑阶段" placeholder="选择构筑阶段"
+          :model-value="studio.context.variants.find(stage => stage.isSelected)?.id ?? studio.context.variantName"
+          :options="variantOptions" :disabled="studio.switchingVariant"
+          class="w-[156px]" @update:model-value="handleVariantChange"
+        />
+        <AppButton variant="ghost" size="sm" @click="router.push(studio.activePresetName ? '/' : '/hub')">
+          {{ studio.activePresetName ? '查看目标构筑' : '打开 BD 大厅' }}
+        </AppButton>
+      </div>
+      <CompareAiTab />
+    </template>
 
     <AppEmptyState
       v-else-if="!studio.context.presetName && studio.context.filterPaused"

@@ -318,7 +318,7 @@ async function handleSyncOverlay() {
       <AppCard variant="panel" padding="sm" class="space-y-3 border-edge-strong">
         <header class="flex flex-wrap items-center justify-between gap-2">
           <div class="flex items-center gap-2">
-            <span class="flex h-6 w-6 items-center justify-center rounded-sm border border-edge-gold bg-brand-gold-soft text-[11px] leading-[15px] font-bold text-ink-gold">
+            <span class="flex h-6 shrink-0 items-center justify-center whitespace-nowrap rounded-sm border border-edge-gold bg-brand-gold-soft px-1 text-[11px] leading-[15px] font-bold text-ink-gold">
               实机
             </span>
             <div>

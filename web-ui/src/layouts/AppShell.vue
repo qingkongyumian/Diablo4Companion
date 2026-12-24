@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch, type Component } from 'vue';
-import { useRoute } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import {
   Activity,
   BookOpen,
@@ -28,12 +28,15 @@ import CommandPaletteModal from '@/components/tools/CommandPaletteModal.vue';
 import ItemCompareDrawer from '@/components/tools/ItemCompareDrawer.vue';
 import RuneCraftDrawer from '@/components/tools/RuneCraftDrawer.vue';
 import WorldEventRailStrip from '@/components/tools/WorldEventRailStrip.vue';
-import { appApi } from '@/api/endpoints';
+import { appApi, buildsApi } from '@/api/endpoints';
 import { AppButton } from '@/components/ui';
 import { useAppStore } from '@/stores/app';
+import { useStudioStore } from '@/stores/studio';
 import { useToolsStore } from '@/stores/tools';
 
 const route = useRoute();
+const router = useRouter();
+let unbindBuildStarted: (() => void) | undefined;
 const content = ref<HTMLElement | null>(null);
 watch(() => route.path, () => {
   if (content.value) content.value.scrollTop = 0;
@@ -110,6 +113,17 @@ async function handleTopbarDoubleClick(e: MouseEvent) {
 
 onMounted(() => {
   appStore.initHostListeners();
+  unbindBuildStarted = buildsApi.onBuildStarted(async () => {
+    if (route.path === '/') {
+      const studio = useStudioStore();
+      await router.replace({ path: '/', query: { tab: 'overview' } });
+      studio.activeTab = 'overview';
+      await studio.initialize();
+    } else {
+      await router.push('/');
+    }
+    void appStore.loadBootstrap();
+  });
   void appStore.loadBootstrap();
   toolsStore.startWorldEventClock();
   window.addEventListener('resize', handleResize);
@@ -119,6 +133,7 @@ onMounted(() => {
 onBeforeUnmount(() => {
   window.removeEventListener('resize', handleResize);
   window.removeEventListener('keydown', handleKeyDown);
+  unbindBuildStarted?.();
   appStore.disposeHostListeners();
   toolsStore.stopWorldEventClock();
 });

@@ -435,7 +435,7 @@ namespace D4Companion.Services
             _affixManager.AddAffixPreset(affixPreset);
         }
 
-        public void ImportPageBuild(string url, string json)
+        public void ImportPageBuild(string url, string json, Func<object, bool>? acceptUpdate = null)
         {
             var options = new JsonSerializerOptions { Converters = { new BoolConverter(), new IntConverter() } };
             var document = JsonSerializer.Deserialize<MobalyticsBuildUserGeneratedDocumentByIdJson>(json, options);
@@ -452,6 +452,7 @@ namespace D4Companion.Services
             var sourceClass = data.Tags?.Data?.FirstOrDefault(tag => tag.Group == "class")?.Slug;
             foreach (var variant in build.Variants)
                 variant.AffixPreset.SourceClass = sourceClass;
+            if (acceptUpdate?.Invoke(build) == false) return;
             CommunityBuildFile.Save("Mobalytics", build.Id, JsonSerializer.Serialize(build));
             LoadAvailableMobalyticsBuilds();
             if (!MobalyticsBuilds.Any(b => b.Id == build.Id && b.Variants.Count > 0))

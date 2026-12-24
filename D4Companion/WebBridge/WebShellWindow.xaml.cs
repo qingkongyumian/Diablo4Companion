@@ -13,9 +13,11 @@ using System.Diagnostics;
 using System.Drawing;
 using System.IO;
 using System.Runtime.InteropServices;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Interop;
+using System.Windows.Threading;
 
 namespace D4Companion.WebBridge
 {
@@ -51,6 +53,9 @@ namespace D4Companion.WebBridge
         private readonly AppStartupOptions _startupOptions;
         private readonly Uri? _devUri;
 
+        private readonly BuildsHubRpcHandler _buildsHub;
+        private readonly CancellationTokenSource _communityRefreshLifetime = new();
+        private readonly DispatcherTimer _communityRefreshTimer = new(DispatcherPriority.Background);
         private CommunityBrowserWindow? _communityBrowserWindow;
         private WebEventPublisher? _eventPublisher;
         private HwndSource? _hwndSource;
@@ -100,8 +105,8 @@ namespace D4Companion.WebBridge
             Topmost = _settingsManager.Settings.IsTopMost;
 
             new AppRpcHandler(_settingsManager, _affixManager, this, releaseManager: _releaseManager).RegisterAll(_dispatcher);
-            new PresetsRpcHandler(_affixManager, _settingsManager, _snapshotService).RegisterAll(_dispatcher);
-            var buildsHub = new BuildsHubRpcHandler(
+            new PresetsRpcHandler(_affixManager, _settingsManager, _snapshotService, _runtimeHost.EnablePickupCapture).RegisterAll(_dispatcher);
+            _buildsHub = new BuildsHubRpcHandler(
                 _affixManager,
                 _settingsManager,
                 _snapshotService,
@@ -117,10 +122,14 @@ namespace D4Companion.WebBridge
                     if (!_isClosing && _communityBrowserWindow == null)
                         _ = CommunityBrowser().PrepareAsync();
                 }, System.Windows.Threading.DispatcherPriority.Background),
-                importPage: target => Dispatcher.InvokeAsync(() => CommunityBrowser().ImportAsync(target)).Task.Unwrap()
+                importPage: target => Dispatcher.InvokeAsync(() => CommunityBrowser().ImportAsync(target)).Task.Unwrap(),
+                refreshPage: (target, accept) => CommunityBrowser().ImportAsync(target, candidate =>
+                    Dispatcher.Invoke(() => !_isClosing && accept(candidate)), background: true),
+                publishRefresh: PublishCommunityRefresh,
+                enablePickupCapture: _runtimeHost.EnablePickupCapture
             );
-            buildsHub.RegisterAll(_dispatcher);
-            new BuildsRpcHandler(_affixManager, _settingsManager, _buildsManagerD2Core, _snapshotService, buildsHub).RegisterAll(_dispatcher);
+            _buildsHub.RegisterAll(_dispatcher);
+            new BuildsRpcHandler(_affixManager, _settingsManager, _buildsManagerD2Core, _snapshotService, _buildsHub).RegisterAll(_dispatcher);
             new AffixesRpcHandler(_affixManager, _settingsManager).RegisterAll(_dispatcher);
             new SeasonGuideRpcHandler(seasonGuideService, _affixManager, _settingsManager, _snapshotService).RegisterAll(_dispatcher);
             new SettingsRpcHandler(
@@ -252,6 +261,12 @@ namespace D4Companion.WebBridge
 
             _runtimeHost.Start(registerHotkeyMessageFallbacks: true);
             await InitializeWebViewAsync();
+            if (!_isClosing && ShellWebView.CoreWebView2 != null)
+            {
+                _communityRefreshTimer.Interval = TimeSpan.FromMinutes(2);
+                _communityRefreshTimer.Tick += OnCommunityRefreshTick;
+                _communityRefreshTimer.Start();
+            }
 
             if (!_isClosing &&
                 _settingsManager.Settings.LaunchMinimized &&
@@ -506,8 +521,41 @@ namespace D4Companion.WebBridge
             });
         }
 
+        private async void OnCommunityRefreshTick(object? sender, EventArgs e)
+        {
+            _communityRefreshTimer.Stop();
+            try
+            {
+                await _buildsHub.RefreshImportedBuildsAsync(_communityRefreshLifetime.Token);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Scheduled community build refresh failed.");
+            }
+            finally
+            {
+                if (!_isClosing)
+                {
+                    _communityRefreshTimer.Interval = TimeSpan.FromHours(6);
+                    _communityRefreshTimer.Start();
+                }
+            }
+        }
+
+        private void PublishCommunityRefresh(string source, bool updated)
+        {
+            if (updated)
+                _eventPublisher?.Publish("builds.loaded", new
+                {
+                    count = _buildsManagerD2Core.D2CoreBuilds.Count,
+                    timestampUtc = DateTime.UtcNow.ToString("O")
+                });
+            PublishHubBuildsLoadedCore(source);
+        }
+
         private void OnD2CoreBuildsLoaded(object recipient, D2CoreBuildsLoadedMessage message)
         {
+            if (_buildsHub.IsRefreshing) return;
             _eventPublisher?.Publish("builds.loaded", new
             {
                 count = _buildsManagerD2Core.D2CoreBuilds.Count,
@@ -517,6 +565,11 @@ namespace D4Companion.WebBridge
         }
 
         private void PublishHubBuildsLoaded(string source)
+        {
+            if (!_buildsHub.IsRefreshing) PublishHubBuildsLoadedCore(source);
+        }
+
+        private void PublishHubBuildsLoadedCore(string source)
         {
             _eventPublisher?.Publish("hub.buildsLoaded", new
             {
@@ -553,15 +606,26 @@ namespace D4Companion.WebBridge
                 TimeSpan.FromMilliseconds(100));
         }
 
-        private CommunityBrowserWindow CommunityBrowser() =>
-            _communityBrowserWindow ??= new CommunityBrowserWindow(
-                _logger,
-                _settingsManager,
-                _buildsManagerD2Core,
-                _buildsManagerD4Builds,
-                _buildsManagerInfinityBuilds,
-                _buildsManagerMaxroll,
-                _buildsManagerMobalytics) { Owner = this };
+        private CommunityBrowserWindow CommunityBrowser()
+        {
+            if (_communityBrowserWindow != null) return _communityBrowserWindow;
+            var browser = new CommunityBrowserWindow(
+                _logger, _settingsManager, _buildsManagerD2Core, _buildsManagerD4Builds,
+                _buildsManagerInfinityBuilds, _buildsManagerMaxroll, _buildsManagerMobalytics) { Owner = this };
+            browser.ImportFromBrowser = async target =>
+            {
+                if (_isClosing) return;
+                await _buildsHub.PullFromSourceAsync(target, accept =>
+                    browser.ImportAsync(target, candidate => Dispatcher.Invoke(() => !_isClosing && accept(candidate))));
+                if (_isClosing) return;
+                string presetName = _buildsHub.ImportAndStartAll(target);
+                browser.Hide();
+                Activate();
+                _eventPublisher?.Publish("builds.started", new { presetName });
+            };
+            _communityBrowserWindow = browser;
+            return browser;
+        }
 
         private void OpenCommunityBrowserWindow(string? url)
         {
@@ -574,6 +638,10 @@ namespace D4Companion.WebBridge
         private void OnWindowClosing(object? sender, System.ComponentModel.CancelEventArgs e)
         {
             _isClosing = true;
+            _communityRefreshTimer.Stop();
+            _communityRefreshTimer.Tick -= OnCommunityRefreshTick;
+            _communityRefreshLifetime.Cancel();
+            _communityRefreshLifetime.Dispose();
             _snapshotService.SnapshotChanged -= OnSnapshotChanged;
             _snapshotService.CaptureStateChanged -= OnCaptureStateChanged;
             _farmingService.Updated -= OnFarmingTelemetryUpdated;

@@ -24,7 +24,8 @@ namespace D4Companion.WebBridge
         private bool _navigationFailed;
         private ulong _navigationId;
         private bool _initialized;
-        private bool _initializing;
+        private Task? _initializing;
+        private bool _warmingBrowser;
         private bool _allowClose;
         private string? _pendingUrl;
         private DetectedCommunityBuild? _detected;
@@ -56,6 +57,12 @@ namespace D4Companion.WebBridge
                 ? CommunityBuildUrlParser.GetPortal(CommunityBuildSource.D2Core).BrowseUrl
                 : NormalizeUrl(url);
 
+            if (_warmingBrowser)
+            {
+                _warmingBrowser = false;
+                RestoreBrowserPosition();
+            }
+            ShowActivated = true;
             Show();
             if (WindowState == WindowState.Minimized)
                 WindowState = WindowState.Normal;
@@ -90,30 +97,33 @@ namespace D4Companion.WebBridge
             Close();
         }
 
-        // Create only the shared WebView controller on entry to the hub. Do not
-        // show a window or contact any community site until explicitly requested.
         internal Task PrepareAsync() => EnsureBrowserAsync(null);
 
-        private async Task EnsureBrowserAsync(string? initialUrl)
-        {
-            if (_initialized) return;
-            if (_initializing)
-            {
-                _pendingUrl = initialUrl;
-                return;
-            }
+        private bool IsUserBrowsing => IsVisible && !_warmingBrowser;
 
-            _initializing = true;
-            _pendingUrl = initialUrl;
+        private Task EnsureBrowserAsync(string? initialUrl)
+        {
+            if (_initialized) return Task.CompletedTask;
+            if (initialUrl != null)
+                _pendingUrl = initialUrl;
+            if (_initializing is not { IsCompleted: false })
+                _initializing = InitializeBrowserAsync();
+            return _initializing;
+        }
+
+        private async Task InitializeBrowserAsync()
+        {
             try
             {
-                if (initialUrl == null)
+                if (!IsVisible)
                 {
-                    // EnsureHandle alone leaves the visual tree detached until Show().
-                    // WebView2 needs an HWND parent even when warming a blank page.
-                    var handle = new System.Windows.Interop.WindowInteropHelper(this).EnsureHandle();
-                    var source = System.Windows.Interop.HwndSource.FromHwnd(handle);
-                    source.RootVisual ??= this;
+                    // WebView2 initialization waits for the WPF visual to load.
+                    _warmingBrowser = true;
+                    ShowActivated = false;
+                    WindowStartupLocation = WindowStartupLocation.Manual;
+                    Left = SystemParameters.VirtualScreenLeft - Width - 32;
+                    Top = SystemParameters.VirtualScreenTop;
+                    Show();
                 }
                 var env = await WebView2EnvironmentHelper.GetSharedEnvironmentAsync();
                 await BrowserView.EnsureCoreWebView2Async(env);
@@ -160,7 +170,7 @@ namespace D4Companion.WebBridge
                 };
 
                 _initialized = true;
-                if (initialUrl == null)
+                if (_warmingBrowser)
                     _logger.LogInformation("Community WebView prepared, pending navigation: {Pending}", _pendingUrl != null);
                 if (!string.IsNullOrWhiteSpace(_pendingUrl))
                 {
@@ -177,8 +187,25 @@ namespace D4Companion.WebBridge
             }
             finally
             {
-                _initializing = false;
+                if (_warmingBrowser && !_allowClose)
+                {
+                    Hide();
+                    _warmingBrowser = false;
+                    RestoreBrowserPosition();
+                }
             }
+        }
+
+        private void RestoreBrowserPosition()
+        {
+            if (Owner == null)
+            {
+                Left = SystemParameters.WorkArea.Left + Math.Max(0, (SystemParameters.WorkArea.Width - Width) / 2);
+                Top = SystemParameters.WorkArea.Top + Math.Max(0, (SystemParameters.WorkArea.Height - Height) / 2);
+                return;
+            }
+            Left = Owner.Left + Math.Max(0, (Owner.ActualWidth - Width) / 2);
+            Top = Owner.Top + Math.Max(0, (Owner.ActualHeight - Height) / 2);
         }
 
         private void UpdateAddressAndDetection(string? url)
@@ -194,19 +221,26 @@ namespace D4Companion.WebBridge
             if (_detected != null)
             {
                 ImportBtn.IsEnabled = true;
-                StatusText.Text = $"已识别 {_detected.SourceDisplayName(true)} · {_detected.DisplayId} — 可点击右侧按钮立即抓取到构筑库。";
+                StatusText.Text = $"已识别 {_detected.SourceDisplayName(true)} · {_detected.DisplayId}，可导入全部阶段并启动其中一个阶段。";
             }
             else
             {
                 ImportBtn.IsEnabled = false;
-                StatusText.Text = "打开任意具体配装详情页后，系统将自动识别 BD ID 并高亮「一键抓取到构筑库」。";
+                StatusText.Text = "打开配装详情页后，可导入全部阶段并启动其中一个阶段。";
             }
         }
+
+        internal Func<DetectedCommunityBuild, Task>? ImportFromBrowser { get; set; }
 
         private async void ImportDetectedClick(object sender, RoutedEventArgs e)
         {
             if (_detected == null || _importing) return;
-            try { await ImportAsync(_detected); }
+            var target = _detected;
+            try
+            {
+                if (ImportFromBrowser != null) await ImportFromBrowser(target);
+                else await ImportAsync(target);
+            }
             catch (Exception ex) { StatusText.Text = $"导入失败 · {ex.Message}"; }
         }
 

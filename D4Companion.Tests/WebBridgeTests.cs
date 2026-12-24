@@ -390,7 +390,7 @@ public class WebBridgeTests
         public AffixPreset BuildVariantPreset(D2CoreBuild build, D2CoreBuildDataVariantJson variant, string name)
             => new() { Name = name, SourceSite = "D2Core", SourceBuildId = build.Id, SourceVariantName = variant.Name };
 
-        public bool ImportPlannerResponse(string id, string json) => throw new NotSupportedException();
+        public bool ImportPlannerResponse(string id, string json, Func<object, bool>? acceptUpdate = null) => throw new NotSupportedException();
         public void DownloadD2CoreBuild(string buildIdD2Core) { }
         public void RemoveD2CoreBuild(string buildId) { }
     }
@@ -660,7 +660,7 @@ public class WebBridgeTests
     {
         public List<D4BuildsBuild> D4BuildsBuilds { get; set; } = [];
         public void CreatePresetFromD4BuildsBuild(D4BuildsBuildVariant d4BuildsBuild, string buildNameOriginal, string buildName) { }
-        public void ImportPageBuild(D4BuildsBuild build) => throw new NotSupportedException();
+        public void ImportPageBuild(D4BuildsBuild build, Func<object, bool>? acceptUpdate = null) => throw new NotSupportedException();
         public void DownloadD4BuildsBuild(string buildIdD4Builds) { }
         public void RemoveD4BuildsBuild(string buildId) => D4BuildsBuilds.RemoveAll(b => b.Id == buildId);
     }
@@ -669,7 +669,7 @@ public class WebBridgeTests
     {
         public List<InfinityBuildsBuild> InfinityBuildsBuilds { get; set; } = [];
         public void CreatePresetFromInfinityBuildsBuild(InfinityBuildsBuildVariant infinityBuildsBuild, string buildNameOriginal, string buildName) { }
-        public void ImportPageBuild(string url, string json) => throw new NotSupportedException();
+        public void ImportPageBuild(string url, string json, Func<object, bool>? acceptUpdate = null) => throw new NotSupportedException();
         public void DownloadInfinityBuildsBuild(string buildUrlInfinityBuilds) { }
         public void RemoveInfinityBuildsBuild(string buildId) => InfinityBuildsBuilds.RemoveAll(b => b.Id == buildId);
     }
@@ -679,7 +679,7 @@ public class WebBridgeTests
         public List<MaxrollBuild> MaxrollBuilds { get; set; } = [];
         public AffixPreset BuildProfilePreset(MaxrollBuild build, string profile, string name) => new() { Name = name };
         public void CreatePresetFromMaxrollBuild(MaxrollBuild maxrollBuild, string profile, string name) { }
-        public Task ImportPlannerAsync(string id) => throw new NotSupportedException();
+        public Task ImportPlannerAsync(string id, Func<object, bool>? acceptUpdate = null) => throw new NotSupportedException();
         public void DownloadMaxrollBuild(string name) { }
         public void RemoveMaxrollBuild(string buildId) => MaxrollBuilds.RemoveAll(b => b.Id == buildId);
     }
@@ -689,7 +689,7 @@ public class WebBridgeTests
         public List<MobalyticsBuild> MobalyticsBuilds { get; set; } = [];
         public List<MobalyticsProfile> MobalyticsProfiles { get; set; } = [];
         public void CreatePresetFromMobalyticsBuild(MobalyticsBuildVariant mobalyticsBuild, string buildNameOriginal, string buildName) { }
-        public void ImportPageBuild(string url, string json) => throw new NotSupportedException();
+        public void ImportPageBuild(string url, string json, Func<object, bool>? acceptUpdate = null) => throw new NotSupportedException();
         public void DownloadMobalyticsBuild(string buildUrl) { }
         public void RemoveMobalyticsBuild(string buildId) => MobalyticsBuilds.RemoveAll(b => b.Id == buildId);
         public void RemoveMobalyticsProfile(string profileIdName) { }
@@ -729,6 +729,132 @@ public class WebBridgeTests
                 }
             }
             catch { }
+        }
+    }
+
+    [Test]
+    public async Task CommunityRefreshUpdatesTrackedStagesAndKeepsLocalEdits()
+    {
+        var backup = SnapshotConfigFiles();
+        string tempDir = Directory.CreateTempSubdirectory("d4c-community-refresh").FullName;
+        try
+        {
+            var settings = new SettingsManager { Settings = new SettingsD4 { SelectedAffixPreset = "My build", IsPickupFilterPaused = true } };
+            var manager = new AffixManager(NullLogger<AffixManager>.Instance, settings);
+            manager.AffixPresets.Clear();
+            static D4BuildsBuild Draft(string name, string rule) => new()
+            {
+                Id = "example",
+                Name = "Community build",
+                Variants = [new() { Name = name, AffixPreset = new() { ItemAspects = [new() { Id = rule }] } }]
+            };
+            var old = Draft("Endgame", "old-aspect");
+            var changed = Draft("Endgame", "new-aspect");
+            var unmatched = Draft("New name with different content", "different-aspect");
+            var d4 = new FakeBuildsManagerD4Builds { D4BuildsBuilds = [old] };
+            var first = new AffixPreset
+            {
+                Name = "My build", SourceSite = "D4Builds", SourceBuildId = old.Id, SourceVariantName = "Endgame",
+                ItemAffixes = [new() { Id = "my-rule" }], ItemAspects = [new() { Id = "old-aspect" }],
+                CompletedEquipmentSlots = ["helm"], IsFavoriteStage = true,
+            };
+            var other = new AffixPreset
+            {
+                Name = "Other copy", SourceSite = "D4Builds", SourceBuildId = old.Id, SourceVariantName = "Endgame",
+                ItemAspects = [new() { Id = "other-rule" }]
+            };
+            manager.AffixPresets.AddRange([first, other]);
+
+            using var snapshot = new CharacterSnapshotService(manager, Path.Combine(tempDir, "snapshot.json"));
+            int reads = 0;
+            var candidate = changed;
+            var hub = new BuildsHubRpcHandler(manager, settings, snapshot, new FakeBuildsManagerD2Core(), d4,
+                new FakeBuildsManagerInfinityBuilds(), new FakeBuildsManagerMaxroll(), new FakeBuildsManagerMobalytics(),
+                refreshPage: (_, accept) =>
+                {
+                    reads++;
+                    if (accept(candidate)) d4.D4BuildsBuilds[0] = candidate;
+                    return Task.CompletedTask;
+                });
+
+            await hub.RefreshImportedBuildsAsync(CancellationToken.None);
+            Assert.That(reads, Is.EqualTo(1), "Both copies use the same community plan");
+            var updated = manager.AffixPresets.Single(p => p.Name == "My build");
+            Assert.That(updated.ItemAffixes.Single().Id, Is.EqualTo("my-rule"));
+            Assert.That(updated.ItemAspects.Single().Id, Is.EqualTo("new-aspect"));
+            Assert.That(updated.IsFavoriteStage, Is.True);
+            Assert.That(updated.CompletedEquipmentSlots, Is.EqualTo(new[] { "helm" }));
+            Assert.That(manager.AffixPresets.Single(p => p.Name == "Other copy").ItemAspects.Single().Id, Is.EqualTo("other-rule"));
+            Assert.That(settings.Settings.SelectedAffixPreset, Is.EqualTo("My build"));
+            Assert.That(settings.Settings.IsPickupFilterPaused, Is.True);
+
+            candidate = unmatched;
+            await hub.RefreshImportedBuildsAsync(CancellationToken.None);
+            Assert.That(reads, Is.EqualTo(2));
+            Assert.That(d4.D4BuildsBuilds.Single(), Is.SameAs(changed));
+            Assert.That(manager.AffixPresets.Single(p => p.Name == "My build").SourceStageId, Is.EqualTo(updated.SourceStageId));
+        }
+        finally
+        {
+            RestoreConfigFiles(backup);
+            Directory.Delete(tempDir, true);
+        }
+    }
+
+    [Test]
+    public async Task DownloadAndStartImportsEveryStageAndRemembersTheSelectedStage()
+    {
+        var backup = SnapshotConfigFiles();
+        string tempDir = Directory.CreateTempSubdirectory("d4c-community-import").FullName;
+        try
+        {
+            var settings = new SettingsManager { Settings = new SettingsD4 { IsPickupFilterPaused = true } };
+            var manager = new AffixManager(NullLogger<AffixManager>.Instance, settings);
+            manager.AffixPresets.Clear();
+            using var snapshot = new CharacterSnapshotService(manager, Path.Combine(tempDir, "snapshot.json"));
+            var maxroll = new FakeBuildsManagerMaxroll();
+            int launches = 0;
+            var hub = new BuildsHubRpcHandler(manager, settings, snapshot, new FakeBuildsManagerD2Core(), new FakeBuildsManagerD4Builds(),
+                new FakeBuildsManagerInfinityBuilds(), maxroll, new FakeBuildsManagerMobalytics(),
+                importPage: target =>
+                {
+                    maxroll.MaxrollBuilds = [new() { Id = target.DisplayId, Name = "My source", Data = new()
+                        { Profiles = [new() { Name = "First" }, new() { Name = "Second" }] } }];
+                    return Task.CompletedTask;
+                },
+                enablePickupCapture: () => launches++);
+            var rpc = new WebRpcDispatcher(NullLogger<WebRpcDispatcher>.Instance);
+            hub.RegisterAll(rpc);
+            async Task<JsonElement> Call(string method, object args)
+            {
+                var reply = JsonSerializer.Deserialize<JsonElement>(await rpc.DispatchJsonAsync(
+                    JsonSerializer.Serialize(new { id = 1, method, @params = args })));
+                Assert.That(reply.TryGetProperty("result", out var result), Is.True, reply.ToString());
+                return result;
+            }
+
+            const string url = "https://maxroll.gg/d4/planner/abc12345";
+            var first = await Call("builds.downloadByUrl", new { url, activateOnImport = true });
+            Assert.That(manager.AffixPresets, Has.Count.EqualTo(2));
+            Assert.That(first.GetProperty("activePresetName").GetString(), Is.EqualTo(settings.Settings.SelectedAffixPreset));
+            Assert.That(manager.AffixPresets[0].SourceVariantName, Is.EqualTo("First"));
+            Assert.That(settings.Settings.IsPickupFilterPaused, Is.False);
+            Assert.That(launches, Is.EqualTo(1));
+
+            var second = manager.AffixPresets.Single(preset => preset.SourceVariantName == "Second");
+            await Call("builds.importStages", new
+            {
+                source = "Maxroll", buildId = "abc12345", stageIds = new[] { second.SourceStageId }, startStageId = second.SourceStageId
+            });
+            await Call("builds.downloadByUrl", new { url, activateOnImport = true });
+            Assert.That(settings.Settings.SelectedAffixPreset, Is.EqualTo(second.Name));
+            Assert.That(manager.AffixPresets, Has.Count.EqualTo(2));
+            Assert.That(launches, Is.EqualTo(3));
+        }
+        finally
+        {
+            RestoreConfigFiles(backup);
+            Directory.Delete(tempDir, true);
         }
     }
 

@@ -90,6 +90,7 @@ namespace D4Companion.Entities
         public string SelectedAffixLanguage { get; set; } = "enUS";        
         public string SelectedAppLanguage { get; set; } = "en-US";
         public bool IsPickupFilterPaused { get; set; }
+        public bool RestorePickupCapture { get; set; }
         public Dictionary<string, string> LastStageByBuild { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 
         public string SelectedAffixPreset { get; set; } = string.Empty;

@@ -54,7 +54,7 @@ export const useStudioStore = defineStore('studio', () => {
 
   function paragonStorageKey(): string {
     const bid = context.value?.buildId || 'default';
-    const vname = context.value?.variantName || 'default';
+    const vname = context.value?.paragonProgressVariantName || context.value?.variantName || 'default';
     return `d4c:paragon:${bid}:${vname}`;
   }
 
@@ -181,9 +181,12 @@ export const useStudioStore = defineStore('studio', () => {
   }
 
   async function activatePreset(name: string) {
+    if (switchingVariant.value) return;
     switchingVariant.value = true;
+    ++contextRequest;
+    ++diagnosticsRequest;
     try {
-      const res = await presetsApi.activate(name);
+      const res = await presetsApi.activate(name, true);
       activePresetName.value = res.activePresetName;
       await refreshPresets();
       await loadContext(res.activePresetName);
@@ -320,7 +323,7 @@ export const useStudioStore = defineStore('studio', () => {
       }
     });
     unbindBuildsLoaded = buildsApi.onBuildsLoaded(() => {
-      void loadContext(context.value?.presetName);
+      if (!switchingVariant.value) void Promise.all([loadContext(context.value?.presetName), refreshPresets()]).then(loadDiagnostics);
     });
     unbindAdvisorScan = advisorApi.onScanUpdated((state) => {
       if (!state.profile || state.profile === diagnostics.value?.activeProfile) advisorState.value = state;

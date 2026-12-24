@@ -14,7 +14,7 @@ using System.Threading.Tasks;
 
 namespace D4Companion.WebBridge.Handlers
 {
-    public sealed class BuildsHubRpcHandler
+    public sealed partial class BuildsHubRpcHandler
     {
         private readonly IAffixManager _affixManager;
         private readonly ISettingsManager _settingsManager;
@@ -28,6 +28,7 @@ namespace D4Companion.WebBridge.Handlers
         private readonly Func<DetectedCommunityBuild, Task>? _importPage;
         private readonly Action<string?>? _openBrowserCallback;
         private readonly Action? _prepareBrowser;
+        private readonly Action? _enablePickupCapture;
         private readonly string _dataDirectory;
 
         public BuildsHubRpcHandler(
@@ -43,7 +44,10 @@ namespace D4Companion.WebBridge.Handlers
             Action<string?>? openBrowserCallback = null,
             string? dataDirectory = null,
             Func<DetectedCommunityBuild, Task>? importPage = null,
-            Action? prepareBrowser = null)
+            Action? prepareBrowser = null,
+            Func<DetectedCommunityBuild, Func<object, bool>, Task>? refreshPage = null,
+            Action<string, bool>? publishRefresh = null,
+            Action? enablePickupCapture = null)
         {
             _affixManager = affixManager ?? throw new ArgumentNullException(nameof(affixManager));
             _settingsManager = settingsManager ?? throw new ArgumentNullException(nameof(settingsManager));
@@ -56,6 +60,9 @@ namespace D4Companion.WebBridge.Handlers
             _remoteDataSyncService = remoteDataSyncService;
             _importPage = importPage;
             _prepareBrowser = prepareBrowser;
+            _refreshPage = refreshPage;
+            _publishRefresh = publishRefresh;
+            _enablePickupCapture = enablePickupCapture;
             _openBrowserCallback = openBrowserCallback;
             _dataDirectory = string.IsNullOrWhiteSpace(dataDirectory)
                 ? Path.Combine(AppContext.BaseDirectory, "Data")
@@ -66,6 +73,7 @@ namespace D4Companion.WebBridge.Handlers
         {
             ArgumentNullException.ThrowIfNull(dispatcher);
             dispatcher.RegisterSync("builds.getHubData", _ => GetHubData());
+            dispatcher.Register("builds.refreshCommunityBuild", async (p, _) => await RefreshRequestedBuildAsync(p));
             dispatcher.RegisterSync("builds.importCurated", ImportCurated);
             dispatcher.RegisterSync("builds.detectUrl", DetectUrl);
             dispatcher.Register("builds.downloadByUrl", async (parameters, _) => await DownloadByUrlAsync(parameters));
@@ -112,8 +120,9 @@ namespace D4Companion.WebBridge.Handlers
                 {
                     source = b.Source.ToString(),
                     sourceName = b.Source == CommunityBuildSource.D2Core ? "暗黑核" : b.Source.ToString(),
-                    id = b.Id, name = b.Title, date = b.Date,
+                    id = b.Id, name = b.Title, date = b.Date, url = b.Url,
                     lastStageId = _settingsManager.Settings.LastStageByBuild.GetValueOrDefault(key),
+                    sync = GetRefreshStatus(b),
                     variants = b.Stages.Select(stage => stage.Name),
                     stages = b.Stages.Select(stage => new
                     {
@@ -127,7 +136,7 @@ namespace D4Companion.WebBridge.Handlers
         internal sealed record Stage(string Id, string Name, int GearCount, int ParagonCount, Func<string, AffixPreset> Create,
             int AffixCount, int ParagonPoints);
         internal sealed record ImportedBuild(CommunityBuildSource Source, string Id, string? Url, string Title,
-            string Date, Stage[] Stages);
+            string Date, Stage[] Stages, string? Revision = null);
 
         private static string StageId(object data) => Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(data)));
 
@@ -163,7 +172,12 @@ namespace D4Companion.WebBridge.Handlers
             }
         }
 
-        private IEnumerable<ImportedBuild> ImportedBuilds()
+        private IEnumerable<ImportedBuild> ImportedBuilds() =>
+            _buildsManagerD2Core.D2CoreBuilds.ToArray().Cast<object>().Concat(_buildsManagerD4Builds.D4BuildsBuilds.ToArray())
+                .Concat(_buildsManagerMaxroll.MaxrollBuilds.ToArray()).Concat(_buildsManagerInfinityBuilds.InfinityBuildsBuilds.ToArray())
+                .Concat(_buildsManagerMobalytics.MobalyticsBuilds.ToArray()).Select(DescribeBuild);
+
+        private ImportedBuild DescribeBuild(object data)
         {
             static Stage FromPreset(string name, AffixPreset preset) =>
                 new(StageId(new { preset.ImportedEquipment, preset.ParagonBoardsList, preset.TargetSections,
@@ -181,8 +195,9 @@ namespace D4Companion.WebBridge.Handlers
                         Disambiguate(stages.ToList(), s => s.Id, s => s.Name)
                             .Select(s => s.Item with { Id = s.Id }).ToArray());
 
-            foreach (var b in _buildsManagerD2Core.D2CoreBuilds)
-                yield return Build(CommunityBuildSource.D2Core, b.Id, b.Name, b.Date,
+            return data switch
+            {
+                D2CoreBuild b => (Build(CommunityBuildSource.D2Core, b.Id, b.Name, b.Date,
                     D2CoreStageIds(b).Select(pair =>
                     {
                         var v = pair.Key;
@@ -190,16 +205,13 @@ namespace D4Companion.WebBridge.Handlers
                         return new Stage(pair.Value, v.Name, v.Gear.Count, boards.Length,
                             name => _buildsManagerD2Core.BuildVariantPreset(b, v, name),
                             v.Gear.Values.Sum(g => g.Mods.Count), boards.Sum(p => p.Data.Distinct().Count()));
-                    }));
-
-            foreach (var b in _buildsManagerD4Builds.D4BuildsBuilds)
-                yield return Build(CommunityBuildSource.D4Builds, b.Id, b.Name, b.Date,
-                    b.Variants.Select(v => FromPreset(v.Name, v.AffixPreset)));
-            foreach (var b in _buildsManagerMaxroll.MaxrollBuilds)
-                yield return Build(CommunityBuildSource.Maxroll, b.Id, b.Name, b.Date,
+                    }))) with { Revision = StageId(b.Data) },
+                D4BuildsBuild b => Build(CommunityBuildSource.D4Builds, b.Id, b.Name, b.Date,
+                    b.Variants.Select(v => FromPreset(v.Name, v.AffixPreset))),
+                MaxrollBuild b => Build(CommunityBuildSource.Maxroll, b.Id, b.Name, b.Date,
                     b.Data.Profiles.Select(v =>
                     {
-                        var items = v.Items.Where(i => i.Key is >= 4 and <= 18 && b.Data.Items.ContainsKey(i.Value))
+                        var items = v.Items.Where(i => (i.Key is >= 4 and <= 18 or >= 20 and <= 26) && b.Data.Items.ContainsKey(i.Value))
                             .OrderBy(i => i.Key).Select(i => new { Slot = i.Key, Gear = b.Data.Items[i.Value] }).ToArray();
                         var boards = v.Paragon?.Steps?.LastOrDefault()?.Data?.Boards ?? [];
                         return new Stage(StageId(new { items, boards }), v.Name, items.Length, boards.Count,
@@ -210,13 +222,13 @@ namespace D4Companion.WebBridge.Handlers
                             }, v.Name, name),
                             items.Sum(i => i.Gear.Explicits.Count + i.Gear.Implicits.Count + i.Gear.Tempered.Count),
                             boards.Sum(board => board.Nodes.Count(node => node.Value > 0)));
-                    }));
-            foreach (var b in _buildsManagerInfinityBuilds.InfinityBuildsBuilds)
-                yield return Build(CommunityBuildSource.InfinityBuilds, b.Id, b.Name, b.Date,
-                    b.Variants.Select(v => FromPreset(v.Name, v.AffixPreset)), b.Url);
-            foreach (var b in _buildsManagerMobalytics.MobalyticsBuilds)
-                yield return Build(CommunityBuildSource.Mobalytics, b.Id, b.Name, b.Date,
-                    b.Variants.Select(v => FromPreset(v.Name, v.AffixPreset)), b.Url);
+                    })),
+                InfinityBuildsBuild b => Build(CommunityBuildSource.InfinityBuilds, b.Id, b.Name, b.Date,
+                    b.Variants.Select(v => FromPreset(v.Name, v.AffixPreset)), b.Url),
+                MobalyticsBuild b => Build(CommunityBuildSource.Mobalytics, b.Id, b.Name, b.Date,
+                    b.Variants.Select(v => FromPreset(v.Name, v.AffixPreset)), b.Url),
+                _ => throw new InvalidDataException("未知社区构筑格式。")
+            };
         }
 
         internal ImportedBuild? FindBuild(CommunityBuildSource source, string? id) =>
@@ -303,6 +315,7 @@ namespace D4Companion.WebBridge.Handlers
             {
                 _settingsManager.Settings.IsPickupFilterPaused = false;
                 ActivateAndSync(active, build, startId);
+                _enablePickupCapture?.Invoke();
             }
             return new { activePresetName = active };
         }
@@ -402,15 +415,40 @@ namespace D4Companion.WebBridge.Handlers
 
             if (_importPage == null)
                 throw new WebRpcException(WebRpcErrorCodes.InternalError, "当前窗口未启用网站导入。");
-            await _importPage(detected);
+            await PullFromSourceAsync(detected);
+
+            string? activePresetName = ReadBool(parameters, "activateOnImport") == true
+                ? ImportAndStartAll(detected)
+                : null;
             return new
             {
                 imported = true,
+                activePresetName,
                 source = detected.Source.ToString(),
                 sourceName = detected.SourceDisplayName(IsChinese()),
                 importTarget = detected.ImportTarget,
                 displayId = detected.DisplayId
             };
+        }
+
+        internal string ImportAndStartAll(DetectedCommunityBuild target)
+        {
+            var build = FindBuild(target.Source, target.ImportTarget) ?? FindBuild(target.Source, target.DisplayId)
+                ?? throw new WebRpcException(WebRpcErrorCodes.InvalidParams, "未找到刚下载的构筑，请从已下载列表选择阶段。");
+            string key = BuildKey(build.Source, build.Url ?? build.Id);
+            var stage = build.Stages.FirstOrDefault(s => s.Id == _settingsManager.Settings.LastStageByBuild.GetValueOrDefault(key))
+                ?? build.Stages.FirstOrDefault()
+                ?? throw new WebRpcException(WebRpcErrorCodes.InvalidParams, "下载的构筑没有可用阶段。");
+            string? activePresetName = null;
+            foreach (var candidate in build.Stages)
+            {
+                var preset = ImportStage(build, candidate);
+                if (candidate.Id == stage.Id) activePresetName = preset.Name;
+            }
+            _settingsManager.Settings.IsPickupFilterPaused = false;
+            ActivateAndSync(activePresetName!, build, stage.Id);
+            _enablePickupCapture?.Invoke();
+            return activePresetName!;
         }
 
         private object CreatePresetFromLocalBuild(JsonElement? parameters)

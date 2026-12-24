@@ -4,6 +4,7 @@ import { appApi, hubApi, presetsApi } from '@/api/endpoints';
 import type {
   BuildsHubDataDto,
   DetectCommunityUrlDto,
+  DownloadCommunityBuildResult,
   PresetSummary,
 } from '@/api/types';
 import { useAppStore } from './app';
@@ -16,6 +17,7 @@ export const useHubStore = defineStore('hub', () => {
   const section = ref<HubSection>('presets');
   const loading = ref(false);
   const syncing = ref(false);
+  const refreshingBuild = ref(false);
   const importMessage = ref('');
   const importFailed = ref(false);
   const downloading = ref(false);
@@ -69,9 +71,10 @@ export const useHubStore = defineStore('hub', () => {
   }
 
   async function activatePreset(name: string): Promise<void> {
-    await presetsApi.activate(name, true);
-    await refreshPresets();
-    await appStore.loadBootstrap();
+    const result = await presetsApi.activate(name, true);
+    activePresetName.value = result.activePresetName;
+    filterPaused.value = false;
+    void appStore.loadBootstrap();
   }
 
   async function createPreset(name: string, copyFrom?: string): Promise<string> {
@@ -101,8 +104,15 @@ export const useHubStore = defineStore('hub', () => {
   }
 
   async function importStages(source: string, buildId: string, stageIds: string[], startStageId?: string): Promise<void> {
-    await hubApi.importStages({ source, buildId, stageIds, startStageId });
-    await Promise.all([refreshPresets(), refreshHubData(), appStore.loadBootstrap()]);
+    const result = await hubApi.importStages({ source, buildId, stageIds, startStageId });
+    if (startStageId) {
+      if (!result.activePresetName) throw new Error('未收到阶段启动确认，请刷新方案库后重试。');
+      activePresetName.value = result.activePresetName;
+      filterPaused.value = false;
+      void appStore.loadBootstrap();
+      return;
+    }
+    await Promise.all([refreshPresets(), refreshHubData()]);
   }
 
   async function exportShareCode(name: string): Promise<string> {
@@ -135,7 +145,7 @@ export const useHubStore = defineStore('hub', () => {
     }
   }
 
-  async function startDownload(raw?: string): Promise<{ sourceName: string; displayId: string }> {
+  async function startDownload(raw?: string, activateOnImport = false): Promise<DownloadCommunityBuildResult> {
     const target = (raw ?? importUrlInput.value).trim();
     if (downloading.value) throw new Error('当前构筑仍在导入中');
     downloading.value = true;
@@ -148,8 +158,15 @@ export const useHubStore = defineStore('hub', () => {
     progress();
     const timer = setInterval(progress, 1000);
     try {
-      const res = await hubApi.downloadByUrl(target);
+      const res = await hubApi.downloadByUrl(target, activateOnImport);
       if (!res.imported) throw new Error('未收到导入完成确认，请检查桌面端版本。');
+      if (res.activePresetName) {
+        importMessage.value = `已导入并启动「${res.activePresetName}」`;
+        activePresetName.value = res.activePresetName;
+        filterPaused.value = false;
+        void appStore.loadBootstrap();
+        return res;
+      }
       await refreshHubData();
       importMessage.value = `已导入 ${res.sourceName} · ${res.displayId}，请在下方选择分支生成方案。`;
       return res;
@@ -164,15 +181,25 @@ export const useHubStore = defineStore('hub', () => {
   }
 
   async function createPresetFromLocalBuild(source: string, buildId: string, variantName: string): Promise<string> {
-    const res = await hubApi.createPresetFromLocalBuild({ source, buildId, variantName, activate: true });
-    await refreshPresets();
-    await appStore.loadBootstrap();
+    const res = await hubApi.createPresetFromLocalBuild({ source, buildId, variantName, activate: false });
+    await activatePreset(res.presetName);
     return res.presetName;
   }
 
   async function removeLocalBuild(source: string, buildId: string): Promise<void> {
     await hubApi.removeLocalBuild(source, buildId);
     await refreshHubData();
+  }
+
+  async function refreshBuild(source: string, buildId: string) {
+    refreshingBuild.value = true;
+    try {
+      const result = await hubApi.refreshBuild(source, buildId);
+      await Promise.all([refreshPresets(), refreshHubData()]);
+      return result;
+    } finally {
+      refreshingBuild.value = false;
+    }
   }
 
   async function syncRemoteData(): Promise<string> {
@@ -199,7 +226,10 @@ export const useHubStore = defineStore('hub', () => {
   function initEventListeners(): void {
     if (eventUnsubscribe) return;
     eventUnsubscribe = hubApi.onHubBuildsLoaded(async () => {
-      if (!downloading.value) await refreshHubData();
+      if (!downloading.value) {
+        try { await Promise.all([refreshHubData(), refreshPresets()]); }
+        catch (err) { error.value = err instanceof Error ? err.message : String(err); }
+      }
     });
   }
 
@@ -212,6 +242,8 @@ export const useHubStore = defineStore('hub', () => {
     section,
     loading,
     syncing,
+    refreshingBuild,
+    refreshBuild,
     downloading,
     importMessage,
     importFailed,

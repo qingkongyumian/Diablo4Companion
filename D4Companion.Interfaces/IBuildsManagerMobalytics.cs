@@ -13,7 +13,7 @@ namespace D4Companion.Interfaces
         List<MobalyticsProfile> MobalyticsProfiles { get; }
 
         void CreatePresetFromMobalyticsBuild(MobalyticsBuildVariant mobalyticsBuild, string buildNameOriginal, string buildName);
-        void ImportPageBuild(string url, string json);
+        void ImportPageBuild(string url, string json, Func<object, bool>? acceptUpdate = null);
         void DownloadMobalyticsBuild(string buildUrl);
         void RemoveMobalyticsBuild(string buildId);
         void RemoveMobalyticsProfile(string profileIdName);

@@ -421,7 +421,7 @@ namespace D4Companion.Services
             _affixManager.AddAffixPreset(affixPreset);
         }
 
-        public void ImportPageBuild(string url, string json)
+        public void ImportPageBuild(string url, string json, Func<object, bool>? acceptUpdate = null)
         {
             var options = new JsonSerializerOptions { Converters = { new BoolConverter(), new IntConverter() } };
             var data = JsonSerializer.Deserialize<InfinityBuildsBuildJson>(json, options);
@@ -433,6 +433,7 @@ namespace D4Companion.Services
             var sourceClass = data.ClassId;
             foreach (var variant in build.Variants)
                 variant.AffixPreset.SourceClass = sourceClass;
+            if (acceptUpdate?.Invoke(build) == false) return;
             CommunityBuildFile.Save("InfinityBuilds", build.Id, JsonSerializer.Serialize(build));
             LoadAvailableInfinityBuildsBuilds();
             if (!InfinityBuildsBuilds.Any(b => b.Id == build.Id && b.Variants.Count > 0))

@@ -387,6 +387,7 @@ export interface MercenarySectionDto {
 }
 
 export interface StudioContextDto {
+  paragonProgressVariantName?: string | null;
   completedSlots?: string[];
   favorite?: boolean;
   stageId?: string | null;
@@ -629,7 +630,15 @@ export interface CommunityStageDto {
   presetName?: string | null;
 }
 
+export interface CommunityBuildSyncDto {
+  status: 'current' | 'updated' | 'failed' | 'busy' | 'unavailable';
+  message: string;
+  checkedAt?: string | null;
+}
+
 export interface LocalCommunityBuildDto {
+  url?: string | null;
+  sync?: CommunityBuildSyncDto | null;
   stages?: CommunityStageDto[];
   lastStageId?: string | null;
   source: string;
@@ -657,6 +666,7 @@ export interface DetectCommunityUrlDto {
 }
 
 export interface DownloadCommunityBuildResult {
+  activePresetName?: string | null;
   imported: boolean;
   source: string;
   sourceName: string;

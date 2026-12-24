@@ -1147,7 +1147,7 @@ export function createWebViewTransport(
       const request: RpcRequest = params ? { id, method, params } : { id, method };
 
       return new Promise<T>((resolve, reject) => {
-        const requestTimeout = method === 'builds.downloadByUrl' ? 100000 : timeoutMs;
+        const requestTimeout = ['builds.downloadByUrl', 'builds.refreshCommunityBuild'].includes(method) ? 100000 : timeoutMs;
         const timer = setTimeout(() => {
           pending.delete(id);
           reject(

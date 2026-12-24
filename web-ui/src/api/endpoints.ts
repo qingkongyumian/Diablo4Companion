@@ -10,6 +10,7 @@ import type {
   BootstrapPayload,
   BossPartyStatePayload,
   BuildsHubDataDto,
+  CommunityBuildSyncDto,
   CaptureStateChangedEvent,
   CompareStatePayload,
   DetectCommunityUrlDto,
@@ -128,8 +129,12 @@ export const hubApi = {
     return rpcBridge.invoke<DetectCommunityUrlDto>('builds.detectUrl', { url });
   },
 
-  downloadByUrl(url: string): Promise<DownloadCommunityBuildResult> {
-    return rpcBridge.invoke<DownloadCommunityBuildResult>('builds.downloadByUrl', { url });
+  downloadByUrl(url: string, activateOnImport = false): Promise<DownloadCommunityBuildResult> {
+    return rpcBridge.invoke<DownloadCommunityBuildResult>('builds.downloadByUrl', { url, activateOnImport });
+  },
+
+  refreshBuild(source: string, buildId: string): Promise<CommunityBuildSyncDto> {
+    return rpcBridge.invoke('builds.refreshCommunityBuild', { source, buildId });
   },
 
   createPresetFromLocalBuild(params: {
@@ -252,6 +257,10 @@ export const buildsApi = {
       treeKey,
       history,
     });
+  },
+
+  onBuildStarted(handler: (payload: { presetName: string }) => void): () => void {
+    return rpcBridge.on('builds.started', handler);
   },
 
   onBuildsLoaded(handler: (payload: { count: number; timestampUtc: string }) => void): () => void {

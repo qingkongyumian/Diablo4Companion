@@ -243,6 +243,7 @@ namespace D4Companion.WebBridge.Handlers
                 buildId = build?.Id ?? imported?.Id ?? string.Empty,
                 buildTitle = imported?.Title ?? buildTitle,
                 variantName = activeVariantName,
+                paragonProgressVariantName = preset?.ParagonProgressVariantName,
                 classKey = classInfo.D2CoreKey,
                 classShortCode = classInfo.ShortCode,
                 className = classInfo.ChineseName,
@@ -328,8 +329,11 @@ namespace D4Companion.WebBridge.Handlers
 
             if (requestedVariantName == null && preset?.SourceStageId is { } stageId)
             {
-                return BuildsHubRpcHandler.D2CoreStageIds(build)
+                var exact = BuildsHubRpcHandler.D2CoreStageIds(build)
                     .FirstOrDefault(pair => pair.Value == stageId).Key;
+                if (exact != null) return exact;
+                var matches = build.Data.Variants.Where(v => v.Name == preset.SourceVariantName).Take(2).ToArray();
+                return matches.Length == 1 ? matches[0] : null;
             }
 
             if (!string.IsNullOrWhiteSpace(requestedVariantName))

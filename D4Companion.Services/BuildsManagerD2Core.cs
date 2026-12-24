@@ -576,19 +576,29 @@ namespace D4Companion.Services
             return affixPreset;
         }
 
-        public bool ImportPlannerResponse(string id, string json)
+        public bool ImportPlannerResponse(string id, string json, Func<object, bool>? acceptUpdate = null)
         {
             var timer = System.Diagnostics.Stopwatch.StartNew();
             string payload;
+            D2CoreBuildDataJson data;
             try
             {
                 if (!TryReadPlannerResponse(json, id, out payload)) return false;
                 var options = new JsonSerializerOptions { Converters = { new StringConverter() } };
-                var data = JsonSerializer.Deserialize<D2CoreBuildDataRootJson>(payload, options)?.Data;
-                if (data?.Variants?.Any(v => v != null && (!string.IsNullOrWhiteSpace(v.Name) || !string.IsNullOrWhiteSpace(data.Title))) != true)
+                var parsedData = JsonSerializer.Deserialize<D2CoreBuildDataRootJson>(payload, options)?.Data;
+                if (parsedData?.Variants?.Any(v => v != null && (!string.IsNullOrWhiteSpace(v.Name) || !string.IsNullOrWhiteSpace(parsedData.Title))) != true)
                     return false;
+                data = parsedData;
             }
             catch (JsonException) { return false; }
+            if (acceptUpdate != null)
+            {
+                data.Variants = data.Variants.Where(variant => variant != null).ToList();
+                foreach (var variant in data.Variants)
+                    if (string.IsNullOrWhiteSpace(variant.Name)) variant.Name = data.Title;
+                if (!acceptUpdate(new D2CoreBuild { Id = data.Id, Name = data.Title, Data = data }))
+                    return true;
+            }
             var parsed = timer.ElapsedMilliseconds;
             CommunityBuildFile.Save("D2Core", id, payload);
             var saved = timer.ElapsedMilliseconds;

@@ -108,7 +108,7 @@ public partial class CommunityBrowserWindow
         {
             var raw = verified ? JsonSerializer.SerializeToUtf8Bytes(
                 new CommunityBuildReader.Snapshot(initial!, paragon, build)) : null;
-            _buildsManagerD4Builds.ImportPageBuild(build);
+            _buildsManagerD4Builds.ImportPageBuild(build, _acceptUpdate);
             if (raw != null) await CommunityBuildReader.SaveAsync(build.Id, raw, _logger);
         });
     }

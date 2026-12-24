@@ -144,6 +144,10 @@ namespace D4Companion.Helpers
 
             InitKeyBindings(isPaused: false);
             WeakReferenceMessenger.Default.Send(new ApplicationLoadedMessage());
+            var settings = _settingsManager.Settings;
+            if (settings.RestorePickupCapture && !settings.IsPickupFilterPaused &&
+                _affixManager.AffixPresets.Any(preset => preset.Name == settings.SelectedAffixPreset))
+                EnablePickupCapture();
 
             _logger.LogInformation(
                 "[RuntimeHost] Started (HotkeyFallbacks={Fallbacks}, CaptureEnabled={Enabled})",
@@ -162,9 +166,24 @@ namespace D4Companion.Helpers
                 _lootGuideWindow is { IsVisible: true });
         }
 
+        internal void EnablePickupCapture()
+        {
+            if (!_settingsManager.Settings.RestorePickupCapture)
+            {
+                _settingsManager.Settings.RestorePickupCapture = true;
+                _settingsManager.SaveSettings();
+            }
+            if (!_screenCaptureHandler.IsEnabled) ToggleOverlay();
+        }
+
         public OverlayRuntimeStateDto ToggleOverlay()
         {
             bool next = !_screenCaptureHandler.IsEnabled;
+            if (!next && _settingsManager.Settings.RestorePickupCapture)
+            {
+                _settingsManager.Settings.RestorePickupCapture = false;
+                _settingsManager.SaveSettings();
+            }
             WeakReferenceMessenger.Default.Send(new ToggleOverlayFromGUIMessage(new ToggleOverlayFromGUIMessageParams
             {
                 IsEnabled = next

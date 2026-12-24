@@ -12,7 +12,7 @@ namespace D4Companion.Interfaces
         List<InfinityBuildsBuild> InfinityBuildsBuilds { get; }
 
         void CreatePresetFromInfinityBuildsBuild(InfinityBuildsBuildVariant infinityBuildsBuild, string buildNameOriginal, string buildName);
-        void ImportPageBuild(string url, string json);
+        void ImportPageBuild(string url, string json, Func<object, bool>? acceptUpdate = null);
         void DownloadInfinityBuildsBuild(string buildUrlInfinityBuilds);
         void RemoveInfinityBuildsBuild(string buildId);
     }

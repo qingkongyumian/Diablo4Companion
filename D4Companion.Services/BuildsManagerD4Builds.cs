@@ -285,7 +285,7 @@ namespace D4Companion.Services
             _affixManager.AddAffixPreset(affixPreset);
         }
 
-        public void ImportPageBuild(D4BuildsBuild build)
+        public void ImportPageBuild(D4BuildsBuild build, Func<object, bool>? acceptUpdate = null)
         {
             var timer = System.Diagnostics.Stopwatch.StartNew();
             if (build.Variants.Count == 0 || build.Variants.Any(v => string.IsNullOrWhiteSpace(v.Name)
@@ -298,6 +298,7 @@ namespace D4Companion.Services
             }
             ConvertBuildVariants(build);
             var parsed = timer.ElapsedMilliseconds;
+            if (acceptUpdate?.Invoke(build) == false) return;
             CommunityBuildFile.Save("D4Builds", build.Id, JsonSerializer.Serialize(build));
             var saved = timer.ElapsedMilliseconds;
             LoadAvailableD4BuildsBuilds();

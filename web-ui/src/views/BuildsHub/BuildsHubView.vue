@@ -163,6 +163,7 @@ async function openStage(row: LibraryRow, group: LibraryGroup, destination = '/'
       await hub.activatePreset(row.preset.name);
     }
     await router.push(destination);
+    if (destination === '/') toast.success(`已启动「${row.label}」`);
   } catch (err) {
     toast.warning(err instanceof Error ? err.message : String(err));
   } finally {
@@ -302,12 +303,29 @@ function handleUrlInputChange(val: string) {
   }, 150);
 }
 
-async function handleDownloadByUrl() {
+async function handleDownloadByUrl(launch: boolean) {
   try {
-    const res = await hub.startDownload();
+    const res = await hub.startDownload(undefined, launch);
+    if (res.activePresetName) {
+      hub.section = 'presets';
+      await router.push('/');
+      toast.success(`已启用「${res.activePresetName}」`);
+      return;
+    }
     const downloaded = hub.hubData?.localBuilds.find(build =>
-      build.sourceName === res.sourceName && build.id.toLowerCase() === res.displayId.toLowerCase());
+      build.source === res.source && (build.id.toLowerCase() === res.displayId.toLowerCase() ||
+        build.url?.replace(/\/$/, '') === res.importTarget.replace(/\/$/, '')));
     if (downloaded?.stages?.length) openPicker(downloaded);
+  } catch (err) {
+    toast.warning(err instanceof Error ? err.message : String(err));
+  }
+}
+
+async function refreshCommunityBuild(build: LocalCommunityBuildDto) {
+  try {
+    const result = await hub.refreshBuild(build.source, build.id);
+    if (result.status === 'updated' || result.status === 'current') toast.success(result.message);
+    else toast.warning(result.message);
   } catch (err) {
     toast.warning(err instanceof Error ? err.message : String(err));
   }
@@ -320,6 +338,7 @@ async function handleCreateFromLocalVariant(source: string, buildId: string, var
   applyingStage.value = true;
   try {
     const presetName = await hub.createPresetFromLocalBuild(source, buildId, variantName);
+    await router.push('/');
     toast.success(`已启用「${presetName}」的「${variantName}」阶段`);
   } catch (err) {
     toast.warning(err instanceof Error ? err.message : String(err));
@@ -342,14 +361,16 @@ function closeStagePicker(open: boolean) {
   if (!open) stagePicker.value = null;
 }
 
-function openPicker(build: LocalCommunityBuildDto) {
-  stagePicker.value = build;
-  selectedStageIds.value = (build.stages ?? []).filter(stage => !stage.presetName).map(stage => stage.id);
-  startStageId.value = build.lastStageId ?? selectedStageIds.value[0] ?? '';
+function openPicker(build: LocalCommunityBuildDto, launchAll = false) {
+  if (applyingStage.value) return;
+  if (!launchAll) stagePicker.value = build;
+  selectedStageIds.value = (build.stages ?? []).map(stage => stage.id);
+  startStageId.value = build.lastStageId && selectedStageIds.value.includes(build.lastStageId)
+    ? build.lastStageId : selectedStageIds.value[0] ?? '';
+  if (launchAll) void importSelection(true, build);
 }
 
-async function importSelection(launch: boolean) {
-  const build = stagePicker.value;
+async function importSelection(launch: boolean, build = stagePicker.value) {
   if (!build || !selectedStageIds.value.length || applyingStage.value) return;
   applyingStage.value = true;
   try {
@@ -392,7 +413,7 @@ async function importSelection(launch: boolean) {
             :key="item.key"
             type="button"
             :class="[
-              'flex flex-1 min-w-0 items-center justify-between gap-2 rounded-md border px-2.5 py-2 text-[13px] leading-[20px] font-medium transition-colors duration-120 cursor-pointer',
+              'flex flex-auto min-w-0 items-center justify-between gap-1 rounded-md border px-1 py-2 text-[13px] leading-[20px] font-medium transition-colors duration-120 cursor-pointer',
               hub.section === item.key
                 ? 'border-edge-gold bg-brand-gold-soft text-ink-gold'
                 : 'border-transparent bg-surface-2/60 text-ink-secondary hover:bg-surface-3 hover:text-ink-primary',
@@ -491,6 +512,9 @@ async function importSelection(launch: boolean) {
               <h2 class="break-words text-[18px] font-semibold">{{ selectedGroup.name }}</h2>
               <p class="text-[12px] text-ink-secondary">{{ selectedGroup.source }} · {{ selectedGroup.rows.length }} 个阶段 · {{ selectedGroup.rows[0].preset.className }}</p>
             </div>
+            <AppButton v-if="selectedGroup.build" variant="ghost" size="sm" :loading="hub.refreshingBuild" @click="refreshCommunityBuild(selectedGroup.build)">
+              <RefreshCw class="h-4 w-4" />立即同步
+            </AppButton>
             <AppButton v-if="recentRow" size="sm" variant="secondary" :disabled="applyingStage" @click="openStage(recentRow, selectedGroup)">
               打开当前阶段
             </AppButton>
@@ -501,13 +525,17 @@ async function importSelection(launch: boolean) {
               <Trash2 class="h-4 w-4 text-status-danger" />
             </AppButton>
           </header>
+          <p v-if="selectedGroup.build?.sync" class="px-2 text-[12px] text-ink-secondary" role="status">
+            {{ selectedGroup.build.sync.message }}
+            <span v-if="selectedGroup.build.sync.checkedAt"> · {{ new Date(selectedGroup.build.sync.checkedAt).toLocaleString() }}</span>
+          </p>
           <table class="w-full table-fixed text-left text-[12px]">
             <thead class="border-y border-edge-subtle text-ink-secondary">
               <tr>
                 <th scope="col" class="px-2 py-2">阶段</th>
                 <th scope="col" class="w-24">装备 / 词缀</th>
                 <th scope="col" class="w-20">巅峰</th>
-                <th scope="col" class="w-[166px]">操作</th>
+                <th scope="col" class="w-[184px]">操作</th>
               </tr>
             </thead>
             <tbody>
@@ -598,7 +626,7 @@ async function importSelection(launch: boolean) {
             </div>
           </div>
 
-          <div class="flex flex-col gap-2 sm:flex-row">
+          <div class="flex flex-wrap items-center gap-2">
             <AppInput
               :model-value="hub.importUrlInput"
               :disabled="hub.downloading"
@@ -611,10 +639,16 @@ async function importSelection(launch: boolean) {
               size="md"
               :disabled="!hub.detectedUrl?.detected"
               :loading="hub.downloading"
-              @click="handleDownloadByUrl"
+              @click="handleDownloadByUrl(true)"
             >
               <Download class="h-4 w-4" />
-              {{ hub.downloading ? '导入中…' : '导入构筑' }}
+              {{ hub.downloading ? '导入中…' : '导入全部并启动' }}
+            </AppButton>
+            <AppButton
+              variant="secondary" :disabled="!hub.detectedUrl?.detected || hub.downloading"
+              @click="handleDownloadByUrl(false)"
+            >
+              选择阶段导入
             </AppButton>
           </div>
 
@@ -698,7 +732,11 @@ async function importSelection(launch: boolean) {
                 </AppButton>
               </div>
 
+              <p v-if="item.sync" class="text-[12px] text-ink-secondary" role="status">{{ item.sync.message }}</p>
               <div class="flex flex-wrap gap-1.5 border-t border-edge-subtle pt-2">
+                <AppButton v-if="item.stages?.length" variant="primary" size="sm" :disabled="applyingStage" @click="openPicker(item, true)">
+                  <Swords class="h-4 w-4" />导入全部并启动
+                </AppButton>
                 <AppButton v-if="item.stages?.length" variant="secondary" size="sm" @click="openPicker(item)">
                   <Layers class="h-4 w-4" />选择阶段 · {{ item.stages.length }} 个
                 </AppButton>
@@ -715,6 +753,9 @@ async function importSelection(launch: boolean) {
                     导入「{{ variant }}」
                   </AppButton>
                 </template>
+                <AppButton variant="ghost" size="sm" :disabled="hub.refreshingBuild || hub.downloading" @click="refreshCommunityBuild(item)">
+                  <RefreshCw class="h-4 w-4" />立即同步
+                </AppButton>
               </div>
             </AppCard>
           </div>

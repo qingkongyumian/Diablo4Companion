@@ -511,16 +511,18 @@ namespace D4Companion.Services
             throw new InvalidDataException($"未找到 Maxroll 阶段「{profile}」。");
         }
 
-        public async Task ImportPlannerAsync(string id)
+        public async Task ImportPlannerAsync(string id, Func<object, bool>? acceptUpdate = null)
         {
             using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(20));
             string json = await _httpClientHandler.GetRequest($"https://planners.maxroll.gg/profiles/d4/{id}").WaitAsync(timeout.Token);
             if (string.IsNullOrWhiteSpace(json))
                 throw new InvalidDataException("无法下载 Maxroll 配装，请检查网络和 Planner 链接。");
             var plan = JsonSerializer.Deserialize<MaxrollBuildJson>(json);
-            if (plan?.Id != id || string.IsNullOrEmpty(plan.Data) ||
-                JsonSerializer.Deserialize<MaxrollBuildDataJson>(plan.Data)?.Profiles?.Any(p => !string.IsNullOrWhiteSpace(p.Name)) != true)
+            var data = string.IsNullOrEmpty(plan?.Data) ? null : JsonSerializer.Deserialize<MaxrollBuildDataJson>(plan.Data);
+            if (plan?.Id != id || data?.Profiles?.Any(p => !string.IsNullOrWhiteSpace(p.Name)) != true)
                 throw new InvalidDataException("Maxroll 未返回可用分支，请检查 Planner 是否公开。");
+            if (acceptUpdate?.Invoke(new MaxrollBuild { Id = id, Name = plan.Name, Date = plan.Date, Data = data }) == false)
+                return;
             CommunityBuildFile.Save("Maxroll", id, json);
             LoadAvailableMaxrollBuilds();
             if (!MaxrollBuilds.Any(b => b.Id == id))

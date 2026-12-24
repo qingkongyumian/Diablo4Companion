@@ -16,15 +16,18 @@ namespace D4Companion.WebBridge.Handlers
         private readonly IAffixManager _affixManager;
         private readonly ISettingsManager _settingsManager;
         private readonly CharacterSnapshotService _snapshotService;
+        private readonly Action? _enablePickupCapture;
 
         public PresetsRpcHandler(
             IAffixManager affixManager,
             ISettingsManager settingsManager,
-            CharacterSnapshotService snapshotService)
+            CharacterSnapshotService snapshotService,
+            Action? enablePickupCapture = null)
         {
             _affixManager = affixManager ?? throw new ArgumentNullException(nameof(affixManager));
             _settingsManager = settingsManager ?? throw new ArgumentNullException(nameof(settingsManager));
             _snapshotService = snapshotService ?? throw new ArgumentNullException(nameof(snapshotService));
+            _enablePickupCapture = enablePickupCapture;
         }
 
         public void RegisterAll(WebRpcDispatcher dispatcher)
@@ -89,11 +92,12 @@ namespace D4Companion.WebBridge.Handlers
             var preset = FindPreset(name.Trim())
                 ?? throw new WebRpcException(WebRpcErrorCodes.InvalidParams, $"Preset \"{name}\" was not found.");
 
-            if (ReadBool(parameters, "resumeFilter") == true)
-                _settingsManager.Settings.IsPickupFilterPaused = false;
+            bool resume = ReadBool(parameters, "resumeFilter") == true;
+            if (resume) _settingsManager.Settings.IsPickupFilterPaused = false;
             if (preset.SourceStageId != null)
                 _settingsManager.Settings.LastStageByBuild[$"{preset.SourceSite}:{preset.SourceBuildId}"] = preset.SourceStageId;
             ActivateAndSync(preset.Name);
+            if (resume) _enablePickupCapture?.Invoke();
             return new { activePresetName = preset.Name };
         }
 
@@ -105,6 +109,7 @@ namespace D4Companion.WebBridge.Handlers
                 throw new WebRpcException(WebRpcErrorCodes.InvalidParams, "请先启动一个构筑阶段。");
             _settingsManager.Settings.IsPickupFilterPaused = paused;
             _settingsManager.SaveSettings();
+            if (!paused) _enablePickupCapture?.Invoke();
             return ListPresets();
         }
 

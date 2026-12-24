@@ -9,6 +9,7 @@
     Height="760"
     MinWidth="840"
     MinHeight="560"
+    ShowInTaskbar="False"
     Background="#0B0B0E"
     Foreground="#F2ECE1"
     WindowStartupLocation="CenterOwner">
@@ -64,7 +65,7 @@
                 <Button
                     x:Name="ImportBtn"
                     DockPanel.Dock="Right"
-                    Content="一键抓取到构筑库"
+                    Content="导入全部阶段并启动"
                     Height="28"
                     Padding="12,0"
                     Background="#9E2A2B"
@@ -78,7 +79,7 @@
                     Foreground="#B8B1A6"
                     FontSize="12"
                     TextTrimming="CharacterEllipsis"
-                    Text="打开任意具体配装详情页后，系统将自动识别 BD ID 并高亮「一键抓取到构筑库」。" />
+                    Text="打开配装详情页后，可导入全部阶段并启动其中一个阶段。" />
             </DockPanel>
         </Border>
 

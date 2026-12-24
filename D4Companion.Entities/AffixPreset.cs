@@ -70,6 +70,9 @@ namespace D4Companion.Entities
         public string? SourceStageId { get; set; }
 
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? ParagonProgressVariantName { get; set; }
+
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public List<string>? CompletedEquipmentSlots { get; set; }
 
         public bool IsFavoriteStage { get; set; }

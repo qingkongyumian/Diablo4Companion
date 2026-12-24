@@ -3,6 +3,7 @@ import { createPinia, setActivePinia } from 'pinia';
 import { TooltipProvider } from 'reka-ui';
 import { describe, expect, it } from 'vitest';
 import { createMemoryHistory, createRouter } from 'vue-router';
+import { AppSelect } from '@/components/ui';
 import { useStudioStore } from '@/stores/studio';
 import BuildStudioView from '@/views/BuildStudio/BuildStudioView.vue';
 import GuideTab from '@/views/BuildStudio/GuideTab.vue';
@@ -14,7 +15,10 @@ describe('BuildStudioView (Phase 1)', () => {
 
     const router = createRouter({
       history: createMemoryHistory(),
-      routes: [{ path: '/', component: BuildStudioView }],
+      routes: [
+        { path: '/', component: BuildStudioView },
+        { path: '/my-build', component: BuildStudioView },
+      ],
     });
     await router.push('/');
     await router.isReady();
@@ -98,9 +102,16 @@ describe('BuildStudioView (Phase 1)', () => {
     await flushPromises();
     expect(wrapper.text()).toContain('汹涌风暴威能');
 
-    studio.activeTab = 'compare';
+    await router.push('/my-build');
     await flushPromises();
     expect(wrapper.text()).toContain('游戏内实机提取构筑');
+    const stageSelect = wrapper.findAllComponents(AppSelect).find(select => select.props('label') === '切换构筑阶段');
+    expect(stageSelect).toBeDefined();
+    const next = studio.context!.variants.find(stage => !stage.isSelected)!;
+    stageSelect!.vm.$emit('update:modelValue', next.id ?? next.name);
+    await flushPromises();
+    expect(studio.context!.variantName).toBe(next.name);
+    expect(router.currentRoute.value.path).toBe('/my-build');
     expect(wrapper.text()).toContain('外站目标 BD 参考方案');
     expect(wrapper.text()).toContain('发给 AI 构筑对比与提升路线诊断');
 
