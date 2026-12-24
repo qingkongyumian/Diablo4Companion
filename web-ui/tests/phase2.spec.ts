@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { createMemoryHistory, createRouter } from 'vue-router';
 import { useAffixesStore } from '@/stores/affixes';
 import { useHubStore } from '@/stores/hub';
+import { buildLibrary, preferredRow } from '@/lib/buildLibrary';
 import AffixWorkbenchView from '@/views/AffixWorkbench/AffixWorkbenchView.vue';
 import BuildsHubView from '@/views/BuildsHub/BuildsHubView.vue';
 
@@ -20,6 +21,27 @@ function createTestRouter() {
 }
 
 describe('Phase 2: BuildsHub & AffixWorkbench', () => {
+  it('lists downloaded builds alongside saved stages without duplicating partial imports', async () => {
+    setActivePinia(createPinia());
+    const hub = useHubStore();
+    await hub.loadAll();
+    const preset = { ...hub.presets[0], isActive: true };
+    const stage = { id: 'first', name: '开荒', gearCount: 1, paragonCount: 0, paragonPoints: 0, affixCount: 2 };
+    const build = {
+      id: 'same', name: 'Ball Lightning', date: '', source: 'D4Builds', sourceName: 'D4Builds',
+      stages: [stage, { ...stage, id: 'end', name: '终局' }], variants: ['开荒', '终局'], lastStageId: 'end',
+    };
+    const groups = buildLibrary([preset], [
+      build, { ...build, source: 'Maxroll', stages: [{ ...stage, presetName: preset.name }, build.stages[1]] },
+    ]);
+    expect(groups).toHaveLength(2);
+    expect(groups[0].key).not.toBe(groups[1].key);
+    expect(preferredRow(groups[0]).id).toBe('end');
+    expect(groups[1].rows).toHaveLength(2);
+    expect(groups[1].rows[1].preset).toBeUndefined();
+    expect(preferredRow(groups[1]).preset).toBe(preset);
+  });
+
   it('BuildsHub renders community portals, presets, supports share code import and URL detection', async () => {
     const pinia = createPinia();
     setActivePinia(pinia);
@@ -46,9 +68,14 @@ describe('Phase 2: BuildsHub & AffixWorkbench', () => {
     expect(wrapper.text()).toContain('我的方案库');
 
     expect(hub.section).toBe('presets');
-    hub.section = 'import';
+    const selected = wrapper.get('aside button[aria-pressed=true]').text();
+    await wrapper.findAll('button').find(button => button.text() === '导入构筑')!.trigger('click');
     await flushPromises();
-    expect(wrapper.text()).toContain('社区网站');
+    expect(document.querySelector('[role=dialog]')?.textContent).toContain('社区网站');
+    expect(wrapper.get('aside button[aria-pressed=true]').text()).toBe(selected);
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    await flushPromises();
+    expect(hub.section).toBe('presets');
     expect(wrapper.text()).not.toContain('精选');
     hub.section = 'presets';
     // Search presets
@@ -78,7 +105,7 @@ describe('Phase 2: BuildsHub & AffixWorkbench', () => {
     await flushPromises();
     expect(hub.detectedUrl?.detected).toBe(true);
     expect(hub.detectedUrl?.source).toBe('D2Core');
-    expect(wrapper.text()).toContain('暗黑核 (D2Core) · ID 25I3');
+    expect(document.querySelector('[role=dialog]')?.textContent).toContain('暗黑核 (D2Core) · ID 25I3');
     await hub.startDownload();
     expect(hub.importMessage).toContain('已导入');
     await expect(hub.startDownload('!')).rejects.toThrow();

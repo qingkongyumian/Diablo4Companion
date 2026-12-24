@@ -36,6 +36,9 @@ namespace D4Companion.Entities
         [JsonPropertyName("title")]
         public string Title { get; set; } = string.Empty;
 
+        [JsonPropertyName("owner_nick")]
+        public string? OwnerNick { get; set; }
+
         [JsonPropertyName("char")]
         public string Char { get; set; } = string.Empty;
 

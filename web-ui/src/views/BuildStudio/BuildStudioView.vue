@@ -2,6 +2,8 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import {
+  ArrowLeftRight,
+  ChevronDown,
   PanelRightOpen,
   Radio,
   RefreshCw,
@@ -14,6 +16,7 @@ import {
   AppTabs,
 } from '@/components/ui';
 import { useToast } from '@/composables/useToast';
+import { preferredRow } from '@/lib/buildLibrary';
 import { cn } from '@/lib/cn';
 import { getClassIconUrl } from '@/lib/staticAssets';
 import { type StudioTabKey, useStudioStore } from '@/stores/studio';
@@ -31,6 +34,8 @@ const router = useRouter();
 const studio = useStudioStore();
 const toast = useToast();
 const originalOverview = ref(false);
+const buildSelector = ref<InstanceType<typeof AppSelect>>();
+const canSwitchBuild = computed(() => route.path !== '/my-build' && presetOptions.value.length > (studio.activePresetName ? 1 : 0));
 const studioTitle = computed(() => route.path === '/my-build' ? '我的构筑'
   : studio.context?.buildTitle || studio.context?.presetName || '目标构筑');
 
@@ -46,21 +51,20 @@ const tabs: { value: StudioTabKey; label: string }[] = [
   { value: 'affixes', label: '6 词缀清单' },
 ];
 
-const presetOptions = computed(() => {
-  const options = new Map<string, { value: string; label: string }>();
-  for (const p of studio.presets) {
-    const grouped = (p.sourceStageId || p.sourceSite === 'D2Core') && p.sourceBuildId && p.sourceVariantName;
-    const key = grouped ? `${p.sourceSite}:${p.sourceBuildId}` : `preset:${p.name}`;
-    if (!options.has(key) || p.name === studio.activePresetName || (p.isLastUsedStage && options.get(key)?.value !== studio.activePresetName)) {
-      options.set(key, {
-        value: p.name,
-        label: grouped && p.name.endsWith(` - ${p.sourceVariantName}`)
-          ? p.name.slice(0, -p.sourceVariantName.length - 3) : p.name,
-      });
-    }
-  }
-  return [...options.values()];
-});
+function displayTitle(title: string, author?: string | null) {
+  const prefix = title.match(/^【([^】]+)】\s*/);
+  return prefix && author?.startsWith(prefix[1]) ? title.slice(prefix[0].length) || title : title;
+}
+
+const currentAuthor = computed(() => studio.presets.find(p => p.name === studio.activePresetName)?.sourceAuthor);
+const activeGroupKey = computed(() => studio.library.find(group =>
+  group.rows.some(row => row.preset?.name === studio.activePresetName))?.key);
+const presetOptions = computed(() => studio.library.map(group => {
+  const author = preferredRow(group).preset?.sourceAuthor;
+  const prefix = author || group.source;
+  const title = displayTitle(group.name, author);
+  return { value: group.key, label: `${prefix} · ${title}`, prefix, title };
+}));
 
 const variantOptions = computed(() =>
   (studio.context?.variants ?? []).map((v) => ({
@@ -69,10 +73,12 @@ const variantOptions = computed(() =>
   })),
 );
 
-async function handlePresetChange(name: string) {
+async function handlePresetChange(key: string) {
+  const group = studio.library.find(entry => entry.key === key);
+  if (!group || studio.switchingVariant) return;
   try {
-    await studio.activatePreset(name);
-    toast.success(`已选择「${name}」`);
+    await studio.activatePreset(group);
+    toast.success(`已启动「${group.name}」`);
   } catch (err) {
     toast.warning(err instanceof Error ? err.message : String(err));
   }
@@ -98,7 +104,7 @@ async function toggleFilter() {
 }
 
 async function handleSyncFilter() {
-  if (studio.context?.presetName) await handlePresetChange(studio.context.presetName);
+  if (activeGroupKey.value) await handlePresetChange(activeGroupKey.value);
 }
 
 function updateStageProgress(progress: { completedSlots: string[]; favorite: boolean }) {
@@ -176,21 +182,32 @@ onBeforeUnmount(() => {
           alt="" class="hidden h-11 w-11 shrink-0 object-contain lg:block"
           @error="($event.target as HTMLImageElement).hidden = true"
         />
+        <AppSelect
+          v-if="canSwitchBuild" ref="buildSelector"
+          :model-value="activeGroupKey" :options="presetOptions"
+          :disabled="studio.switchingVariant"
+          class="h-9 w-auto shrink-0 gap-1.5 border-edge-gold-bright bg-edge-gold-bright px-2.5 text-[14px] font-bold text-surface-0 transition-colors hover:border-ink-gold hover:bg-ink-gold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-gold"
+          label="切换构筑" @update:model-value="handlePresetChange"
+        >
+          <template #value>
+            <ArrowLeftRight class="h-4 w-4" />切换构筑
+          </template>
+          <template #indicator><ChevronDown class="h-4 w-4" /></template>
+        </AppSelect>
         <div class="min-w-0">
           <p class="truncate text-[12px] text-ink-secondary">
+            <span v-if="currentAuthor && route.path !== '/my-build'" class="text-ink-gold">{{ currentAuthor }} · </span>
             {{ studio.context?.className }}<span v-if="studio.context?.variantName"> / {{ studio.context.variantName }}</span>
           </p>
           <h1 class="min-w-0 truncate text-[17px] font-semibold xl:text-[20px]" :title="studioTitle">
-            <AppSelect
-              v-if="presetOptions.length > 1 && route.path !== '/my-build'"
-              :model-value="studio.activePresetName" :options="presetOptions"
-              :disabled="studio.switchingVariant"
-              class="h-auto w-auto max-w-full justify-start border-transparent bg-transparent px-0 text-[17px] font-semibold xl:text-[20px]"
-              label="选择目标构筑" @update:model-value="handlePresetChange"
+            <button
+              v-if="canSwitchBuild" type="button" :disabled="studio.switchingVariant"
+              class="block max-w-full cursor-pointer truncate text-left hover:text-ink-gold focus-visible:underline"
+              @click="buildSelector?.show()"
             >
-              <template #value><span class="min-w-0 truncate">{{ studioTitle }}</span></template>
-            </AppSelect>
-            <span v-else>{{ studioTitle }}</span>
+              {{ displayTitle(studioTitle, currentAuthor) }}
+            </button>
+            <span v-else>{{ displayTitle(studioTitle, currentAuthor) }}</span>
           </h1>
         </div>
       </div>
@@ -277,7 +294,7 @@ onBeforeUnmount(() => {
         </div>
         <AppSelect
           v-if="presetOptions.length" label="切换目标构筑" placeholder="选择构筑"
-          :model-value="studio.activePresetName" :options="presetOptions" :disabled="studio.switchingVariant"
+          :model-value="activeGroupKey" :options="presetOptions" :disabled="studio.switchingVariant"
           class="w-[190px]" @update:model-value="handlePresetChange"
         />
         <AppSelect

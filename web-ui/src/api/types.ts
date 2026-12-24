@@ -69,6 +69,7 @@ export interface OpenPathResult {
 }
 
 export interface PresetSummary {
+  sourceAuthor?: string | null;
   sourceStageId?: string | null;
   isLastUsedStage?: boolean;
   name: string;

@@ -139,11 +139,24 @@ const filteredCommands = computed(() => {
     icon: Swords,
     run: async () => {
       await studio.activatePreset(p.name);
+      if (router.currentRoute.value.path === '/hub') await router.push('/');
       toast.success(`已切换构筑方案「${p.name}」`);
     },
   }));
 
-  const all = [...staticCommands, ...presetEntries];
+  const downloads: CommandEntry[] = studio.library.filter(group => !group.rows.some(row => row.preset)).map(group => ({
+    id: group.key,
+    group: '快速切换构筑方案',
+    label: group.name,
+    hint: `${group.source} · ${group.rows.length} 个阶段`,
+    icon: Swords,
+    run: async () => {
+      await studio.activatePreset(group);
+      if (router.currentRoute.value.path === '/hub') await router.push('/');
+      toast.success(`已启动「${group.name}」`);
+    },
+  }));
+  const all = [...staticCommands, ...downloads, ...presetEntries];
   const q = query.value.trim().toLowerCase();
   if (!q) return all.slice(0, 16);
   return all.filter(
@@ -159,9 +172,7 @@ watch(
   (isOpen) => {
     if (isOpen) {
       query.value = '';
-      if (studio.presets.length === 0) {
-        void studio.refreshPresets();
-      }
+      void studio.refreshPresets();
       setTimeout(() => {
         searchRef.value?.focus();
       }, 30);

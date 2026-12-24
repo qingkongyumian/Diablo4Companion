@@ -48,6 +48,15 @@ public static class PaperdollArtCache
 
         string? sourceClass = preset.SourceClass;
         if (string.IsNullOrWhiteSpace(sourceClass) &&
+            string.Equals(preset.SourceSite, "D4Builds", StringComparison.OrdinalIgnoreCase))
+        {
+            // A shared aspect can carry a different class prefix across all ten slot rules.
+            var segments = preset.SourceBuildId?.Split('-', StringSplitOptions.RemoveEmptyEntries) ?? [];
+            var matches = ClassMap.Where(entry => segments.Contains(entry.Info.D2CoreKey, StringComparer.OrdinalIgnoreCase)
+                || segments.Contains(entry.Info.ShortCode, StringComparer.OrdinalIgnoreCase)).ToArray();
+            if (matches.Length == 1) return matches[0].Info;
+        }
+        if (string.IsNullOrWhiteSpace(sourceClass) &&
             string.Equals(preset.SourceSite, "InfinityBuilds", StringComparison.OrdinalIgnoreCase))
         {
             // Older cached InfinityBuilds drafts do not record classId in their presets.

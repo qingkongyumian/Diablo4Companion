@@ -89,7 +89,7 @@ export const useHubStore = defineStore('hub', () => {
     const res = await presetsApi.rename(oldName, newName);
     presets.value = res.list.presets;
     activePresetName.value = res.list.activePresetName;
-    await appStore.loadBootstrap();
+    await Promise.all([refreshHubData(), appStore.loadBootstrap()]);
   }
 
   async function deletePresets(names: string[]): Promise<void> {
@@ -122,7 +122,7 @@ export const useHubStore = defineStore('hub', () => {
 
   async function importShareCode(code: string, customName?: string): Promise<string> {
     const res = await presetsApi.importCode(code, customName, true);
-    presets.value = res.list.presets;
+    presets.value = [...res.list.presets];
     activePresetName.value = res.list.activePresetName;
     await appStore.loadBootstrap();
     return res.presetName;
@@ -168,7 +168,7 @@ export const useHubStore = defineStore('hub', () => {
         return res;
       }
       await refreshHubData();
-      importMessage.value = `已导入 ${res.sourceName} · ${res.displayId}，请在下方选择分支生成方案。`;
+      importMessage.value = `已导入 ${res.sourceName} · ${res.displayId}，可在方案库中选择阶段。`;
       return res;
     } catch (error) {
       importFailed.value = true;

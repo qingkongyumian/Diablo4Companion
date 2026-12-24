@@ -17,17 +17,20 @@ namespace D4Companion.WebBridge.Handlers
         private readonly ISettingsManager _settingsManager;
         private readonly CharacterSnapshotService _snapshotService;
         private readonly Action? _enablePickupCapture;
+        private readonly IBuildsManagerD2Core? _d2Core;
 
         public PresetsRpcHandler(
             IAffixManager affixManager,
             ISettingsManager settingsManager,
             CharacterSnapshotService snapshotService,
-            Action? enablePickupCapture = null)
+            Action? enablePickupCapture = null,
+            IBuildsManagerD2Core? d2Core = null)
         {
             _affixManager = affixManager ?? throw new ArgumentNullException(nameof(affixManager));
             _settingsManager = settingsManager ?? throw new ArgumentNullException(nameof(settingsManager));
             _snapshotService = snapshotService ?? throw new ArgumentNullException(nameof(snapshotService));
             _enablePickupCapture = enablePickupCapture;
+            _d2Core = d2Core;
         }
 
         public void RegisterAll(WebRpcDispatcher dispatcher)
@@ -48,9 +51,12 @@ namespace D4Companion.WebBridge.Handlers
         public object ListPresets()
         {
             string activeName = _settingsManager.Settings.SelectedAffixPreset ?? string.Empty;
+            var builds = _d2Core?.D2CoreBuilds.ToLookup(b => b.Id, StringComparer.OrdinalIgnoreCase);
             var presets = _affixManager.AffixPresets.Select(p =>
             {
                 var cls = PaperdollArtCache.DetectClass(p);
+                var source = p.SourceSite == "D2Core" && p.SourceBuildId != null
+                    ? builds?[p.SourceBuildId].FirstOrDefault() : null;
                 return new
                 {
                     name = p.Name,
@@ -59,6 +65,7 @@ namespace D4Companion.WebBridge.Handlers
                     className = cls.ChineseName,
                     linkedBuildId = p.LinkedBuildId,
                     sourceSite = p.SourceSite ?? string.Empty,
+                    sourceAuthor = source?.Data.OwnerNick,
                     sourceBuildId = p.SourceBuildId ?? string.Empty,
                     sourceVariantName = p.SourceVariantName ?? string.Empty,
                     sourceStageId = p.SourceStageId,

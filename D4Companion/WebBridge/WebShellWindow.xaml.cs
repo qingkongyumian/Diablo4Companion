@@ -105,7 +105,8 @@ namespace D4Companion.WebBridge
             Topmost = _settingsManager.Settings.IsTopMost;
 
             new AppRpcHandler(_settingsManager, _affixManager, this, releaseManager: _releaseManager).RegisterAll(_dispatcher);
-            new PresetsRpcHandler(_affixManager, _settingsManager, _snapshotService, _runtimeHost.EnablePickupCapture).RegisterAll(_dispatcher);
+            new PresetsRpcHandler(_affixManager, _settingsManager, _snapshotService,
+                _runtimeHost.EnablePickupCapture, _buildsManagerD2Core).RegisterAll(_dispatcher);
             _buildsHub = new BuildsHubRpcHandler(
                 _affixManager,
                 _settingsManager,

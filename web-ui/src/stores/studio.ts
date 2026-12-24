@@ -1,10 +1,12 @@
+import { buildLibrary, preferredRow, type LibraryGroup } from '@/lib/buildLibrary';
 import type { ReviewBuffer } from '@/lib/buildReview';
 import { defineStore } from 'pinia';
 import { computed, ref } from 'vue';
-import { advisorApi, buildsApi, presetsApi, snapshotApi } from '@/api/endpoints';
+import { advisorApi, buildsApi, hubApi, presetsApi, snapshotApi } from '@/api/endpoints';
 import type {
   AdvisorStateDto,
   PresetSummary,
+  LocalCommunityBuildDto,
   SnapshotDiagnosticsPayload,
   StudioContextDto,
 } from '@/api/types';
@@ -26,6 +28,8 @@ export const useStudioStore = defineStore('studio', () => {
   }
 
   const presets = ref<PresetSummary[]>([]);
+  const communityBuilds = ref<LocalCommunityBuildDto[]>([]);
+  const library = computed(() => buildLibrary(presets.value, communityBuilds.value));
   const activePresetName = ref('');
   const context = ref<StudioContextDto | null>(null);
   const diagnostics = ref<SnapshotDiagnosticsPayload | null>(null);
@@ -98,7 +102,8 @@ export const useStudioStore = defineStore('studio', () => {
   }
 
   async function refreshPresets() {
-    const res = await presetsApi.list();
+    const [res, hub] = await Promise.all([presetsApi.list(), hubApi.getHubData()]);
+    communityBuilds.value = hub.localBuilds;
     presets.value = res.presets;
     activePresetName.value = res.activePresetName;
   }
@@ -180,16 +185,33 @@ export const useStudioStore = defineStore('studio', () => {
     }
   }
 
-  async function activatePreset(name: string) {
+  async function activatePreset(target: string | LibraryGroup) {
     if (switchingVariant.value) return;
     switchingVariant.value = true;
     ++contextRequest;
     ++diagnosticsRequest;
     try {
-      const res = await presetsApi.activate(name, true);
-      activePresetName.value = res.activePresetName;
+      const group = typeof target === 'string' ? undefined : target;
+      const row = group && preferredRow(group);
+      let name: string;
+      if (group?.build && row && !row.preset) {
+        const result = await hubApi.importStages({
+          source: group.build.source,
+          buildId: group.build.id,
+          stageIds: group.rows.map(row => row.id),
+          startStageId: row.id,
+        });
+        if (!result.activePresetName) throw new Error('未收到构筑启动确认。');
+        name = result.activePresetName;
+      } else {
+        const preset = typeof target === 'string' ? target : row?.preset?.name;
+        if (!preset) throw new Error('构筑已变更，请重新选择。');
+        const result = await presetsApi.activate(preset, true);
+        name = result.activePresetName;
+      }
+      activePresetName.value = name;
       await refreshPresets();
-      await loadContext(res.activePresetName);
+      await loadContext(name);
       await loadDiagnostics();
     } finally {
       switchingVariant.value = false;
@@ -344,6 +366,7 @@ export const useStudioStore = defineStore('studio', () => {
 
   return {
     presets,
+    library,
     activePresetName,
     activePresetSummary,
     context,

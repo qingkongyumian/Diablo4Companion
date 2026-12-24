@@ -114,7 +114,7 @@ async function handleTopbarDoubleClick(e: MouseEvent) {
 onMounted(() => {
   appStore.initHostListeners();
   unbindBuildStarted = buildsApi.onBuildStarted(async () => {
-    if (route.path === '/') {
+    if (route.path === '/' || route.path === '/my-build') {
       const studio = useStudioStore();
       await router.replace({ path: '/', query: { tab: 'overview' } });
       studio.activeTab = 'overview';

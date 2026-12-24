@@ -109,6 +109,17 @@ public class WebBridgeTests
         Assert.That(row.IsGreater && row.IsTempered, Is.True);
     }
 
+    [Test]
+    public void D4BuildsClassInSourceIdTakesPriorityOverAnAspectPrefix()
+    {
+        var preset = new AffixPreset
+        {
+            SourceSite = "D4Builds", SourceBuildId = "ball-lightning-sorcerer-endgame",
+            ItemAspects = [new() { Id = "legendary_barb_005_x2" }]
+        };
+        Assert.That(PaperdollArtCache.DetectClass(preset).ChineseName, Is.EqualTo("巫师"));
+    }
+
     [TestCase("spiritborn", "灵巫")]
     [TestCase("warlock", "术士")]
     public void ImportedClassOverridesNameEvenWithoutGear(string sourceClass, string expected)
